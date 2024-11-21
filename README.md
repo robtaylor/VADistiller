@@ -1,18 +1,20 @@
 ![distiller](./distiller.svg) 
 
-# VADistiller
+# Verilog-A Distiller
 
-Verilog-A Distiller converts SPICE3 device models from C to Verilog-A. It has been tested on Ngspice pre-master-44 models. The pycparser library is used for parsing the C code and producing the AST. A toobox for manipulating C ASTs is included with VA Distiller. 
+Verilog-A Distiller converts SPICE3 device models from C to Verilog-A. It is intended primarily for converting [Ngspice](https://ngspice.sourceforge.io/) device models. The generated models can be used in Ngspice itself or in [VACASK](https://codeberg.org/arpadbuermen/VACASK). Since the generated models are implemented in Verilog-A they should also work in other simulators. Due to varying support for Verilog-A $limit your mileage may vary, mostly in terms of convergence. 
+
+VADistiller uses the [pycparser library](https://pypi.org/project/pycparser/) for parsing the C code and producing the abstract syntax tree (AST). A toolbox for manipulating C ASTs is included with VADistiller. You will also have to install gcc because VADistiller uses its preprocessor (cpp). The preprocessor must be in the system PATH. 
 
 
 # Obtaining Ngspice sources
 
-Verilog-A Distiller works best on the device models in the Ngspice pre-master-44 branch. To obtain it, type
+VADistiller works best on the device models in the Ngspice pre-master-44 branch. To obtain it, type
 ```
 git clone -b pre-master-44 git://git.code.sf.net/p/ngspice/ngspice ngspice-pre-44
 ```
 
-This creates directory ngspice-pre-44 and downloads the sources of the pre-master-44 branch. Next, you need to configure the sources. Create a build directory and enter it. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates directory ngspice-pre-44 and downloads the sources of the pre-master-44 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
@@ -23,9 +25,9 @@ cd build
 
 # Running the conversion
 
-A large part of the conversion tools is already in place. At this point Verilog-A Distiller only partially converts the resistor model. To try it out edit configuration in nconfig.py. Set 
-* `sources` to the path where the Ngspice sources are located
-* `fake_libc` to the path where the pycparser's fake libc is located. 
+A large part of the conversion tools is already in place. At this point VADistiller only partially converts the resistor model. To try it out edit configuration in nconfig.py. The following settings should be verified and possibly altered:  
+* `sources` .. the path where the Ngspice sources are located, 
+* `fake_libc` .. the path where the pycparser's fake libc is located. 
 
 Then run
 ```
