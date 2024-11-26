@@ -31,6 +31,9 @@ class VANamespaceMixin:
         for name, data in self.cname["mod"].items():
             self._va_add("mod", name)
 
+        # Internal nodes will be mapped by process_setup()
+        # Local variables will be mapped by _process_local_declarations()
+
         # Parameter given flags are not added. We use $param_given() instead. 
 
     def _c_add(self, cname, name, data):
@@ -109,7 +112,7 @@ class VANamespaceMixin:
         self.vanames[vaname] = (cname, name)
         if self.debug>0:
             typename = self.cname[cname][name]["type"]
-            print("  "+cname+":"+str(name), "->", vaname, "("+typename+")")
+            print("  Adding VA identifier "+cname+":"+str(name), "->", vaname, "("+typename+")")
         
         self.cname[cname][name]["vaname"] = vaname
         
@@ -129,4 +132,63 @@ class VANamespaceMixin:
             if name in self.cname[cname]:
                 del self.cname[cname][name]
 
+    def _process_local_declarations(self, func, cname):
+        """
+        Looks for local variable declarations in *func*. 
+        Adds them to C namespace *cname*. 
+        """
+        # Add namespace if needed, set its prefix to cname
+        if cname not in self.cname:
+            self.cname[cname] = {}
+            self.prefix[cname] = cname
+
+        # Enumerate blocks, start with 1
+        blk_ndx = len(self.cname[cname])+1
+        # Find all blocks
+        for (blk, _, _) in Hierarchy(func).matches(
+            lambda node: isinstance(node, c_ast.Compound)
+        ):
+            # Catch all declarations
+            xlator = {}
+            for ii, stmt in enumerate(blk.block_items):
+                if (
+                    isinstance(stmt, c_ast.Decl) and
+                    isinstance(stmt.type, c_ast.TypeDecl) and
+                    isinstance(stmt.type.type, c_ast.IdentifierType)
+                ):
+                    name = stmt.name
+                    type_name = stmt.type.type.names
+                    if not isinstance(type_name, list):
+                        continue
+                    # Unwrap
+                    type_name = type_name[0]
+                    # Leave unknown types unchanged
+                    # This will sooner or later result in an error and the user 
+                    # will have to do something about those declarations manually. 
+                    if type_name not in [ "int", "double" ]:
+                        continue
+                    
+                    # Add to namespace
+                    self.cname[cname][(name, blk_ndx)] = { "type": type_name }
+                    
+                    # Now add to Verilog-A namespace
+                    vaname = self._va_add(cname, (name, blk_ndx))
+                    
+                    # Remove declaration, replace with initialization
+                    if stmt.init is not None:
+                        blk.block_items[ii] = c_ast.Assignment("=", 
+                            c_ast.ID(vaname), stmt.init
+                        )
+                    else:
+                        blk.block_items[ii] = c_ast.EmptyStatement()
+
+                    # Create translator if needed
+                    if vaname != name:
+                        xlator[name] = vaname
+                    
+            # Translate variables in this block
+            xlator = transform.VariableTranslator(xlator)
+            xlator(blk)
+
+            blk_ndx += 1 
     

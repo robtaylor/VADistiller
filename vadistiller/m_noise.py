@@ -1,0 +1,391 @@
+from pycparser import c_ast
+from pprint import pprint
+
+from . import astlib, transform, compiler, evaluate
+from .astlib import ReverseSearcher, Hierarchy, Placement
+
+class NoiseMixin:
+    def _get_noise_arrays(self, ast):
+        """
+        Find first call to 
+        * NevalSrc 
+        * NevalSrcInstanceTemp
+        
+        Return noise density array and log noise density array 
+        variable names. 
+        """
+        node, placement, _ = Hierarchy(ast).first(
+            lambda node: isinstance(node, c_ast.FuncCall) and 
+            isinstance(node.name, c_ast.ID) and 
+            (
+                node.name.name == "NevalSrc" or 
+                node.name.name == "NevalSrcInstanceTemp"
+            )
+        )
+
+        dens_var = node.args.exprs[0].expr.name.name
+        log_dens_var = node.args.exprs[1].expr.name.name
+
+        return dens_var, log_dens_var
+
+    def process_noise(self):
+        if self.debug>0:
+            print("Processing device noise")
+
+        # Setup function
+        ast = self.data["ast"]["devnoise"]
+        noise_func = astlib.func_def(ast, self.cfg["noise_func"])
+        in_mode = noise_func.decl.type.args.params[0].name
+        in_operation = noise_func.decl.type.args.params[1].name
+        in_model_var = noise_func.decl.type.args.params[2].name
+        in_ckt_var = noise_func.decl.type.args.params[3].name
+        in_data_var = noise_func.decl.type.args.params[4].name
+        in_ondens_var = noise_func.decl.type.args.params[5].name
+
+        # Find static char* _[_] = {}
+        # Extract noise source names, remove leading . and _, rename 1overf to flicker
+        # Number of noise sources is the index of "" string
+
+        # Eliminate loops
+        model_var = transform.eliminate_model_loop(noise_func, in_model_var)
+        instance_var = transform.eliminate_instance_loop(noise_func, model_var)
+
+        if self.debug>0:
+            print("  Circuit pointer is", in_ckt_var)
+            print("  Model pointer is", model_var)
+            print("  Instance pointer is", instance_var)
+
+        # Apply tree patches after loop elimination
+        self._apply_tree_patches(self.data["tpatches"]["devnoise"], noise_func)
+
+        # Eliminate multiplier
+        self._mfactor_reduction(instance_var, noise_func)
+
+        # Assume ignored parameters are not given, remove assignments to them
+        transform.ignored_reduction(noise_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
+
+        # Process local declarations
+        self._process_local_declarations(noise_func, "noise")
+
+        # Find switch(operation)
+        sw, p, _ = Hierarchy(noise_func).first(
+            lambda node: isinstance(node, c_ast.Switch) and
+            isinstance(node.cond, c_ast.ID) and
+            node.cond.name == in_operation
+        )
+
+        # Find case N_DENS
+        for c in sw.stmt:
+            if (
+                isinstance(c, c_ast.Case) and
+                isinstance(c.expr, c_ast.Constant) and
+                evaluate.eval_const(c.expr) == self.code2pflag["N_CALC"] and
+                isinstance(c.stmts[-1], c_ast.Break)
+            ):
+                p.replace(c_ast.Compound(c.stmts[:-1]))
+                break
+
+        # Find switch(mode)
+        sw, p, _ = Hierarchy(noise_func).first(
+            lambda node: isinstance(node, c_ast.Switch) and
+            isinstance(node.cond, c_ast.ID) and
+            node.cond.name == in_mode
+        )
+
+        # Find case N_DENS, replace switch with case N_DENS
+        for c in sw.stmt:
+            if (
+                isinstance(c, c_ast.Case) and
+                isinstance(c.expr, c_ast.Constant) and
+                evaluate.eval_const(c.expr) == self.code2pflag["N_DENS"] and 
+                isinstance(c.stmts[-1], c_ast.Break)
+            ):
+                p.replace(c_ast.Compound(c.stmts[:-1]))
+                break
+        
+        # Find if with (data->delFreq == ) in condition and remove it. 
+        # This removes noise integration code. 
+        pat = compiler.ccex(in_data_var+"->delFreq == _")
+        for node, placement, _ in Hierarchy(noise_func).matches(
+            lambda node: isinstance(node, c_ast.If) and
+            Hierarchy(node).exists(node=pat, wildcard="_")
+        ):
+            placement.replace(c_ast.EmptyStatement())
+
+        # Find if with (data->prtSummary) as condition and remove it. 
+        # This removes code that dumps noise. 
+        pat = compiler.ccex(in_data_var+"->prtSummary")
+        for node, placement, _ in Hierarchy(noise_func).matches(
+            lambda node: isinstance(node, c_ast.If) and
+            Hierarchy(node).exists(node=pat, wildcard="_")
+        ):
+            placement.replace(c_ast.EmptyStatement())
+
+        # Find declaration static char *_[_]
+        # This is the list of SPICE noise contribution names. 
+        node, placement, _ = Hierarchy(noise_func).first(
+            lambda node: isinstance(node, c_ast.Decl) and
+            isinstance(node.type, c_ast.ArrayDecl) and
+            isinstance(node.type.type, c_ast.PtrDecl) and
+            isinstance(node.type.type.type, c_ast.TypeDecl) and
+            isinstance(node.type.type.type.type, c_ast.IdentifierType) and
+            node.type.type.type.type.names == [ "char" ]
+        )
+
+        # Extract SPICE noise contribution names from array initialization
+        noise_source_names = []
+        for const in node.init.exprs:
+            name = evaluate.eval_const(const)
+            # If we reach an empty string, the table end is reached
+            if len(name)==0:
+                break
+            # Remove leading underscore and dot
+            if name[0] in "._":
+                name = name[1:]
+            # Rename 1overf to flicker
+            name = name.replace("1overf", "flicker")
+            # Add to teh list of contribution names
+            noise_source_names.append(name)
+        
+        # Eliminate declaration of contribution names array
+        placement.replace(c_ast.EmptyStatement())
+
+        # Find first call to NevalSrc, 
+        # extract noise density array and log noise density array name
+        dens_var, log_dens_var = self._get_noise_arrays(noise_func)
+        
+        if self.debug>0:
+            print("  Noise density array:", dens_var)
+            print("  Log noise density array:", log_dens_var)
+
+        # Remove all assignments to log_dens_var as we need only noise density. 
+        for node, placement, _ in Hierarchy(noise_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and 
+            Hierarchy(node.lvalue).exists(
+                lambda node: isinstance(node, c_ast.ID) and
+                node.name == log_dens_var
+            )
+        ):
+            placement.replace(c_ast.EmptyStatement())
+        
+        # Eliminate all assignments dens_var[n] where n>=num_srcs
+        pat = compiler.ccex(dens_var+"[_] = _")
+        for node, placement, _ in Hierarchy(noise_func).matches(node = pat, wildcard="_"):
+            if (
+                isinstance(node.lvalue, c_ast.ArrayRef) and 
+                evaluate.eval_const(node.lvalue.subscript) >= len(noise_source_names)
+            ):
+                placement.replace(c_ast.EmptyStatement())
+
+
+        # Eliminate assignments to output noise density
+        for node, placement, _ in Hierarchy(noise_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and
+            Hierarchy(node.lvalue).exists(
+                lambda node: isinstance(node, c_ast.ID) and 
+                node.name == in_ondens_var
+            )
+        ):
+            placement.replace(c_ast.EmptyStatement())
+
+        # Process local declarations
+        self._process_local_declarations(noise_func, "noise")
+
+        # Collect density arrays again 
+        # (they may have been renamed by local declaration processing)
+        dens_var, log_dens_var = self._get_noise_arrays(noise_func)
+
+        # Collect expressions, dump noise contributions
+        # Find flicker noise sources (ones with N_GAIN for 4th NevalSrc argument)
+        # NevalSrc() calls for flicker noise are removed. 
+        flicker_contribs = {}
+        for node, placement, _ in Hierarchy(noise_func).matches(
+            lambda node: isinstance(node, c_ast.FuncCall) and 
+            isinstance(node.name, c_ast.ID) and 
+            ( 
+                node.name.name == "NevalSrc" or
+                node.name.name == "NevalSrcInstanceTemp"
+            )
+        ):
+            # Index
+            ndx = evaluate.eval_const(node.args.exprs[0].expr.subscript)
+            # Collect nodes
+            n1 = node.args.exprs[4].field.name
+            n2 = node.args.exprs[5].field.name
+            # Construct contribution reference as C AST function call I(a,b)
+            contrib_ref = c_ast.FuncCall(c_ast.ID("I"), c_ast.ExprList([
+                c_ast.ID(self.data["node_field_to_va"][n1]), 
+                c_ast.ID(self.data["node_field_to_va"][n2])
+            ]))
+            # Get exprression for noise density (not used for flicker noise)
+            expr_param = node.args.exprs[6]
+            # Get instance temperature expression
+            if node.name.name == "NevalSrcInstanceTemp":
+                expr_param2 = node.args.exprs[7]
+            else:
+                expr_param2 = None
+            # Handle noise types
+            if evaluate.eval_const(node.args.exprs[3]) == self.code2pflag["THERMNOISE"]:
+                # Thermal noise
+                # Contruct temperature expression
+                if expr_param2 is not None:
+                    # In case of NevalSrcInstanceTemp() add instance temperature expression
+                    # to circuit temperature
+                    texpr =  c_ast.BinaryOp("+", 
+                        c_ast.ID("$temperature"), 
+                        expr_param2
+                    )
+                else:
+                    # For ordinary NevalSrc() use circuit temperature
+                    texpr = c_ast.ID("$temperature")
+                # Construct 4 k T expr_param
+                expr = c_ast.BinaryOp("*", c_ast.Constant("int", "4"), 
+                    c_ast.BinaryOp(
+                        "*", c_ast.ID("VACONSTboltz"), c_ast.BinaryOp("*", 
+                            texpr, 
+                            expr_param
+                        )
+                    )
+                )
+                
+                if self.debug>0:
+                    print("  Thermal noise:", noise_source_names[ndx])
+                    print("    ", compiler.dump_c(expr))
+
+                # Replace noise evaluation call with Verilog-A noise contribution
+                placement.replace(
+                    c_ast.Assignment("<+", 
+                        contrib_ref, 
+                        c_ast.FuncCall(
+                            c_ast.ID("white_noise"), c_ast.ExprList([
+                                expr, 
+                                c_ast.Constant("string", "\""+noise_source_names[ndx]+"\"")
+                            ])
+                        )
+                    )
+                )
+            elif evaluate.eval_const(node.args.exprs[3]) == self.code2pflag["SHOTNOISE"]:
+                # Shot noise
+                # Construct 2 q expr_param
+                expr = c_ast.BinaryOp("*", c_ast.Constant("int", "2"), 
+                    c_ast.BinaryOp(
+                        "*", c_ast.ID("VACONSTcharge"), 
+                        expr_param
+                    )
+                )
+
+                if self.debug>0:
+                    print("  Shot noise:", noise_source_names[ndx])
+                    print("    ", compiler.dump_c(expr))
+
+                # Replace noise evaluation call with Verilog-A noise contribution
+                placement.replace(
+                    c_ast.Assignment("<+", 
+                        contrib_ref, 
+                        c_ast.FuncCall(
+                            c_ast.ID("white_noise"), c_ast.ExprList([
+                                expr, 
+                                c_ast.Constant("string", "\""+noise_source_names[ndx]+"\"")
+                            ])
+                        )
+                    )
+                )
+            else:
+                # Flicker noise
+                # Store noise output reference (i.e. I(a, b))
+                flicker_contribs[ndx] = contrib_ref
+                # Remove noise evaluation call
+                placement.replace(c_ast.EmptyStatement())
+        
+        # Find flicker noise computations, i.e. 
+        # assignments of the form: dens_var[some_index] *= ...
+        pat = compiler.ccex(dens_var + "[_] *= _")
+        for node, placement, _ in Hierarchy(noise_func).matches(node=pat, wildcard="_"):
+            # Remove first occurence of 1/f
+            ok = False
+            if not ok:
+                # Look for something/f where f is in_data_var->freq
+                pat1 = compiler.ccex("_ / " + in_data_var+"->freq")
+                n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
+                if n1 is not None:
+                    # Found it, replace f with 1
+                    p1.replace(n1.left)
+                    nexp = c_ast.Constant("double", "1")
+                    ok = True
+            if not ok:
+                # Look for something1 / (something2 * pow(f, something3))
+                pat1 = compiler.ccex("_ / ( _ * pow(" + in_data_var+"->freq, _))")
+                n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
+                if n1 is not None:
+                    # Found it, replace with something1/something2
+                    p1.replace(
+                        c_ast.BinaryOp("/", 
+                            n1.left, 
+                            n1.right.left
+                        )
+                    )
+                    # Store something3 as noise exponent
+                    nexp = n1.right.right.args.exprs[1]
+                    ok = True
+            
+            # Extract flicker noise contribution index
+            ndx = evaluate.eval_const(node.lvalue.subscript)
+            # Extract RHS of flicker noise density assignment
+            expr = node.rvalue
+
+            if self.debug>0:
+                print("  Flicker noise:", noise_source_names[ndx])
+                print("    value:", compiler.dump_c(expr))
+                print("    exp:", compiler.dump_c(nexp))
+            
+            # Create contribution, replace noise density assignment with it
+            placement.replace(
+                c_ast.Assignment("<+", 
+                    flicker_contribs[ndx], 
+                    c_ast.FuncCall(
+                        c_ast.ID("flicker_noise"), c_ast.ExprList([
+                            expr, nexp, 
+                            c_ast.Constant("string", "\""+noise_source_names[ndx]+"\"")
+                        ])
+                    )
+                )
+            )
+
+        # Translate ckt members to $simparam
+        self._translate_ckt_simparam(noise_func, in_ckt_var)
+            
+        # Translate variables
+        xlat = self._variable_translator()
+        transform.StructRefTranslator(
+            { model_var: "model", instance_var: "instance", in_ckt_var: "circuit" }, 
+            xlat
+        )(noise_func)
+
+        # Cleanup
+        self._cleanup_statements(noise_func)
+
+        # If first statement is 
+        #   if (_) continue;
+        # replace with 
+        #   if (!_) rest of the block;
+        # This converts 
+        #   if (!noisy) contunue; 
+        #   block;
+        # into 
+        #   if (noisy) block;
+        if (
+            isinstance(noise_func.body, c_ast.Compound) and 
+            isinstance(noise_func.body.block_items[0], c_ast.If) and 
+            (
+                isinstance(noise_func.body.block_items[0].iftrue, c_ast.Continue) or
+                isinstance(noise_func.body.block_items[0].iftrue, c_ast.Return)
+            )
+        ):
+            blk = c_ast.Compound(noise_func.body.block_items[1:])
+            ifstmt = noise_func.body.block_items[0]
+            noise_func.body.block_items = [ifstmt]
+            ifstmt.cond = evaluate.remove_inv_seq(c_ast.UnaryOp("!", ifstmt.cond))
+            ifstmt.iftrue = blk
+            
+
+

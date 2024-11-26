@@ -1,3 +1,4 @@
+import copy
 from pycparser import c_ast, c_parser, c_generator
 
 from .astlib import *
@@ -5,231 +6,531 @@ from .compiler import *
 from . import evaluate
 
 __all__ = [ 
-    "split_chain_assignments", "fold_ifs", 
-    "compact_compound", "compact", 
+	"split_chain_assignments", "fold_ifs", 
+	"compact_compound", "compact", 
+	"eliminate_model_loop", "eliminate_instance_loop", 
+	"ignored_reduction",  
+	"VariableTranslator", "StructRefTranslator", 
+	"remove_non_va_declarations", "inline_function", 
+	"indent_text", "eliminate_declarations"
 ] 
 
 #- Split chain assignments into a sequence of single assignments
 def split_chain_assignments(ast):
-    """
-    Split chain assignments into single assignments. 
+	"""
+	Split chain assignments into single assignments. 
 
-    a = b = c = d; -> { c=d; b=c; a=b; }
-    """
-    # If do-while, while, or for contain a body that is a single statement 
-    # and that statement is a chain assignment, wrap it in a Compound. 
-    for(node, placement, _) in Hierarchy(ast).matches(
-        lambda node: (
-            isinstance(node, c_ast.DoWhile) or 
-            isinstance(node, c_ast.While) or 
-            isinstance(node, c_ast.For)
-        ) and 
-        isinstance(node.stmt, c_ast.Assignment) and
-        Hierarchy(node.stmt.rvalue).exists(
-            lambda node: isinstance(node, c_ast.Assignment)
-        )
-    ): 
-        # Replace stmt with Compound
-        node.stmt = c_ast.Compound([node.stmt])
+	a = b = c = d; -> { c=d; b=c; a=b; }
+	"""
+	# If do-while, while, or for contain a body that is a single statement 
+	# and that statement is a chain assignment, wrap it in a Compound. 
+	for(node, placement, _) in Hierarchy(ast).matches(
+		lambda node: (
+			isinstance(node, c_ast.DoWhile) or 
+			isinstance(node, c_ast.While) or 
+			isinstance(node, c_ast.For)
+		) and 
+		isinstance(node.stmt, c_ast.Assignment) and
+		Hierarchy(node.stmt.rvalue).exists(
+			lambda node: isinstance(node, c_ast.Assignment)
+		)
+	): 
+		# Replace stmt with Compound
+		node.stmt = c_ast.Compound([node.stmt])
 
-    # Whap if and else branches with a single statement that is 
-    # a chain assignments into a Compound. 
-    for(node, placement, _) in Hierarchy(ast).matches(
-        lambda node: isinstance(node, c_ast.If)
-    ):
-        # if branch with a nested assignment
-        if (
-            isinstance(node.iftrue, c_ast.Assignment) and
-            Hierarchy(node.iftrue.rvalue).exists(
-                lambda node: isinstance(node, c_ast.Assignment)
-            )
-        ):
-            node.iftrue = c_ast.Compound([node.iftrue])
-        if (
-            isinstance(node.iffalse, c_ast.Assignment) and
-            Hierarchy(node.iffalse.rvalue).exists(
-                lambda node: isinstance(node, c_ast.Assignment)
-            )
-        ):
-            node.iffalse = c_ast.Compound([node.iffalse])
-    
-    # Expand nested assignments in compounds and cases
-    # Each time shorted a chain by one link. 
-    # Stop when we have one pass that does not change the code. 
-    replaced = True
-    while replaced:
-        replaced = False
-        # Find all compound statements
-        for(node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.Compound)
-        ):
-            # Scan block items
-            result = []
-            for s in node.block_items:
-                # Not an assignment, append to resulting block and continue
-                if not isinstance(s, c_ast.Assignment):
-                    result.append(s)
-                    continue
-                # Assignment, extract node and placement of first subassignment
-                n, p, _ = Hierarchy(s).first(
-                    lambda node: isinstance(node, c_ast.Assignment)
-                )
-                # Found it, this is a chain (a = (b = c))
-                if n:  
-                    var = n.lvalue
-                    # Append subassignment to resulting block (b = c)
-                    result.append(n)
-                    # Change a = (b = c) into a = b
-                    p.replace(var)
-                    replaced = True
-                # Append (changed) assignment to resulting block
-                result.append(s)
-            node.block_items = result
+	# Whap if and else branches with a single statement that is 
+	# a chain assignments into a Compound. 
+	for(node, placement, _) in Hierarchy(ast).matches(
+		lambda node: isinstance(node, c_ast.If)
+	):
+		# if branch with a nested assignment
+		if (
+			isinstance(node.iftrue, c_ast.Assignment) and
+			Hierarchy(node.iftrue.rvalue).exists(
+				lambda node: isinstance(node, c_ast.Assignment)
+			)
+		):
+			node.iftrue = c_ast.Compound([node.iftrue])
+		if (
+			isinstance(node.iffalse, c_ast.Assignment) and
+			Hierarchy(node.iffalse.rvalue).exists(
+				lambda node: isinstance(node, c_ast.Assignment)
+			)
+		):
+			node.iffalse = c_ast.Compound([node.iffalse])
+	
+	# Expand nested assignments in compounds and cases
+	# Each time shorted a chain by one link. 
+	# Stop when we have one pass that does not change the code. 
+	replaced = True
+	while replaced:
+		replaced = False
+		# Find all compound statements
+		for(node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.Compound)
+		):
+			# Scan block items
+			result = []
+			for s in node.block_items:
+				# Not an assignment, append to resulting block and continue
+				if not isinstance(s, c_ast.Assignment):
+					result.append(s)
+					continue
+				# Assignment, extract node and placement of first subassignment
+				n, p, _ = Hierarchy(s).first(
+					lambda node: isinstance(node, c_ast.Assignment)
+				)
+				# Found it, this is a chain (a = (b = c))
+				if n:  
+					var = n.lvalue
+					# Append subassignment to resulting block (b = c)
+					result.append(n)
+					# Change a = (b = c) into a = b
+					p.replace(var)
+					replaced = True
+				# Append (changed) assignment to resulting block
+				result.append(s)
+			node.block_items = result
 
-        # Find all cases, do the same as with compounds
-        for(node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.Case)
-        ):
-            result = []
-            for s in node.stmts:
-                if not isinstance(s, c_ast.Assignment):
-                    result.append(s)
-                    continue
-                n, p, _ = Hierarchy(s).first(
-                    lambda node: isinstance(node, c_ast.Assignment)
-                )
-                if n:  
-                    var = n.lvalue
-                    result.append(n)
-                    p.replace(var)
-                    replaced = True
-                result.append(s)
-            node.stmts = result
+		# Find all cases, do the same as with compounds
+		for(node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.Case)
+		):
+			result = []
+			for s in node.stmts:
+				if not isinstance(s, c_ast.Assignment):
+					result.append(s)
+					continue
+				n, p, _ = Hierarchy(s).first(
+					lambda node: isinstance(node, c_ast.Assignment)
+				)
+				if n:  
+					var = n.lvalue
+					result.append(n)
+					p.replace(var)
+					replaced = True
+				result.append(s)
+			node.stmts = result
 
 # Fold ifs - remove branches that will never be reached
 # use xlat and struct_vars to compute conditions
 def fold_ifs(node, xlat, struct_vars):
-    """
-    Remove if branches that will never be reached. 
+	"""
+	Remove if branches that will never be reached. 
 
-    *xlat* and *struct_vars* are passed to evaluate.eval_expr() 
-    """
-    change = True
-    while change:
-        change = False
-        for n, p, _ in Hierarchy(node).matches(
-            lambda node: isinstance(node, c_ast.If)
-        ):
-            c = evaluate.eval_expr(n.cond, xlat, struct_vars)
-            # print(dump_c(n.cond), "=", c)
-            if c is None:
-                continue
-            change = True
-            if c:
-                # Condition is true
-                # Replace if with true branch
-                p.replace(n.iftrue)
-            elif not branch_empty(n.iffalse):
-                # Condition is false and have false branch
-                # Replace if with false branch
-                p.replace(n.iffalse)
-                n.cond = c_ast.UnaryOp("!", n.cond)
-            else:
-                # Condition is false and no false branch
-                # Purge if
-                p.replace(c_ast.EmptyStatement())
+	*xlat* and *struct_vars* are passed to evaluate.eval_expr() 
+	"""
+	change = True
+	while change:
+		change = False
+		for n, p, _ in Hierarchy(node).matches(
+			lambda node: isinstance(node, c_ast.If)
+		):
+			c = evaluate.eval_expr(n.cond, xlat, struct_vars)
+			# print(dump_c(n.cond), "=", c)
+			if c is None:
+				continue
+			change = True
+			if c:
+				# Condition is true
+				# Replace if with true branch
+				p.replace(n.iftrue)
+			elif not branch_empty(n.iffalse):
+				# Condition is false and have false branch
+				# Replace if with false branch
+				p.replace(n.iffalse)
+				n.cond = c_ast.UnaryOp("!", n.cond)
+			else:
+				# Condition is false and no false branch
+				# Purge if
+				p.replace(c_ast.EmptyStatement())
 
 def compact_compound(ast):
-    """
-    Compact a compound statement by removing empty statements. 
+	"""
+	Compact a compound statement by removing empty statements. 
 
-    Return True if anything was removed. 
-    """
-    if isinstance(ast, c_ast.Compound):
-        blk = [n for n in ast.block_items if not isinstance(n, c_ast.EmptyStatement)]
-        if len(blk)<len(ast.block_items):
-            ast.block_items = blk
-            return True
-    
-    return False
+	Return True if anything was removed. 
+	"""
+	if isinstance(ast, c_ast.Compound):
+		blk = [n for n in ast.block_items if not isinstance(n, c_ast.EmptyStatement)]
+		if len(blk)<len(ast.block_items):
+			ast.block_items = blk
+			return True
+	
+	return False
 
 def compact(ast):
-    """.
-    Compact *ast* by removing empty statements from ifs, whiles, and do-whiles. 
-    Remove unnecessary nested compound statements. 
-    Remove empty if and else branches, whiles, and do-whiles. 
-    Remove whiles and do-whiles with a False condition. 
-    """
-    # If it is a compound compact it
-    compact_compound(ast)
+	""".
+	Compact *ast* by removing empty statements from ifs, whiles, and do-whiles. 
+	Remove unnecessary nested compound statements. 
+	Remove empty if and else branches, whiles, and do-whiles. 
+	Remove whiles and do-whiles with a False condition. 
+	"""
+	# If it is a compound compact it
+	compact_compound(ast)
 
-    # Find all subblocks
-    change = True
-    while change:
-        change = False
-        # Remove empty statements from compound statement
-        for (node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.Compound)
-        ):
-            change = change or compact_compound(node)
+	# Find all subblocks
+	change = True
+	while change:
+		change = False
+		# Remove empty statements from compound statement
+		for (node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.Compound)
+		):
+			change = change or compact_compound(node)
 
-            # Merge compounds into parent compound
-            blk = []
-            for stmt in node.block_items:
-                if isinstance(stmt, c_ast.Compound):
-                    blk.extend(stmt.block_items)
-                    change = True
-                else:
-                    blk.append(stmt)
-            node.block_items = blk
+			# Merge compounds into parent compound
+			blk = []
+			for stmt in node.block_items:
+				if isinstance(stmt, c_ast.Compound):
+					blk.extend(stmt.block_items)
+					change = True
+				else:
+					blk.append(stmt)
+			node.block_items = blk
 
-        # Remove empty else branches
-        for (node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.If) and 
-            branch_empty(node.iffalse)
-        ):
-            node.iffalse = None
-            # This is actually no change, it will just help clean up the ifs
+		# Remove empty else branches
+		for (node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.If) and 
+			branch_empty(node.iffalse)
+		):
+			node.iffalse = None
+			# This is actually no change, it will just help clean up the ifs
 
-        # Remove empty if branches with constant condition
-        for (node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.If) and 
-            branch_empty(node.iftrue)
-        ):
-            if not branch_empty(node.iffalse):
-                # If empty, else not
-                # Move else to if, invert condition
-                node.iftrue = node.iffalse
-                node.iffalse = None
-                node.cond = c_ast.UnaryOp("!", node.cond)
-                change = True
-            else:
-                # Both empty, check if condition is computable
-                if evaluate.eval_expr(node.cond) is not None: 
-                    # Remove if
-                    placement.replace(c_ast.EmptyStatement())
-                    change = True
+		# Remove empty if branches with constant condition
+		for (node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.If) and 
+			branch_empty(node.iftrue)
+		):
+			if not branch_empty(node.iffalse):
+				# If empty, else not
+				# Move else to if, invert condition
+				node.iftrue = node.iffalse
+				node.iffalse = None
+				node.cond = c_ast.UnaryOp("!", node.cond)
+				change = True
+			else:
+				# Both empty, check if condition is computable
+				if evaluate.eval_expr(node.cond) is not None: 
+					# Remove if
+					placement.replace(c_ast.EmptyStatement())
+					change = True
 
-        # Remove while loops where condition is always False
-        for (node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.While)
-        ):
-            c = evaluate.eval_expr(node.cond) 
-            if c is not None and not c:
-                # False condition, remove while
-                placement.replace(c_ast.EmptyStatement())
-                change = True
-            elif c is not None and branch_empty(node.stmt):
-                # Empty while, constant condition, remove while
-                placement.replace(c_ast.EmptyStatement())
-                change = True
+		# Remove while loops where condition is always False
+		for (node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.While)
+		):
+			c = evaluate.eval_expr(node.cond) 
+			if c is not None and not c:
+				# False condition, remove while
+				placement.replace(c_ast.EmptyStatement())
+				change = True
+			elif c is not None and branch_empty(node.stmt):
+				# Empty while, constant condition, remove while
+				placement.replace(c_ast.EmptyStatement())
+				change = True
 
-        # Remove do while loops where condition is always False
-        for (node, placement, _) in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.DoWhile)
-        ):
-            c = evaluate.eval_expr(node.cond) 
-            if c is not None and branch_empty(node.stmt):
-                # Empty do-while, constant condition, remove do-while
-                placement.replace(c_ast.EmptyStatement())
-                change = True
+		# Remove do while loops where condition is always False
+		for (node, placement, _) in Hierarchy(ast).matches(
+			lambda node: isinstance(node, c_ast.DoWhile)
+		):
+			c = evaluate.eval_expr(node.cond) 
+			if c is not None and branch_empty(node.stmt):
+				# Empty do-while, constant condition, remove do-while
+				placement.replace(c_ast.EmptyStatement())
+				change = True
+
+def eliminate_model_loop(func, in_model_var):
+	"""
+	Eliminate model loop. 
+	
+	*in_model_var* is the name of the setup() argument 
+	via which the GENmodel pointer is passed. 
+
+	Returns the name of the variable holding the model structure 
+	pointer in the loop. 
+	"""
+	# Look for assignment of inModelVal, get model variable name
+	# <type1> modelVar = (type2 *) in_model_var;
+	node, placement, _ = Hierarchy(func).first(
+		lambda node: isinstance(node, c_ast.Decl) and
+			isinstance(node.init, c_ast.Cast) and
+			isinstance(node.init.expr, c_ast.ID) and 
+			node.init.expr.name == in_model_var
+	)
+	if not node:
+		return None
+	
+	model_var = node.name
+	
+	# Look for model loop, splice loop's body into parent
+	(node, placement, _) = Hierarchy(func.body).first(
+		lambda node: isinstance(node, c_ast.For) and 
+			isinstance(node.next, c_ast.Assignment) and 
+			isinstance(node.next.lvalue, c_ast.ID) and
+			node.next.lvalue.name == model_var
+	)
+
+	# Not found, maybe model_var is the initial value
+	if node is None:
+		(node, placement, _) = Hierarchy(func.body).first(
+		lambda node: isinstance(node, c_ast.For) and 
+			isinstance(node.init, c_ast.Assignment) and 
+			isinstance(node.init.rvalue, c_ast.ID) and
+			node.init.rvalue.name == model_var
+		)   
+		model_var = node.next.lvalue.name
+
+	placement.replace(node.stmt)
+	
+	return model_var
+
+def eliminate_instance_loop(func, model_var):
+	"""
+	Eliminate instance loop. 
+	
+	*model_var* is the name of the setup() argument 
+	via which the GENmodel pointer is passed. 
+
+	Returns the name of the variable holding the instance 
+	structure pointer in the loop. 
+	"""
+	# Look for instance for loop
+	# for(instanceVar=modelVar->...;  ...; instanceVar=...)
+	(node, placement, _) = Hierarchy(func.body).first(
+		lambda node: isinstance(node, c_ast.For) and
+			isinstance(node.next, c_ast.Assignment) and
+			isinstance(node.next.lvalue, c_ast.ID) and
+			isinstance(node.init, c_ast.Assignment) and
+			isinstance(node.init.rvalue, c_ast.StructRef) and
+			isinstance(node.init.rvalue.name, c_ast.ID) and
+			node.init.rvalue.name.name == model_var and
+			isinstance(node.init.lvalue, c_ast.ID) and
+			node.init.lvalue.name == node.next.lvalue.name
+	)
+
+	if not node:
+		# Try NGSpice 
+		# DIOinstances(inst) .. ((DIOinstance *)((inst)->gen.GENinstances))
+		# DIOnextInstance(inst) .. ((struct sDIOinstance *)((inst)->gen.GENnextInstance))
+		(node, placement, _) = Hierarchy(func.body).first(
+			lambda node: isinstance(node, c_ast.For) and
+				isinstance(node.next, c_ast.Assignment) and
+				isinstance(node.next.lvalue, c_ast.ID) and
+				isinstance(node.init, c_ast.Assignment) and
+				isinstance(node.init.rvalue, c_ast.Cast) and
+				isinstance(node.init.rvalue.expr, c_ast.StructRef) and
+				isinstance(node.init.rvalue.expr.name, c_ast.StructRef) and
+				isinstance(node.init.rvalue.expr.name.name, c_ast.ID) and
+				node.init.rvalue.expr.name.name.name == model_var and
+				isinstance(node.init.lvalue, c_ast.ID) and
+				node.init.lvalue.name == node.next.lvalue.name
+		)
+	
+	if not node:
+		return None
+	
+	placement.replace(node.stmt)
+	
+	# Return instance variable
+	return node.next.lvalue.name
+
+def ignored_reduction(ast, iptab, mptab, instance_var, model_var):
+	"""
+	Removes from *ast* all assignments to ignored instance 
+	and model parameters. 
+
+	*iptab* and *mptab* are instance and model parameter tables. 
+	*instance_var* and *model_var* are the names of pointers to 
+	instance and model data structures. 
+	"""
+	# Assume ignored parameters are not given
+	ignored_model = set()
+	ignored_instance = set()
+	xlat = {}
+	for p in iptab:
+		if not p["ignore"]:
+			continue
+		if "givenFlag" not in p:
+			continue
+		given = p["givenFlag"]
+		if given is None:
+			continue
+		
+		xlat[("instance", given)] = False
+		ignored_instance.add(p["memberName"])
+		ignored_instance.add(given)
+
+	for p in mptab:
+		if not p["ignore"]:
+			continue
+		if "givenFlag" not in p:
+			continue
+		given = p["givenFlag"]
+		if given is None:
+			continue
+		
+		xlat[("model", given)] = False
+		ignored_model.add(p["memberName"])
+		ignored_instance.add(given)
+
+	varxlat = {
+		instance_var: "instance", 
+		model_var: "model", 
+	}
+	
+	fold_ifs(ast, xlat, varxlat)
+
+	# Remove all assignments to ignored parameter members
+	for node, placement, _ in Hierarchy(ast).matches(
+		lambda node: isinstance(node, c_ast.Assignment) and
+		isinstance(node.lvalue, c_ast.StructRef) and 
+		isinstance(node.lvalue.name, c_ast.ID) and 
+		isinstance(node.lvalue.field, c_ast.ID) and (
+			(
+				node.lvalue.name.name == instance_var and 
+				node.lvalue.field.name in ignored_instance
+			) or (
+				node.lvalue.name.name == model_var and 
+				node.lvalue.field.name in ignored_model
+			)
+		)
+	):
+		placement.replace(c_ast.EmptyStatement())
+
+class VariableTranslator(NodeVisitor):
+	""" 
+	Simple variable name translator. *xlat* is a dictionary 
+	translating old names into new ones. 
+
+	See NodeVisitor class on hw to invoke the translator. 
+	"""
+	def __init__(self, xlat):
+		self.xlat = xlat
+
+	def visit_ID(self, node, placement):
+		"""
+		Visiting identifiers. 
+		Renames it if a match is found in *xlat*.  
+		"""
+		if node.name in self.xlat:
+			node.name = self.xlat[node.name]
+
+class StructRefTranslator(NodeVisitor):
+	"""
+	Translates structure member references of the form ptr->field
+	and identifiers. 
+	
+	For ptr->field ptr is first translated via *varxlat* into a 
+	category which is then used in *fieldxlat*. 
+
+	Keys in *fieldxlat* are of the form (category, field name). 
+	Values are Verilog-A translations of fields. 
+
+	For identifiers translation is performed by looking up 
+	the identifier name key in *fieldxlat* which yields the 
+	Verilog-A translation of an identifier. 
+
+	The *encountered* member holds the set of all encountered 
+	struct references (var name, field name) and 
+	IDs (var name, None) that were replaced. 
+	"""
+	def __init__(self, varxlat, fieldxlat):
+		self.varxlat = varxlat
+		self.fieldxlat = fieldxlat
+		self.encountered = set()
+		NodeVisitor.__init__(self)
+
+	def visit_StructRef(self, node, placement):
+		varName = self.varxlat.get(node.name.name, None)
+		if varName is not None: 
+			xlat = self.fieldxlat.get((varName, node.field.name), None)
+			if xlat is not None:
+				placement.replace(c_ast.ID(name=xlat))
+				self.encountered.add((varName, node.field.name))
+	
+	def visit_ID(self, node, placement):
+		varName = node.name
+		if varName is not None: 
+			xlat = self.fieldxlat.get(varName, None)
+			if xlat is not None:
+				placement.replace(c_ast.ID(name=xlat))
+				self.encountered.add((varName, None))
+
+def remove_non_va_declarations(ast):
+	"""
+	Removes declarations of variables whose type does not have 
+	a representation in Verilog-A.  
+	"""
+	for (node, placement, _) in Hierarchy(ast).matches(
+		lambda node: isinstance(node, c_ast.Compound)
+	):
+		for (dcl, dclp, _) in Hierarchy(node).matches(
+			lambda node: isinstance(node, c_ast.Decl) and (   
+				not (
+					isinstance(node.type, c_ast.ID) and
+					node.type.name in ["int", "double"]
+				)
+			)
+		):
+			dclp.replace(c_ast.EmptyStatement())
+
+def inline_function(funcdef, target_ast):
+	if (
+		not isinstance(funcdef.decl.type, c_ast.FuncDecl) or
+		not isinstance(funcdef.decl.type.type, c_ast.TypeDecl) or 
+		not isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType) or 
+		funcdef.decl.type.type.type.names != [ "void" ]
+	):  
+		print(funcdef.decl.type)
+		raise Exception(str(funcdef.coord)+" : don't known how to inline non-void functions")
+
+	# Get declaration name
+	name = funcdef.decl.name
+
+	# Collect arguments from declaration
+	decl_args = [arg.name for arg in funcdef.decl.type.args.params]
+
+	# Find first call
+	call, call_placement, _ = Hierarchy(target_ast).first(
+		lambda node: isinstance(node, c_ast.FuncCall) and 
+		isinstance(node.name, c_ast.ID) and 
+		node.name.name == name
+	)
+	
+	# Collect arguments, create translator
+	xlat = { name: expr for name, expr in zip(decl_args, call.args.exprs) }
+
+	# Make a copy of declaration body
+	body = copy.deepcopy(funcdef.body)
+
+	# Remove trailing return
+	if (
+		isinstance(body, c_ast.Compound) and 
+		len(body.block_items)>0 and
+		isinstance(body.block_items[-1], c_ast.Return)
+	):
+		body.block_items = body.block_items[:-1]
+
+	# Substitute caller args
+	for node, placement, _ in Hierarchy(body).matches(
+		lambda node: isinstance(node, c_ast.ID)
+	): 
+		if node.name in xlat:
+			placement.replace(xlat[node.name])
+
+	call_placement.replace(body)
+
+def indent_text(ind, txt):
+	"""
+	Indent *txt* by *ind* spaces. 
+	"""
+	pfx = " "*ind
+	return "\n".join([pfx+l for l in txt.strip().split("\n")])
+
+def eliminate_declarations(ast, name):
+    for (node, placement, _) in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.Decl) and
+        node.name == name
+    ):
+        placement.replace(c_ast.EmptyStatement())

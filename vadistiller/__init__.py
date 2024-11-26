@@ -7,6 +7,7 @@ Helpers:
   compile   .. wrappers for compiling and dumping code
   evaluate  .. evaluation of constants and expressions
   transform .. C code transformations
+  c2va      .. output processed C AST as Verilog-A
 
 Distiller mixins: 
   m_basics  .. distiller setup
@@ -17,8 +18,15 @@ Distiller mixins:
 			   <dev>ask.c, <dev>mask.c
   m_vans    .. Verilog-A namespace mapping
   m_setup   .. <dev>setup.c processing
+  m_temp    .. <dev>temp.c processing
+  m_load    .. <dev>load.c processing
+  m_noise   .. <dev>noise.c processing
   m_xlat    .. variable translation
+  m_msgs    .. message printer translation
   m_output  .. Verilog-A code output
 
 distiller .. main module with the VADistiller class
+
+Validation:
+  validate.rawfile .. raw file loading
 """

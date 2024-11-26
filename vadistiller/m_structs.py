@@ -1,4 +1,4 @@
-import sys, re
+import re
 from pycparser import c_ast
 from pprint import pprint
 
@@ -201,9 +201,10 @@ class StructsMixin:
             ):
                 name = decl.name
                 type_name = decl.type.type.names
+                if not isinstance(type_name, list):
+                    print("  Ignoring", c_namespace, "field", name, "due to unsupported type")
                 # Unwrap
-                if isinstance(type_name, list):
-                    type_name = type_name[0]
+                type_name = type_name[0]
                 if type_name not in [ "int", "double" ]:
                     if self.debug>0:
                         print("  Ignoring", c_namespace, "field", name, "due to unsupported type")

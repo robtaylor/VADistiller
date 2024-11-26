@@ -1,0 +1,573 @@
+import copy
+from pycparser import c_ast
+from pprint import pprint
+
+from . import astlib, transform, compiler, evaluate
+from .astlib import Hierarchy, Placement
+
+
+class LoadMixin:
+    def _collect_node_pairs(self, weight4node):
+        """
+        Collects node pairs. Used for building linear residual contributions 
+        of the form factor*V(a,b) and factor*V(a). 
+
+        *weight4node* is a dictionary with node field for key and 
+        Jacobian term factor for value. 
+
+        Returns a dictionary where keys are pairs of the form
+        * (nodep, noden) corresponding to weight*V(nodep, noden) terms
+        * (nodep, None) corresponding to weight*V(nodep) terms
+
+        The value is the pair's corresponding weight. 
+        """
+        # As factors are being collected, weight4node is being emptied. 
+
+        # Pairs is a dictionary with (nodep, noden) pairs for key and
+        # the corresponding factor for value. This removes +factor from 
+        # the weight of nodep and -factor from the weight of noden. 
+        # Pairs can also hold entries of the form (nodep, None) which remove 
+        # factor from nodep. 
+        # Pairs are formed until all weights in weight4node are exhausted. 
+        pairs = {}
+        # If there is anything left in weight4node process it
+        while len(weight4node)>0:
+            # Find maximal positive weight
+            maxp, maxpnode = max(zip(weight4node.values(), weight4node.keys()))
+            # If maximal weight is <=0, maxpnode is None
+            if maxp<=0:
+                maxpnode = None
+            
+            # Find minimal negative weight
+            minn, minnnode = min(zip(weight4node.values(), weight4node.keys()))
+            # If minimal weight is >=0, minnnode is None
+            if minn>=0:
+                minnnode = None
+            
+            # Have both maximal positive and minimal negative weight
+            if maxpnode is not None and minnnode is not None:
+                # Form a pair (maxpnode, minnnode) with weight -minn
+                pairs[maxpnode, minnnode] = -minn
+                # minnnode's factor is exhausted, delete entry
+                del weight4node[minnnode]
+                # Reduce maxpnode's factor by -minn (i.e. add minn)
+                weight4node[maxpnode] += minn
+                # If factor is now 0, delete extry
+                if weight4node[maxpnode] == 0:
+                    del weight4node[maxpnode]
+            elif maxpnode is not None:
+                # Have maxpnode, but no minnnode
+                # Form a (maxpnode, None) pair with weight maxp
+                pairs[maxpnode, None] = maxp
+                # maxpnode's factor is now 0, delete entry
+                del weight4node[maxpnode]
+            elif minnnode is not None:
+                # Have minnode, but no maxpnode
+                # Form a (minnode, None) pair with weight minn
+                pairs[minnnode, None] = minn
+                # minnnode's factor becomes 0, delete entry
+                del weight4node[minnnode]
+            else:
+                # No maxpnode, nor minnnode, nothing left to do
+                break
+        
+        return pairs
+
+    def process_load(self):
+        if self.debug>0:
+            print("Processing device evaluation and loading")
+
+        # Load function
+        ast = self.data["ast"]["devload"]
+        load_func = astlib.func_def(ast, self.cfg["load_func"])
+        in_model_var = load_func.decl.type.args.params[0].name
+        in_ckt_var = load_func.decl.type.args.params[1].name
+
+        # Initial if folding
+        transform.fold_ifs(load_func, self.cfg["initial_if_folding"], None)
+
+        # Apply tree patches
+        self._apply_tree_patches(self.data["tpatches"]["devload"], load_func)
+        
+        # Eliminate model and instance loops
+        model_var = transform.eliminate_model_loop(load_func, in_model_var)
+        instance_var = transform.eliminate_instance_loop(load_func, model_var)
+
+        if self.debug>0:
+            print("  Circuit pointer is", in_ckt_var)
+            print("  Model pointer is", model_var)
+            print("  Instance pointer is", instance_var)
+
+        
+        # Eliminate multiplier
+        self._mfactor_reduction(instance_var, load_func)
+
+        # Assume ignored parameters are not given, remove assignments to them
+        transform.ignored_reduction(load_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
+
+        # Fold ifs to remove sensitivity stuff and predictor stuff
+        # Assume ignored parameters are not given
+        xlat = {
+            ("circuit", "CKTnoPredictor"): True, 
+            ("circuit", "CKTsenInfo"): False, 
+            "SenCond": False, 
+        }
+        svars = {
+            in_ckt_var: "circuit", 
+            instance_var: "instance", 
+            model_var: "model", 
+        }
+        transform.fold_ifs(load_func, xlat, svars)
+
+        # Limiting initialization code
+        xlat[("circuit", "CKTmode")] = self.code2pflag["MODEINITJCT"]
+        # If off paraneter is present, set it to False
+        if (
+            "off_parameter" in self.cfg and
+            self.cfg["off_parameter"] in self.iname2index
+        ):  
+            ndx = self.iname2index[self.cfg["off_parameter"]]
+            field = self.iptab[ndx]["memberName"]
+            xlat[("instance", field)] = 0
+        
+        # Change limit functions, collect check flags
+        check_flags = []
+
+        # Add local variable indicating limiting was applied
+        self._c_add("load", ("limited", 0), { "type": "int" })
+        limited_var = self._va_add("load", ("limited", 0))
+
+        # Eliminate SenCond local variable
+        transform.eliminate_declarations(load_func, "SenCond")
+        
+        # Process local declarations
+        self._process_local_declarations(load_func, "load")
+
+        # Keep only ordinary transient analysis code
+        xlat[("circuit", "CKTbypass")] = 0
+        transform.fold_ifs(load_func, xlat, svars)
+        
+        # Translate ckt members to $simparam
+        self._translate_ckt_simparam(load_func, in_ckt_var)
+        
+        # Translate variables
+        xlat = self._variable_translator()
+        transform.StructRefTranslator(
+            { model_var: "model", instance_var: "instance", in_ckt_var: "circuit" }, 
+            xlat
+        )(load_func)
+
+        # Collect Jacobian contributions and terms (linear and nonlinear)
+        # List of all terms (identifiers) that occur on the RHS of += and -= matrix expressions
+        # ASSUMPTION: we assume all RHS expressions are sums of identifiers
+        jac_terms = set()
+
+        # Dictionary of Jacobian contributions
+        # Key is a pair of instance struct fields that hold node indices
+        # Value is a a C AST of a sum of terms where each term 
+        # is an expression prefixed by a unary + or - 
+        jac_contrib = {}
+
+        # Look for these two patterns where instance_var is an instance field 
+        # corresponding to a matrix entry pointer. We collected those in 
+        # the self.data["matrix_map"] dictionary. 
+        pat1 = compiler.ccex("*("+instance_var+"->"+"_) += _")
+        pat2 = compiler.ccex("*("+instance_var+"->"+"_) -= _")
+        for node, placement, _ in Hierarchy(load_func).matches(
+            lambda node: (
+                astlib.compare_nodes(node, pat1, wildcard="_") or
+                astlib.compare_nodes(node, pat2, wildcard="_")
+            ) and 
+            node.lvalue.expr.field.name in self.data["matrix_map"]
+        ): 
+            # node is the += or -= AST node that updates the matrix entry
+            # Jacobian contribution coordinates (a pair of RHS index fields names)
+            pos = self.data["matrix_map"][node.lvalue.expr.field.name]
+            
+            # Collect all identifiers and a->b stuff on RHS (linear and nonlinear)
+            # All variables have been translated. There should be no more -> stuff. 
+            # If we find one, panic. 
+            for term, _, _ in Hierarchy(Placement(node, "rvalue")).matches(
+                lambda node: isinstance(node, c_ast.ID) or
+                isinstance(node, c_ast.StructRef)
+            ):
+                # term is an identifier or an a->b term on the RHS of node  
+                # Panic on a->b stuff
+                if isinstance(node, c_ast.StructRef):
+                    print(compiler.dump_c(node))
+                    raise Exception(str(node.coord)+" : cannot handle struct references.")
+
+                # Assume identifiers and +/- operators
+                jac_terms.add(term.name)
+
+            # Build Jacobian footprint (linear and nonlinear part)
+            # cont is an rvalue expression prefixed with unary + or -
+            if node.op == "+=":
+                cont = c_ast.UnaryOp("+", node.rvalue)
+            else:
+                cont = c_ast.UnaryOp("-", node.rvalue)
+
+            # Store under key pos, which is the struct field holding the matrix entry pointer 
+            if pos in jac_contrib:
+                # Append to existing expression in jac_contrib
+                jac_contrib[pos] = c_ast.BinaryOp("+", jac_contrib[pos], cont)
+            else:
+                # Create new expression in jac_contrib
+                jac_contrib[pos] = cont
+
+            # Remove Jacobian contribution statement
+            placement.replace(c_ast.EmptyStatement())
+
+        if self.debug>0:
+            print("  Jacobian terms:")
+            for t in jac_terms:
+                print("    ", t)
+            print("  Jacobian contributions")
+            for pos, e in jac_contrib.items():
+                print("    ", pos, compiler.dump_c(e))
+
+        # Process RHS contributions
+
+        # Residual contributions dictionary. 
+        # Key is the field name of a node index. 
+        # Value is the AST of the residual contribution. 
+        # It is a sum of expressions prefixed with unary + or -. 
+        residual = {}
+
+        # Jacobian terms (ID names) that correspond to nonlinear residual contributions. 
+        jac_terms_nl = set()
+
+        # List fo Jacobian terms (ID names) that might correspond to linear residual contributions. 
+        scan_vars = set()
+
+        # Look for these two patterns where in_ckt_var is the variable holding 
+        # the circuit structure from which we obtain the old solution vector. 
+        # instance_var is the variable holding the instance structure from which 
+        # we obtain node indices (indices into the solution vector). 
+        # We make sure that in ->_ the _ is an instance field of a node index. 
+        pat1 = compiler.ccex("*("+in_ckt_var+"->CKTrhs + "+instance_var+"->_) += _")
+        pat2 = compiler.ccex("*("+in_ckt_var+"->CKTrhs + "+instance_var+"->_) -= _")
+        for node, placement, _ in Hierarchy(load_func).matches(
+            lambda node: (
+                astlib.compare_nodes(node, pat1, wildcard="_") or
+                astlib.compare_nodes(node, pat2, wildcard="_")
+            ) and 
+            node.lvalue.expr.right.field.name in self.data["node_field_to_va"]
+        ):  
+            # node is the += or -= AST node that updates the RHS entry
+
+            # Get node index field name
+            node_field = node.lvalue.expr.right.field.name
+
+            # Read contribution, change the RHS sign because we want residual, not RHS
+            if node.op == "+=":
+                contrib = c_ast.UnaryOp("-", node.rvalue)
+            else:
+                contrib = c_ast.UnaryOp("+", node.rvalue)
+
+            # contrib is now the residual contribution with linearized nonlinear residuals 
+            # subtracted from nonlinear terms, but without linear residual terms 
+            # (SPICE equation formulation). 
+
+            # print("Before: ", node_field, "<+", dump_c(node.rvalue))
+
+            # Residual contributions contain terms of the form -J*v(node) where J 
+            # is a Jacobian contribution. Any Jacobian term that appears in the 
+            # residual is a linearized residual subtracted from nonlinear terms. 
+            # Now we know J is the Jacobian contribution of a nonlinear term. 
+            # Change J to 0 in residual contribution to eliminate it. 
+            # Add them to the list of nonlinear Jacobian terms. 
+            # If J is not a Jacobian contribution of a nonlinear term, add it to 
+            # the list of scan_vars. These Jacobian contributions may have been 
+            # subtracted earlier during model evaluation. Later we will scan the whole 
+            # evaluation function to determine which scan_vars correspond to linear 
+            # Jacobian contributions (i.e. do not appear in the residual expressions). 
+            for t, tp, _ in Hierarchy(Placement(contrib, "expr")).matches(
+                lambda node: isinstance(node, c_ast.ID)
+            ):
+                # Look for identifiers in contrib, see if they are Jacobian terms
+                if t.name in jac_terms:
+                    # Jacobian term found, add to nonlinear Jacobian terms and remove it
+                    jac_terms_nl.add(t.name)
+                    tp.replace(c_ast.Constant("int", "0"))
+                else:
+                    # Not a Jacobian term, add to scan vars
+                    scan_vars.add(t.name)
+
+            # print("After: ", node_field, "<+", dump_c(node.rvalue))
+            
+            # Eliminate terms that are zero
+            evaluate.simplify_zero(contrib)
+
+            # print("Negative residual of", node_field, "=", dump_c(contrib))
+
+            # Get Verilog-A name of the node to which this contribution goes
+            rnode = self.data["node_field_to_va"][node_field]
+
+            # Store
+            if rnode in residual:
+                # Add to existing contribution
+                residual[rnode] = c_ast.BinaryOp("+", residual[rnode], contrib)
+            else:
+                # Create a new contribution
+                residual[rnode] = contrib
+
+            # Remove assignment for AST
+            placement.replace(c_ast.EmptyStatement())
+
+        if self.debug>0:
+            print("  Nonlinear residual contributions processed")
+            print("    Nonlinear residual contributions with linear terms removed:")
+            for rnode, expr in residual.items():
+                print("      ", rnode, ":", compiler.dump_c(expr))
+            
+            print("    Nonlinear Jacobian terms:")
+            for t in jac_terms_nl:
+                print("      ", t)
+            print("    Possible linear Jacobian terms:")
+            for t in scan_vars:
+                print("      ", t)
+
+        # Scan evaluation function repeatedly. 
+        # Look for assignments to scan_vars that have not been processed yet. 
+        if self.debug>0:
+            print("  Looking for linear Jacobian terms")
+
+        processed_scan_vars = set()
+        while len(scan_vars)>0:
+            new_scan_vars = set()
+            # Look for assignments to identifiers that are scan_vars members, 
+            # but not in processed_scan_vars. 
+            for node, placement, _ in Hierarchy(load_func).matches(
+                lambda node: isinstance(node, c_ast.Assignment) and 
+                isinstance(node.lvalue, c_ast.ID) and
+                node.lvalue.name in scan_vars and 
+                node.lvalue.name not in processed_scan_vars
+            ):
+                if self.debug>0:
+                    print("    Candidate assignment:", dump_c(node))
+
+                # Look for Jacobian terms on the rhs of the assignment. 
+                # All Jacobian terms found correspond to nonlinear 
+                # residual contributions. 
+                # Replace them with 0 and mark them as nonlinear, 
+                # i.e. add them to jac_terms_nl. 
+                # Other identifiers that are Jacobian terms need further 
+                # processing as they may correspond to linear or nonlinear 
+                # residual contributions. Add them to new_scan_vars. 
+                replaced = False
+                for t, tp, _ in Hierarchy(Placement(node, "rvalue")).matches(
+                    lambda node: isinstance(node, c_ast.ID)
+                ):
+                    if t.name in jac_terms:
+                        jac_terms_nl.add(t.name)
+                        tp.replace(c_ast.Constant("int", "0"))
+                        replaced = True
+                    else:
+                        new_scan_vars.add(t.name)
+                
+                # Simplify expression to remove zero terms
+                if replaced:
+                    evaluate.simplify_zero(node)
+
+                if self.debug>0:
+                    print("      Processed:", dump_c(node))
+
+            # Add scan_vars to processed_scan_vars
+            processed_scan_vars.update(scan_vars)
+            
+            # In next pass process new_scan_vars
+            scan_vars = new_scan_vars
+        
+        if self.debug>0:
+            print("  Nonlinear Jacobian terms:")
+            for t in jac_terms_nl:
+                print("    ", t)
+        
+        # We need linear Jacobian contributions to reconstruct 
+        # linear residual contributions. Therefore we set nonlinear 
+        # Jacobian terms to zero in all Jacobian contributions 
+        # and simplify expressions. 
+        to_remove = []
+        for key, c in jac_contrib.items():
+            for node, placement, _ in Hierarchy(c).matches(
+                lambda node: isinstance(node, c_ast.ID)
+            ):
+                if node.name in jac_terms_nl:
+                    placement.replace(c_ast.Constant("int", "0"))
+            
+            # Fix +/- with 0
+            evaluate.simplify_zero(c)
+
+            # Evaluate contribution, if result is zero, add its key 
+            # to the remove list. 
+            e = evaluate.eval_expr(c)
+            if e is not None and e==0:
+                to_remove.append(key)
+
+        # Remove all Jacobian contributions marked for removal. 
+        for key in to_remove:
+            del jac_contrib[key]
+
+        if self.debug>0:
+            print("  Linear Jacobian contributions:")
+            for pos, e in jac_contrib.items():
+                print("    ", pos, ":", compiler.dump_c(e))
+        
+        # Make a list of linear Jacobian contributions
+        jac_terms_lin = list(jac_terms.difference(jac_terms_nl))
+        if self.debug>0:
+            print("  Linear Jacobian terms:")
+            for t in jac_terms_lin: 
+                print("    ", t)
+
+        # Compute factor for each linear Jacobian term
+        if self.debug>0:
+            print("  Linear Jacobian term weights for Jacobian contributions:")
+        
+        # xlat0 is a dictionary with pairs (None, linear Jac term) for key
+        # holding the corresponding Jacobian term value. It is used for 
+        # extracting Jacobian term factors by setting a particular Jacobian 
+        # term value to 1 and then evaluating the whole Jacobian contribution. 
+        # Initially we set the factors to 0. 
+        xlat0 = { (None, t): 0 for t in jac_terms_lin }
+        
+        # facs is a dictionary with a node pair for key. 
+        # Instance struct field names holding node indices are used. 
+        # Values are lists of Jacobian term factors in the same 
+        # order as Jacobian terms are listed in jac_terms_lin. 
+        facs = {}
+        for (rnode, cnode), contrib in jac_contrib.items():
+            # Initial factor list is empty
+            fac = []
+            # Go through all linear Jacobian terms
+            for lt in jac_terms_lin:
+                # Make a copy of xlat0
+                xlat = copy.deepcopy(xlat0)
+                # and set the lt Jacobian term to 1
+                # all other terms are 0. 
+                xlat[(None, lt)] = 1
+                # Evaluation of the contribution returns the factor at Jacobian term lt
+                val = evaluate.eval_expr(contrib, xlat)
+                # If evaluation fails to produce a number, panic
+                if val is None:
+                    print(contrib)
+                    raise Exception("Cannot evaluate "+dump_c(contrib)+" for "+xlat)
+                # Append computed factor to factors list
+                fac.append(val)
+            # Store in facs dictionary
+            facs[rnode, cnode] = fac
+            # Print Jacobian term factors for a particular Jacobian contribution
+            if self.debug>0:
+                print("    ", (rnode, cnode), ":", fac)
+        
+        # Start a compound statement block where residual contributions are listed
+        # Add a comment before residual contributions are emited in Verilog-A
+        resblk = [
+            compiler.ccex('VA_LITERAL_OUTPUT("")'), 
+            compiler.ccex('VA_LITERAL_OUTPUT("// Residuals")')
+        ]
+        
+        # Go through all nodes and handle all residual components
+        nodes = list(self.data["node_field_to_va"].keys())
+        for resnode in nodes:
+            expr = None
+            # Go through all linear Jacobian terms
+            for tndx, term in enumerate(jac_terms_lin):
+                # Compute a dictionary with node field for key and 
+                # Jacobian term factor for value
+                w4n = {}
+                for node in nodes:
+                    # Get Jacobian contribution from all nodes (columns)
+                    # resnode is the row (residual) field name, node is the input node (field) name
+                    if (resnode, node) not in jac_contrib:
+                        # No Jacobian contrib to row resnode in column node
+                        continue
+                    # Get Jacobian term factor from facs
+                    fac = facs[resnode, node][tndx]
+                    if node not in w4n:
+                        # node is not in w4n, create new entry 
+                        w4n[node] = fac
+                    else:
+                        # node is already there, add factor
+                        w4n[node] += fac
+                
+                # Collect linear residual node pairs into terms of the form
+                # factor*V(a,b) and factor*V(a). 
+                collected_pairs = self._collect_node_pairs(w4n)
+                if self.debug>0:
+                    print("  Collected linear node pairs for residual of", resnode)
+                    for pair, w in collected_pairs.items():
+                        print("    ", pair, ":", w)
+                    
+                # Build linear residual contributions
+                for pair, w in collected_pairs.items():
+                    n1, n2 = pair
+                    if n2 is not None:
+                        # Handle weight*V(n1,n2), form C AST in vterm
+                        vterm = c_ast.BinaryOp("*", c_ast.ID(term),  
+                            c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
+                                c_ast.ID(self.data["node_field_to_va"][n1]), 
+                                c_ast.ID(self.data["node_field_to_va"][n2])
+                            ]))
+                        )
+                    else:
+                        # Handle weight*V(n1), form C AST in vterm
+                        vterm = c_ast.BinaryOp("*", c_ast.ID(term), 
+                            c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
+                                c_ast.ID(self.data["node_field_to_va"][n1])
+                            ]))
+                        )
+                    if w!=1:
+                        # weight is not 1, list it explicitly in vterm
+                        vterm = c_ast.BinaryOp("*", c_ast.Constant("double", str(w)), vterm)
+                    if expr is None:
+                        # No expression yet, create it from vterm
+                        expr = vterm
+                    else:
+                        # Have expression, add vterm to it
+                        expr = c_ast.BinaryOp("+", expr, vterm)
+            
+            # Add nonlinear part
+            # Translate node field name to Verilog-A node
+            resvanode = self.data["node_field_to_va"][resnode]
+            if resvanode in residual:
+                # We have a nonlinear residual
+                if expr is None:
+                    # Create expression
+                    expr = residual[resvanode]
+                else:
+                    # Add to expression
+                    expr = c_ast.BinaryOp("+", residual[resvanode], expr)
+
+            # Remove sequences of unary +/- operators from expression
+            expr = evaluate.remove_pm_seq(expr)
+
+            # Add residual contribution to compound statement block
+            if expr is not None:
+                resblk.append(
+                    c_ast.Assignment("<+", 
+                        c_ast.FuncCall(
+                            c_ast.ID("I"), 
+                            c_ast.ExprList([c_ast.ID(resvanode)])
+                        ), 
+                        expr
+                    )
+                )
+
+        if self.debug>0:
+            print("  Residual contributions:")
+            print(compiler.dump_c(c_ast.Compound(resblk), 4))
+        
+        # Find input statements, translate them to Verilog-A
+        self._translate_inputs(load_func, in_ckt_var, instance_var)
+        
+        # Translate output
+        self._process_messages(load_func)
+        
+        # Cleanup
+        self._cleanup_statements(load_func)
+
+        # Add residual contributions block at the end
+        load_func.body.block_items.extend(resblk)
+        

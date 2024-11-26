@@ -1,11 +1,14 @@
 from pycparser import c_ast, c_parser, c_generator
-import copy, sys
+import copy
+
+from .compiler import dump_c
 
 __all__ = [
 	"Placement", "Children", "Hierarchy", 
 	"func_def", "find_struct_or_typedef_decl", 
 	"branch_empty", "find_cast_decl_var", 
 	"compare_nodes", "find_subblock", 
+	"NodeVisitor", "ReverseSearcher"
 ]
 
 class Placement:
@@ -168,8 +171,7 @@ class Hierarchy:
 			return self.checker(node)
 		elif self.target_node is not None:
 			return compare_nodes(node, self.target_node, self.wildcard)
-		return True
-
+		
 	def __iter__(self):
 		# Stack for implementing recursion
 		stack = []
@@ -422,3 +424,139 @@ def find_subblock(ast, block, wildcard=None):
 
 		return p, h
 
+class NodeVisitor:
+	""" 
+	Visit nodes using visitor methods. 
+	If a visitor method is defined visiting does not continue. 
+	with node's children unless you call visit_children() at the end 
+	of the visitor method. 
+
+	Derived classes should define methods named 
+	visit_ClassName(self, node, placement)
+
+	If you want to recurse into children, call visit_children() 
+	at the end of your custom visitor. 
+
+	Before the custom visitor is called generic_visit() is called on 
+	a node. The default does nothing, but you can override it. 
+
+	Overriding abort() makes it possible to abort the visiting 
+	process by returning True. 
+
+	The entry point is the __call__(self, arg1, arg2=None, arg3=None) 
+	method. It can be called with 
+	* (node) .. start at node, no initial placement known
+	* (placement) .. start with given placement and the object it represents
+	* (node, branch_name, ndx)  .. start with placement built from given args
+	"""
+	_method_cache = None
+	_strict = False
+
+	
+	def visit_dispatcher(self, node, placement):
+		"""
+		Visit a *node* with given *placement*. 
+		Get visitor method and invoke it. 
+		If no visitor method is available, invoke visit_children(). 
+		Also takes care of placement history list. 
+		"""
+		# Add placement to history
+		self.history.append(placement)
+
+		# Call generic_visit()
+		self.generic_visit(node, placement)
+
+		# Create method cache if needed
+		if self._method_cache is None:
+			self._method_cache = {}
+
+		# Get visitor method from cache
+		visitor = self._method_cache.get(node.__class__.__name__, None)
+		# or look it up as attribute and store it in cache
+		if visitor is None:
+			method = 'visit_' + node.__class__.__name__
+			visitor = getattr(self, method, None)
+			if visitor is None:
+				if self._strict:
+					print(dump_c(node))
+					raise Exception(str(node.coord)+" : Unsupported node")
+				else:
+					visitor = self.visit_children
+
+			self._method_cache[node.__class__.__name__] = visitor
+
+		# Call visitor method
+		visitor(node, placement)
+
+		# Pop placement
+		self.history.pop()
+
+	
+	def abort(self):
+		""" 
+		Determine if we need to abort
+		"""
+		return False
+
+	def generic_visit(self, node, placement):
+		""" 
+		Called for every visited node before the visitor method. 
+		"""
+		return
+
+	def visit_children(self, node, placement):
+		"""
+		Visit all children of a node
+		Called if no visitor for node type ClassName is defined (named visit_ClassName)
+		If you want full recursion call visit_children() at the end of your custom visitor
+		Returns nothing
+		"""
+		if node is not None:
+			for child, child_placement in Children(node):
+				if self.abort():
+					break
+				if child is not None:
+					self.visit_dispatcher(child, child_placement)
+
+	def __call__(self, obj, branch=None, ndx=None):
+		self.history = []
+		
+		# Construct initial placement if at least two arguments are given
+		if branch is not None:
+			obj = Placement(obj, branch, ndx)
+
+		if isinstance(obj, c_ast.Node):
+			# Start with given node
+			# Placement of initial node is unknown
+			self.visit_dispatcher(obj, None)
+		else:
+			# Start with placement
+			# Placement of initial node is given
+			self.visit_dispatcher(obj.node(), obj)
+
+class ReverseSearcher():
+	"""
+	Searches for a given node in the history of a node
+	(i.e. backwards in the tree). Calls *checker* on 
+	each node to determine if the node fits the description. 
+	
+	Invoked by __call__(self, history). *history* is the placement 
+	history including the placement of the start node as the last 
+	entry. 
+
+	If *checker* returns True, the node is found and 
+	(node, placement, history) tuple is returned for the found node. 
+	If node is not found (None, None, None) is returned. 
+	"""
+	def __init__(self, checker):
+		self.checker = checker
+
+	def __call__(self, history):
+		for ii in reversed(range(len(history))):
+			h = history[ii]
+			if h is None:
+				break
+			node = h.node()
+			if self.checker(node):
+				return (node, h, history[:ii+1])
+		return None, None, None

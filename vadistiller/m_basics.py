@@ -1,4 +1,3 @@
-import sys
 import pycparser
 from pycparser import c_ast
 from pprint import pprint
