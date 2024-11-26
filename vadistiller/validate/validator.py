@@ -21,6 +21,8 @@ class Validator:
       If VACASK is not found, this step is skipped. 
     * cleanup .. if True the directory contents will be erased
       before validation
+    * ngspice .. path to Ngspice simulator, vresion pre-44 or newer 
+      (will replace $(NGSPICE) in validation command lines)
     * files .. a dictionary with file name as key and file content for value
     * run .. a list of lists, each list specifying the command line of one 
       simulator invocation
@@ -180,6 +182,9 @@ class Validator:
             print("Running:")
 
         for cmdline in self.cfg["run"]:
+            # Replace $(NGSPICE) in cmdline with cfg["ngspice"]
+            cmdline = [s.replace("$(NGSPICE)", self.cfg["ngspice"]) for s in cmdline]
+
             if self.debug>0:
                 print("  ", " ".join(cmdline))
             try:

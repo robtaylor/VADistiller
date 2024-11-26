@@ -43,20 +43,23 @@ A large part of the conversion tools is already in place. At this point VADistil
 
 Also check the `validation` variable and edit the following settings:
 * `compiler` .. path to the OpenVAF-reloaded compiler, 
-* `vacask`.. path to the VACASK simulator. 
+* `vacask`.. path to the VACASK simulator, 
+* `ngspice` .. path to the Ngspice simulator, will replace $(NGSPICE) in command lines run by the validator. 
 
-You will need OpenVAF-reloaded for compiling the models before validation. You can get binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of OpenVAF-reloaded is named `openvaf-r`. 
+You will need OpenVAF-reloaded for compiling the models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
 
-If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still work but the summary won't be printed. You can get VACASK 0.2.0 from [Codeberg](https://codeberg.org/arpadbuermen/VACASK/releases) as binary packages or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
+If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still work but the model summary won't be printed. You can get VACASK 0.2.0 from [Codeberg](https://codeberg.org/arpadbuermen/VACASK/releases) as binary packages or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
 
-Then run
+To start the conversion run 
 ```
 python3 xlat.py
 ```
 
 VADistiller will read the resistor model, parse it, process it, and then dump the Verilog-A code in the models directory. After conversion the model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-44 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
 
-The converter has been tested under Debian 12. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in nconfig.py under the `defines` section. 
+Loading the SPICE3 model sources is slow. To speed up development of VADistiller the loaded models and converter configuration can be dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources will be loaded from the corresponding .pck file which is much faster. If you change the configuration the SPICE3 source files must be reloaded. To force source loading delete the .pck file before running the conversion. By default dumping to .pck files and loading the preset converter from an existing .pck file is disabled. You can enable if by setting the `develop` variable in xlat_cfg.py to True. 
+
+The converter has been tested under Debian 12. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in xlat_cfg.py under the `defines` section of the `config` variable. 
 
 Stay tuned for more. 
 

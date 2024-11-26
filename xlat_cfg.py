@@ -86,4 +86,6 @@ validation = {
     "cleanup": True, 
     # Path to VACASK for dumping model information
     "vacask": "/home/arpadb/sim/build.VACASK/Release/simulator/vacask", 
+    # Path to Ngspice simulator (will replace $(NGSPICE) in validation command lines)
+    "ngspice": "/usr/local/bin/ngspice", 
 }

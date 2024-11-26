@@ -124,8 +124,8 @@ validation = {
 		""", 
 	}, 
 	"run": [
-		["ngspice", "-b", "dc.cir"], 
-		["ngspice", "-b", "dcva.cir"], 
+		["$(NGSPICE)", "-b", "dc.cir"], 
+		["$(NGSPICE)", "-b", "dcva.cir"], 
 	], 
 	"reltol": 1e-3, 
 	"check": [

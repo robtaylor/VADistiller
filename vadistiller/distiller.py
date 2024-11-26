@@ -30,15 +30,12 @@ class VADistiller(
     * output_directories .. list of paths where to store Verilog-A modules
       If some path does not exist it is not created. 
     * version .. version string of the device sources, if not given 
-    'git describe --tags' is used on the sources directory
-    * fake_libc .. 
-    Location of the pycparser fake libc file. Under Debian usually 
-    '/usr/share/python3-pycparser/fake_libc_include'
-    * header_path .. 
-    List of paths to extra include files. Relative to sources. 
-    * defines ..
-    Dictionary of macro: definition pairs that are passed to 
-    the C preprocessor (-D option). 
+      'git describe --tags' is used on the sources directory
+    * fake_libc .. Location of the pycparser fake libc file. Under Debian usually 
+      '/usr/share/python3-pycparser/fake_libc_include'
+    * header_path .. List of paths to extra include files. Relative to sources. 
+    * defines .. Dictionary of macro: definition pairs that are passed to 
+      the C preprocessor (-D option). 
     * genmodel_struct .. name of the GENmodel SPICE3 struct
     * geninstance_struct .. name of the GENinstance SPICE3 struct 
     * initial_if_folding .. dictionary of values used for initial if folding
@@ -54,15 +51,16 @@ class VADistiller(
     * internals_xlat .. dictionary translating SPICE3 names of internal nodes 
     into Verilog-A names
     * graft_internals .. internal nodes to graft, a set with tuples for entries. 
-    Tuple members
-        * Verilog-A node name 
-        * (mock) node field name
+      Tuple members
+      * Verilog-A node name 
+      * (mock) node field name
     * graft_matrix_entries .. matrix entries to graft, a dictionary with 
-    (mock) matrix entry field name and tuple for value. Tuple members
-        * node1 field name
-        * node2 field name
+      (mock) matrix entry field name and tuple for value. 
+      Tuple members
+      * node1 field name
+      * node2 field name
     * ground_unconnected_terminals .. Verilog-A names of terminals that 
-    should be grounded if they are unconnected, a list of strings. 
+      should be grounded if they are unconnected, a list of strings. 
     * model_struct .. model structure name
     * instance_struct .. instance structure name
     * model_params_table .. model parameter table name
@@ -71,27 +69,27 @@ class VADistiller(
     * instance_params_rename .. dictionary specifying new names for instance parameters
     * model_params_rename .. dictionary specifying new names for model parameters 
     * instance_params_ignore .. list of compiled regexps matching names
-        of instance parameters to ignore
+      of instance parameters to ignore
     * model_params_ignore .. same as previous, this time for instance params
     * multiplier_parameter .. multiplier instance parameter name
     * instance_fields_ignore .. list of compiled regexps matching names 
-        of instance struct fields to ignore
+      of instance struct fields to ignore
     * model_fields_ignore .. same as previous, this time for model params
     * graft_model_fields .. list of model struct fields to graft
-    A list of tuples with members
-        * type name (int, double)
-        * field name
+      A list of tuples with members
+      * type name (int, double)
+      * field name
     * graft_instance_fields" .. same as previous, this time for instance struct fields
     * graft_model_params .. a list of instance parameters to graft
-    A list of tuples with the following members:
-        * name
-        * description
-        * c type (int, double)
-        * field name
-        * given_flag field name
-        * value_var name
-        * object_var name
-        * compiled parameter assignment script
+      A list of tuples with the following members:
+      * name
+      * description
+      * c type (int, double)
+      * field name
+      * given_flag field name
+      * value_var name
+      * object_var name
+      * compiled parameter assignment script
     * graft_instance_params .. same as previous, this time for instance parameters
     * instance_param_write_func .. name of instance parameter setter function
     * model_param_write_func .. name of model parameter setter function
