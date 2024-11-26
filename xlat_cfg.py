@@ -1,5 +1,19 @@
 # Common configuration
 
+# Set to True if you want to pickle the distiller object 
+# with parsed files and reuse it on all subsequent calls. 
+# This speeds up the development of converters called in 
+# mod.convert(). If any changes are made to converters 
+# called in mod.prepare() or the configuration is changed 
+# delete the pickle file to force parsing of input files. 
+# Setting this to False always parses the input files and 
+# skips pickling of the distiller object. 
+develop = False
+
+# Set to True if you want to skip validation. 
+skip_validation = False
+
+# Converter configuration
 config = {
     "style": "ngspice", 
     "sources": "/home/arpadb/ngspice/ngspice-pre-44", 
@@ -64,6 +78,7 @@ config = {
     }, 
 }
 
+# Validation configuration
 validation = {
     # Path to OpenVAF
     "compiler": "/home/arpadb/sim/build.VACASK/Release/simulator/openvaf-r", 

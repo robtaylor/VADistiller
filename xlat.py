@@ -21,19 +21,6 @@ what = [
     "r", 
 ]
 
-# Set to True if you want to pickle the distiller object 
-# with parsed files and reuse it on all subsequent calls. 
-# This speeds up the development of converters called in 
-# mod.convert(). If any changes are made to converters 
-# called in mod.prepare() or the configuration is changed 
-# delete the pickle file to force parsing of input files. 
-# Setting this to False always parses the input files and 
-# skips pickling of the distiller object. 
-develop = False
-
-# Set to True if you want to skip validation. 
-skip_validation = False
-
 common = importlib.import_module("xlat_cfg")
 
 for dev in what: 
@@ -45,7 +32,7 @@ for dev in what:
     config.update(mod.config)
 
     # Create distiller
-    if develop:
+    if common.develop:
         pck = "xlat_"+dev+".pck"
         try:
             # Try loading pickled distiller
@@ -63,7 +50,7 @@ for dev in what:
         # Prepare distiller
         mod.prepare(dstl, config)
     
-        if develop:
+        if common.develop:
             # Pickle it for later use (so we can skip parsing)
             with open(pck, "wb") as f:
                 pickle.dump(dstl, f)
@@ -78,7 +65,7 @@ for dev in what:
         print(txt)
 
     # Validate, if validation information is available
-    if not skip_validation and hasattr(mod, "validation"):
+    if not common.skip_validation and hasattr(mod, "validation"):
         validation = copy.deepcopy(common.validation)
         validation.update(mod.validation)
         validation["workdir"] = "validate_"+dev

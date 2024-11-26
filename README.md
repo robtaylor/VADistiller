@@ -22,19 +22,39 @@ cd build
 ../configure --with-x --with-readline=yes --enable-osdi --disable-debug
 ```
 
+If you want to validate the converted models you will need Ngspice pre-44 or newer. Therefore build it
+```
+make
+```
+
+and install it to /usr/local
+```
+sudo make install
+```
+
+Make sure /usr/local/bin is in the PATH. 
+
 
 # Running the conversion
 
-A large part of the conversion tools is already in place. At this point VADistiller only partially converts the resistor model. To try it out edit configuration in nconfig.py. The following settings should be verified and possibly altered:  
+A large part of the conversion tools is already in place. At this point VADistiller only partially converts the resistor model. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
 * `sources` .. the path where the Ngspice sources are located, 
 * `fake_libc` .. the path where the pycparser's fake libc is located. 
 
+Also check the `validation` variable and edit the following settings:
+* `compiler` .. path to the OpenVAF-reloaded compiler, 
+* `vacask`.. path to the VACASK simulator. 
+
+You will need OpenVAF-reloaded for compiling the models before validation. You can get binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of OpenVAF-reloaded is named `openvaf-r`. 
+
+If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still work but the summary won't be printed. You can get VACASK 0.2.0 from [Codeberg](https://codeberg.org/arpadbuermen/VACASK/releases) as binary packages or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
+
 Then run
 ```
-python3 nconfig.py
+python3 xlat.py
 ```
 
-VADistiller will read the resistor model, parse it, process it, and then dump the Verilog-A code. For now the Verilog-A code only contains the initial part of the model and its parameters. The actual equations are not converted yet. 
+VADistiller will read the resistor model, parse it, process it, and then dump the Verilog-A code in the models directory. After conversion the model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-44 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
 
 The converter has been tested under Debian 12. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in nconfig.py under the `defines` section. 
 
