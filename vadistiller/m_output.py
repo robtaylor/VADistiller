@@ -577,5 +577,5 @@ class VAOutputMixin:
             self.data["dumped_files"].append(dest_file)
             with open(dest_file, "wt", encoding="utf-8") as f:
                 f.write(txt)
-
+        
         return txt

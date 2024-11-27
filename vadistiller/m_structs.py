@@ -157,7 +157,7 @@ class StructsMixin:
                     break
             if ignore:
                 continue
-            self.data["cname"]["state"][name] = { "index": ndx, "type": "double" }
+            self.cname["state"][name] = { "index": ndx, "type": "double" }
             
         # Find device model structure declaration
         model_struct, _ = find_struct_or_typedef_decl(ast, self.cfg["model_struct"])

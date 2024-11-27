@@ -14,8 +14,8 @@ Distiller mixins:
   m_loading .. file loading and common processing
   m_structs .. <dev>defs.h processing
   m_params  .. parameter processing <dev>.c
-			   <dev>param.c, <dev>mparam.c, 
-			   <dev>ask.c, <dev>mask.c
+               <dev>param.c, <dev>mparam.c, 
+               <dev>ask.c, <dev>mask.c
   m_vans    .. Verilog-A namespace mapping
   m_setup   .. <dev>setup.c processing
   m_temp    .. <dev>temp.c processing

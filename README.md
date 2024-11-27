@@ -14,7 +14,13 @@ VADistiller works best on the device models in the Ngspice pre-master-44 branch.
 git clone -b pre-master-44 git://git.code.sf.net/p/ngspice/ngspice ngspice-pre-44
 ```
 
-This creates directory ngspice-pre-44 and downloads the sources of the pre-master-44 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates directory ngspice-pre-44 and downloads the sources of the pre-master-44 branch. Because pre-master-44 is a fast moving target it is recommended to use a particular commit. Enter the cloned repository and checkout commit 293b54c05b23b5b6dd541049d231ba2e8f44f6f9. 
+```
+cd ngspice-pre-44
+git checkout 293b54c05b23b5b6dd541049d231ba2e8f44f6f9
+```
+
+Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
@@ -48,7 +54,7 @@ Also check the `validation` variable and edit the following settings:
 
 You will need OpenVAF-reloaded for compiling the models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
 
-If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still work but the model summary won't be printed. You can get VACASK 0.2.0 from [Codeberg](https://codeberg.org/arpadbuermen/VACASK/releases) as binary packages or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
+If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still work but the model summary won't be printed. You can get VACASK 0.2.0 [binary packages](https://codeberg.org/arpadbuermen/VACASK/releases) or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
 
 To start the conversion run 
 ```

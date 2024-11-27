@@ -2,9 +2,7 @@
 
 import re
 
-from vadistiller.distiller import VADistiller
 from vadistiller import astlib, transform
-from vadistiller.validate.validator import Validator
 
 config = {
     "comments": """
@@ -18,7 +16,7 @@ model_tc1, model_tc2, model_tce, model_w, model_l, model_bv_max, and model_r
 due to name conflicts with instance parameters. 
 """, 
     "va_file": "resistor.va", 
-	"va_module": "sp_resistor", 
+    "va_module": "sp_resistor", 
     # Verilog-A terminal names
     "terminals": [ 
         "pos", 
@@ -36,11 +34,11 @@ due to name conflicts with instance parameters.
     "ground_unconnected_terminals": [], 
     # Model and instance structure name
     "model_struct": "RESmodel", 
-	"instance_struct": "RESinstance", 
+    "instance_struct": "RESinstance", 
     # Model and instance parameters table
     "model_params_table": "RESmPTable", 
-	"instance_params_table": "RESpTable", 
-	# Compiled regexps matching state fields of states that should be ignored
+    "instance_params_table": "RESpTable", 
+    # Compiled regexps matching state fields of states that should be ignored
     "states_ignore": [], 
     # Parameter renaming
     "instance_params_rename": {}, 
@@ -65,188 +63,188 @@ due to name conflicts with instance parameters.
     # Structure fields to ignore (list of compiled regexps)
     # Ignore model type field (not removed automatically because it is of type int)
     "instance_fields_ignore": [], 
-	"model_fields_ignore": [ re.compile("^model$") ], 
+    "model_fields_ignore": [ re.compile("^model$") ], 
     # Graft model and instance structure fields (replaces a field that exists)
     "graft_model_fields": [], 
     "graft_instance_fields": [], 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": [],
     "graft_instance_params": [], 
-	# Function names
+    # Function names
     "instance_param_write_func": "RESparam",
     "model_param_write_func": "RESmParam", 
     "instance_param_read_func": "RESask", 
     "model_param_read_func": "RESmodAsk", 
     "setup_func": "RESsetup",
-	"temp_func": "REStemp",
-	"load_func": "RESload",
-	"noise_func": "RESnoise",
-	# Verilog-A fragments that will replace select identifiers
-	"output_va_fragments": {
-		"PLACEHOLDER_INPUT_BEFORE": "", 
-		"PLACEHOLDER_INPUT_AFTER": "" 
-	}, 
-	# Custom Verilog-A code to dump after converted segments
-	"va_code": {}, 
+    "temp_func": "REStemp",
+    "load_func": "RESload",
+    "noise_func": "RESnoise",
+    # Verilog-A fragments that will replace select identifiers
+    "output_va_fragments": {
+        "PLACEHOLDER_INPUT_BEFORE": "", 
+        "PLACEHOLDER_INPUT_AFTER": "" 
+    }, 
+    # Custom Verilog-A code to dump after converted segments
+    "va_code": {}, 
 }
 
 validation = {
-	"files": {
-		"dc.cir": """
-			* DC validation
-			i1 0 1 dc=1 ac=1
-			r1 1 0 r=1k
-			.control
-				set filetype=binary
-				dc i1 -1 1 0.1		
-				write dc.raw
-				noise v(1) i1 dec 10 0.1 1g 1
-				setplot noise1
-				write noise.raw
-			.endc
-			.end
-		""", 
-		"dcva.cir": """
-		   * DC validation - Verilog-A
-		   .model res sp_resistor
-			i1 0 1 dc=1 ac=1
-			n1 1 0 res r=1k
-			.control
-				pre_osdi resistor.osdi
-				dc i1 -1 1 0.1		
-				set filetype=binary
-				write dcva.raw
-				noise v(1) i1 dec 10 0.1 1g 1
-				setplot noise1
-				write noiseva.raw
-			.endc
-			.end
-		""", 
-	}, 
-	"run": [
-		["$(NGSPICE)", "-b", "dc.cir"], 
-		["$(NGSPICE)", "-b", "dcva.cir"], 
-	], 
-	"reltol": 1e-3, 
-	"check": [
-		{	
-			# file, plot index
-			"file1": ("dc.raw", 0), 
-			"file2": ("dcva.raw", 0), 
-			"vectors": [ 
-				# (vector in file1, vector in file2, abstol)
-				("v(1)", "v(1)", 1e-6), 
-			]
-		}, 
-		{
-			"file1": ("noise.raw", 0), 
-			"file2": ("noiseva.raw", 0), 
-			"vectors": [ 
-				("onoise_spectrum", "onoise_spectrum", 1e-60), 
-				("onoise_r1_thermal", "onoise_n1_thermal", 1e-60), 
-				("onoise_r1_1overf", "onoise_n1_flicker", 1e-60), 
-				("onoise_r1", "onoise_n1", 1e-60), 
-			]
-		} 
-	]
+    "files": {
+        "dc.cir": """
+            * DC validation
+            i1 0 1 dc=1 ac=1
+            r1 1 0 r=1k m=2
+            .control
+                set filetype=binary
+                dc i1 -1 1 0.1		
+                write dc.raw
+                noise v(1) i1 dec 10 0.1 1g 1
+                setplot noise1
+                write noise.raw
+            .endc
+            .end
+        """, 
+        "dcva.cir": """
+           * DC validation - Verilog-A
+           .model res sp_resistor
+            i1 0 1 dc=1 ac=1
+            n1 1 0 res r=1k m=2
+            .control
+                pre_osdi resistor.osdi
+                dc i1 -1 1 0.1		
+                set filetype=binary
+                write dcva.raw
+                noise v(1) i1 dec 10 0.1 1g 1
+                setplot noise1
+                write noiseva.raw
+            .endc
+            .end
+        """, 
+    }, 
+    "run": [
+        ["$(NGSPICE)", "-b", "dc.cir"], 
+        ["$(NGSPICE)", "-b", "dcva.cir"], 
+    ], 
+    "reltol": 1e-3, 
+    "check": [
+        {	
+            # file, plot index
+            "file1": ("dc.raw", 0), 
+            "file2": ("dcva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("v(1)", "v(1)", 1e-6), 
+            ]
+        }, 
+        {
+            "file1": ("noise.raw", 0), 
+            "file2": ("noiseva.raw", 0), 
+            "vectors": [ 
+                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+                ("onoise_r1_thermal", "onoise_n1_thermal", 1e-60), 
+                ("onoise_r1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_r1", "onoise_n1", 1e-60), 
+            ]
+        } 
+    ]
 }
 
 def prepare(dstl, config):
-	# Struct definitions
-	dstl.load("res/resdefs.h", "devdefs")
-	dstl.process_structs()
+    # Struct definitions
+    dstl.load("res/resdefs.h", "devdefs")
+    dstl.process_structs()
 
-	# Parameter definitions
-	dstl.load("res/res.c", "dev")
+    # Parameter definitions
+    dstl.load("res/res.c", "dev")
 
-	# Instance parameter set
-	dstl.load("res/resparam.c", "devparam", tree_patches=[
-		# Small resistance handling - do not allow writing into value->rValue because
-		# it gets converted into a Verilog-A parameter which cannot be written. 
-		("""
-			if (value->rValue >= 0 && value->rValue < RESMIN) {
-				fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
-				value->rValue = RESMIN;
-			}
-			else if (value->rValue < 0 && value->rValue > -RESMIN) {
-				fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
-				value->rValue = -RESMIN;
-			}
-			here->RESresist = value->rValue;
-		""", """
-			here->RESresist = value->rValue;
-			if (here->RESresist >= 0 && here->RESresist < RESMIN) {
-				fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
-				here->RESresist = RESMIN;
-			}
-			else if (here->RESresist < 0 && here->RESresist > -RESMIN) {
-				fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
-				here->RESresist = -RESMIN;
-			}
-		""")
-	])
+    # Instance parameter set
+    dstl.load("res/resparam.c", "devparam", tree_patches=[
+        # Small resistance handling - do not allow writing into value->rValue because
+        # it gets converted into a Verilog-A parameter which cannot be written. 
+        ("""
+            if (value->rValue >= 0 && value->rValue < RESMIN) {
+                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
+                value->rValue = RESMIN;
+            }
+            else if (value->rValue < 0 && value->rValue > -RESMIN) {
+                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
+                value->rValue = -RESMIN;
+            }
+            here->RESresist = value->rValue;
+        """, """
+            here->RESresist = value->rValue;
+            if (here->RESresist >= 0 && here->RESresist < RESMIN) {
+                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
+                here->RESresist = RESMIN;
+            }
+            else if (here->RESresist < 0 && here->RESresist > -RESMIN) {
+                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
+                here->RESresist = -RESMIN;
+            }
+        """)
+    ])
 
-	# Model parameter set
-	dstl.load("res/resmpar.c", "devmparam")
+    # Model parameter set
+    dstl.load("res/resmpar.c", "devmparam")
 
-	# Instance parameter get
-	dstl.load("res/resask.c", "devask")
+    # Instance parameter get
+    dstl.load("res/resask.c", "devask")
 
-	# Model parameter get
-	dstl.load("res/resmask.c", "devmask")
+    # Model parameter get
+    dstl.load("res/resmask.c", "devmask")
 
-	# Setup 
-	dstl.load("res/ressetup.c", "devsetup")
+    # Setup 
+    dstl.load("res/ressetup.c", "devsetup")
 
-	# Temp
-	dstl.load("res/restemp.c", "devtemp")
+    # Temp
+    dstl.load("res/restemp.c", "devtemp", tree_patches=[
+        (
+            "here->RESdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
+            "here->RESdtempGiven;"
+        )
+    ])
+    
+    # Load
+    dstl.load("res/resload.c", "devload")
 
-	# Load
-	dstl.load("res/resload.c", "devload")
-
-	# Noise
-	dstl.load("res/resnoise.c", "devnoise")
+    # Noise
+    dstl.load("res/resnoise.c", "devnoise")
 
 def convert(dstl, config):
-	# Fold ifs in instance parameter get, assume
-	# - ckt->cktRhsOld is not nullptr
-	# - ckt->CKTcurrentAnalysis is DOING_TRAN
-	# This will keep the correct code for reading opvars. 
-	func = astlib.func_def(dstl.data["ast"]["devask"], config["instance_param_read_func"])
-	transform.fold_ifs(func, {
-			("ckt", "CKTrhsOld"): 1,
-			("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
-		}, None
-	)
+    # Fold ifs in instance parameter get, assume
+    # - ckt->cktRhsOld is not nullptr
+    # - ckt->CKTcurrentAnalysis is DOING_TRAN
+    # This will keep the correct code for reading opvars. 
+    func = astlib.func_def(dstl.data["ast"]["devask"], config["instance_param_read_func"])
+    transform.fold_ifs(func, {
+            ("ckt", "CKTrhsOld"): 1,
+            ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
+        }, None
+    )
 
-	# Process parameters
-	dstl.process_parameters()
+    # Process parameters
+    dstl.process_parameters()
 
-	# Map nams to Verilog-A
-	dstl.map_names_to_verilog_a()
+    # Map nams to Verilog-A
+    dstl.map_names_to_verilog_a()
 
-	# Setup function
-	sfunc = astlib.func_def(dstl.data["ast"]["devsetup"], config["setup_func"])
-	dstl.process_setup()
+    # Setup function
+    sfunc = astlib.func_def(dstl.data["ast"]["devsetup"], config["setup_func"])
+    dstl.process_setup()
 
-	# Temp function
-	# Inline RESupdate_conduct()
-	tfunc = astlib.func_def(dstl.data["ast"]["devtemp"], config["temp_func"])
-	tupd = astlib.func_def(dstl.data["ast"]["devtemp"], "RESupdate_conduct")
-	transform.inline_function(tupd, tfunc)
-	# Process
-	dstl.process_temp()
+    # Temp function
+    # Inline RESupdate_conduct()
+    tfunc = astlib.func_def(dstl.data["ast"]["devtemp"], config["temp_func"])
+    tupd = astlib.func_def(dstl.data["ast"]["devtemp"], "RESupdate_conduct")
+    transform.inline_function(tupd, tfunc)
+    # Process
+    dstl.process_temp()
+    
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["devload"], config["load_func"])
+    dstl.process_load()
 
-	# Load function
-	lfunc = astlib.func_def(dstl.data["ast"]["devload"], config["load_func"])
-	dstl.process_load()
-
-	# Noise function
-	nfunc = astlib.func_def(dstl.data["ast"]["devnoise"], config["noise_func"])
-	dstl.process_noise()
-		
-	# Output
-	if dstl.debug>0:
-		print("\n\n")
-		print(dstl.va_output())
-
+    # Noise function
+    nfunc = astlib.func_def(dstl.data["ast"]["devnoise"], config["noise_func"])
+    dstl.process_noise()
+    

@@ -2,8 +2,8 @@
 // (c)2024 Arpad Buermen. All rights reserved.
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-43-88-g729ddd7c0
-// Date         : 2024-11-26 14:55:33
+// Version      : ngspice-43-120-g293b54c05
+// Date         : 2024-11-27 09:47:23
 // Module name  : sp_resistor
 // 
 // Notes:
@@ -187,9 +187,9 @@ module sp_resistor(pos, neg);
   // Device temperature dependence locals
   real factor;
   real difference;
-  real temp6_tc1;
-  real temp6_tc2;
-  real temp6_tce;
+  real temp7_tc1;
+  real temp7_tc2;
+  real temp7_tce;
 
   // Device load locals
   integer limited;
@@ -213,13 +213,13 @@ module sp_resistor(pos, neg);
     // Instance field assignments
     if ($param_given(resistance)) begin
       RESresist = resistance;
-      if (RESresist>=0&&RESresist<1e-6) begin
-        $warning("Value is too small, set to %e", 1e-6);
-        RESresist = 1e-6;
+      if (RESresist>=0&&RESresist<1e-12) begin
+        $warning("Value is too small, set to %e", 1e-12);
+        RESresist = 1e-12;
       end else begin
-        if (RESresist<0&&RESresist>-1e-6) begin
-          $warning("Value is too small, set to %e", -1e-6);
-          RESresist = -1e-6;
+        if (RESresist<0&&RESresist>-1e-12) begin
+          $warning("Value is too small, set to %e", -1e-12);
+          RESresist = -1e-12;
         end
       end
       RESresGiven = 1;
@@ -429,24 +429,24 @@ module sp_resistor(pos, neg);
     end
     difference = REStemp+RESdtemp-REStnom;
     if (REStc1Given) begin
-      temp6_tc1 = REStc1;
+      temp7_tc1 = REStc1;
     end else begin
-      temp6_tc1 = REStempCoeff1;
+      temp7_tc1 = REStempCoeff1;
     end
     if (REStc2Given) begin
-      temp6_tc2 = REStc2;
+      temp7_tc2 = REStc2;
     end else begin
-      temp6_tc2 = REStempCoeff2;
+      temp7_tc2 = REStempCoeff2;
     end
     if (REStceGiven) begin
-      temp6_tce = REStce;
+      temp7_tce = REStce;
     end else begin
-      temp6_tce = REStempCoeffe;
+      temp7_tce = REStempCoeffe;
     end
     if (REStceGiven||m_REStceGiven) begin
-      factor = pow(1.01, temp6_tce*difference);
+      factor = pow(1.01, temp7_tce*difference);
     end else begin
-      factor = (temp6_tc2*difference+temp6_tc1)*difference+1.0;
+      factor = (temp7_tc2*difference+temp7_tc1)*difference+1.0;
     end
     if (!RESscaleGiven) begin
       RESscale = 1;
