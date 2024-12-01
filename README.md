@@ -43,7 +43,7 @@ Make sure /usr/local/bin is in the PATH.
 
 # Running the conversion
 
-A large part of the conversion tools is already in place. At this point VADistiller only partially converts the resistor model. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
+A large part of the conversion tools is already in place. At this point VADistiller converts the resistor and the capacitor model. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
 * `sources` .. the path where the Ngspice sources are located, 
 * `fake_libc` .. the path where the pycparser's fake libc is located. 
 
@@ -61,7 +61,7 @@ To start the conversion run
 python3 xlat.py
 ```
 
-VADistiller will read the resistor model, parse it, process it, and then dump the Verilog-A code in the models directory. After conversion the model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-44 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
+VADistiller will read the SPICE3 models, parse them, process them, and then dump the Verilog-A code in the models directory. After conversion each model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-44 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
 
 Loading the SPICE3 model sources is slow. To speed up development of VADistiller the loaded models and converter configuration can be dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources will be loaded from the corresponding .pck file which is much faster. If you change the configuration the SPICE3 source files must be reloaded. To force source loading delete the .pck file before running the conversion. By default dumping to .pck files and loading the preset converter from an existing .pck file is disabled. You can enable if by setting the `develop` variable in xlat_cfg.py to True. 
 

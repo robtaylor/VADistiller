@@ -53,4 +53,4 @@ class TempMixin:
         
         # Cleanup
         self._cleanup_statements(temp_func)
-        
+		

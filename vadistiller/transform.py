@@ -12,7 +12,8 @@ __all__ = [
     "ignored_reduction",  
     "VariableTranslator", "StructRefTranslator", 
     "remove_non_va_declarations", "inline_function", 
-    "indent_text", "eliminate_declarations"
+    "indent_text", "eliminate_declarations", 
+    "eliminate_assignments", "remove_multiplication", 
 ] 
 
 #- Split chain assignments into a sequence of single assignments
@@ -529,8 +530,48 @@ def indent_text(ind, txt):
     return "\n".join([pfx+l for l in txt.strip().split("\n")])
 
 def eliminate_declarations(ast, name):
+    """
+    Removes declarations of variable *name*.  
+    """
     for (node, placement, _) in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.Decl) and
         node.name == name
     ):
         placement.replace(c_ast.EmptyStatement())
+
+def eliminate_assignments(ast, name):
+    """
+    Removes assignments to variable *name*.  
+    """
+    for (node, placement, _) in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.Assignment) and
+        isinstance(node.lvalue, c_ast.ID) and 
+        node.lvalue.name == name
+    ):
+        placement.replace(c_ast.EmptyStatement())
+
+def remove_multiplication(node, pattern, wildcard=None):
+    """
+    Remove multiplication with *pattern*. The wildcard in
+    the *pattern* is given by *wildcard*. 
+    """
+    # Remove a*pat and pat*a
+    for node, placement, _ in Hierarchy(node).matches(
+        lambda node: isinstance(node, c_ast.BinaryOp) and 
+        node.op == "*"
+    ):
+        if compare_nodes(node.left, pattern, wildcard):
+            placement.replace(node.right)
+        elif compare_nodes(node.right, pattern, wildcard):
+            placement.replace(node.left)
+
+    # Remove a*=pat
+    for node, placement, _ in Hierarchy(node).matches(
+        lambda node: isinstance(node, c_ast.Assignment) and 
+        node.op == "*="
+    ):
+        # Replace with lvalue in case this is in an expression
+        # This function can be called on asts where nested assignments are present
+        if compare_nodes(node.rvalue, pattern, wildcard):
+            placement.replace(node.lvalue)
+

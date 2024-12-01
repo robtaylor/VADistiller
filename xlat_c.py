@@ -1,0 +1,252 @@
+# Capacitor configuration and conversion
+
+import re
+from pycparser import c_ast
+
+from vadistiller import astlib, transform, compiler
+
+config = {
+    "comments": """
+Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
+
+All parameters and opvars refer to a single parallel instance, 
+even if $mfactor>1. 
+
+Model parameters tc1, tc2, w, l, bv_max, and cap were renamed to 
+model_tc1, model_tc2, model_w, model_l, model_bv_max, and model_cap 
+due to name conflicts with instance parameters. 
+
+Parameter ic was removed. Initial conditions should be set via the 
+simulator's initial conditions mechanism. 
+
+Opvars i and p cause an internal node to be added to the model. If you 
+need them comment out the appropriate section of config and rebuild 
+the model. 
+""", 
+    "va_file": "capacitor.va", 
+    "va_module": "sp_capacitor", 
+    # Verilog-A terminal names
+    "terminals": [ 
+        "pos", 
+        "neg", 
+    ], 
+    # Internal node translation from SPICE3 to Verilog-A names
+    "internals_xlat": {}, 
+    # Grafted internal nodes, a set with entries of the form
+    # (Verilog-A node name, node field name)
+    "graft_internals": {},
+    # Grafted matrix entries, dictionary of the form
+    # matrix_entry_field : (node1_field, node2_field)
+    "graft_matrix_entries": {}, 
+    # Verilog-A names of terminals that should be grounded if not connected
+    "ground_unconnected_terminals": [], 
+    # Model and instance structure name
+    "model_struct": "CAPmodel", 
+    "instance_struct": "CAPinstance", 
+    # Model and instance parameters table
+    "model_params_table": "CAPmPTable", 
+    "instance_params_table": "CAPpTable", 
+    # Compiled regexps matching state fields of states that should be ignored
+    "states_ignore": [
+        re.compile("^CAPsensxp$"), 
+    ], 
+    # Parameter renaming
+    "instance_params_rename": {}, 
+    "model_params_rename": {
+        "tc1": "model_tc1", 
+        "tc2": "model_tc2", 
+        "w": "model_w", 
+        "l": "model_l", 
+        "bv_max": "model_bv_max", 
+        "cap": "model_cap", 
+    }, 
+    # Ignore some parameters - compiled regexp list
+    "instance_params_ignore": [ 
+        re.compile("^sens_.+"), 
+            re.compile("^m$"), re.compile("^off$"), 
+            re.compile("^ic$"), # No initial condition
+            # Comment out if you want opvars for capacitor current and power
+            # Adds an extra internal node to the capacitor
+            re.compile("^i$"), re.compile("^p$")
+    ], 
+    "model_params_ignore": [
+		re.compile("^c$"), 
+	], 
+    # Multiplier instance parameter name
+    "multiplier_parameter": "m", 
+    # Structure fields to ignore (list of compiled regexps)
+    # Ignore model type field (not removed automatically because it is of type int)
+    "instance_fields_ignore": [], 
+    "model_fields_ignore": [], 
+    # Graft model and instance structure fields (replaces a field that exists)
+    "graft_model_fields": [], 
+    "graft_instance_fields": [], 
+    # Graft model and instance parameters (replaces a parameter that exists)
+    "graft_model_params": [],
+    "graft_instance_params": [], 
+    # Function names
+    "instance_param_write_func": "CAPparam",
+    "model_param_write_func": "CAPmParam", 
+    "instance_param_read_func": "CAPask", 
+    "model_param_read_func": "CAPmAsk", 
+    "setup_func": "CAPsetup",
+    "temp_func": "CAPtemp",
+    "load_func": "CAPload",
+    "noise_func": None,
+    # Verilog-A fragments that will replace select identifiers
+    "output_va_fragments": {
+        "PLACEHOLDER_INPUT_BEFORE": "", 
+        "PLACEHOLDER_INPUT_AFTER": "" 
+    }, 
+    # Custom Verilog-A code to dump after converted segments
+    "va_code": {}, 
+}
+
+validation = {
+    "files": {
+        "test.cir": """
+            * Transient and AC validation
+            v1 1 0 dc=0 ac=1 pulse 0 1 1m 1u 1u 1m 2m
+            r1 1 2 r=1k
+            c1 2 0 c=1u m=2
+            .control
+                set filetype=binary
+                tran 0.01m 10m
+                write tran.raw
+                ac dec 10 1 1g
+                write ac.raw
+            .endc
+            .end
+        """, 
+        "testva.cir": """
+           * Transient and AC validation - Verilog-A
+           .model cap sp_capacitor
+            v1 1 0 dc=0 ac=1 pulse 0 1 1m 1u 1u 1m 2m
+            r1 1 2 r=1k
+            n1 2 0 cap c=1u m=2
+            .control
+                pre_osdi capacitor.osdi
+                set filetype=binary
+                tran 0.01m 10m
+                write tranva.raw
+                ac dec 10 1 1g
+                write acva.raw
+            .endc
+            .end
+        """, 
+    }, 
+    "run": [
+        ["$(NGSPICE)", "-b", "test.cir"], 
+        ["$(NGSPICE)", "-b", "testva.cir"], 
+    ], 
+    "reltol": 1e-3, 
+    "check": [
+        {	
+            # file, plot index
+            "file1": ("tran.raw", 0), 
+            "file2": ("tranva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("v(1)", "v(1)", 1e-6), 
+                ("v(2)", "v(2)", 1e-6), 
+                ("i(v1)", "i(v1)", 1e-6), 
+            ]
+        }, 
+        {	
+            # file, plot index
+            "file1": ("ac.raw", 0), 
+            "file2": ("acva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("v(1)", "v(1)", 1e-6), 
+                ("v(2)", "v(2)", 1e-6), 
+                ("i(v1)", "i(v1)", 1e-6), 
+            ]
+        }, 
+        
+    ]
+}
+
+def prepare(dstl, config):
+    # Struct definitions
+    dstl.load("cap/capdefs.h", "devdefs")
+    dstl.process_structs()
+
+    # Parameter definitions
+    dstl.load("cap/cap.c", "dev")
+
+    # Instance parameter set
+    dstl.load("cap/capparam.c", "devparam", tree_patches=[
+        (
+            "if (!here->CAPmGiven) here->CAPm = 1.0;", 
+            ";"
+        )
+    ])
+
+    # Model parameter set
+    dstl.load("cap/capmpar.c", "devmparam")
+
+    # Instance parameter get
+    dstl.load("cap/capask.c", "devask")
+
+    # Model parameter get
+    dstl.load("cap/capmask.c", "devmask")
+
+    # Setup 
+    dstl.load("cap/capsetup.c", "devsetup")
+
+    # Temp
+    dstl.load("cap/captemp.c", "devtemp", tree_patches=[
+        (
+            "here->CAPdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
+            "here->CAPdtempGiven;"
+        )
+    ])
+
+    # Load
+    dstl.load("cap/capload.c", "devload")
+
+def convert(dstl, config):
+    # Fold ifs in instance parameter get, assume
+    # - ckt->cktRhsOld is not nullptr
+    # - ckt->CKTcurrentAnalysis is DOING_TRAN
+    # This will keep the correct code for reading opvars. 
+    func = astlib.func_def(dstl.data["ast"]["devask"], config["instance_param_read_func"])
+    transform.fold_ifs(func, {
+            ("ckt", "CKTrhsOld"): 1,
+            ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
+        }, None
+    )
+
+    # Process parameters
+    dstl.process_parameters()
+
+    # Map nams to Verilog-A
+    dstl.map_names_to_verilog_a()
+
+    # Setup function
+    dstl.process_setup()
+
+    # Temp function
+    dstl.process_temp()
+
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["devload"], config["load_func"])
+    
+    # This will incorrectly detect the model input code block
+    # But since we are not doing any limiting, it does not matter. 
+    # Eliminate declaration of cond1 and all assignments to it
+    transform.eliminate_declarations(lfunc, "cond1")
+    transform.eliminate_assignments(lfunc, "cond1")
+    # Fold ifs as if cond1 is 0
+    transform.fold_ifs(lfunc, {
+            "cond1": 0, 
+        }, None
+    )
+
+    # Eliminate declaration and assignments to m
+    transform.eliminate_declarations(lfunc, "m")
+    transform.eliminate_assignments(lfunc, "m")
+    # Eliminate multiplication with m (assume m is 1)
+    transform.remove_multiplication(lfunc, compiler.ccex("m"))
+    dstl.process_load()

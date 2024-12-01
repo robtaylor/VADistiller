@@ -134,6 +134,7 @@ class LoadMixin:
         check_flags = []
 
         # Add local variable indicating limiting was applied
+        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"]
         self._c_add("load", ("limited", 0), { "type": "int" })
         limited_var = self._va_add("load", ("limited", 0))
 
@@ -147,6 +148,77 @@ class LoadMixin:
         xlat[("circuit", "CKTbypass")] = 0
         transform.fold_ifs(load_func, xlat, svars)
         
+        # Find error = NIIntegrate(ckt, &geq, &ceq, cap, qcap_index)
+        # qcap_index is the state index of charge, 
+        # qcap_index+1 is the state index of current, 
+        # geq is the computed equivalent conductance. 
+        # Set geq to 0 because we don't want to pollute the resistive Jacobian. 
+        error_vars=[]
+        pat = compiler.ccex("_ = NIintegrate(_, &_, &_, _, _)")
+        for node, placement, _ in Hierarchy(load_func).matches(
+            node=pat, wildcard="_"
+        ):
+            # Error variable
+            error_var = node.lvalue.name
+            error_vars.append(error_var)
+
+            # gcap
+            gcap_var = node.rvalue.args.exprs[1].expr.name
+
+            # ccap
+            ccap_var = node.rvalue.args.exprs[2].expr.name
+
+            # charge state index
+            if isinstance(node.rvalue.args.exprs[4], c_ast.BinaryOp):
+                # state+ndx
+                q_ndx = evaluate.eval_const(node.rvalue.args.exprs[4].right)
+            else:
+                # state
+                q_ndx = 0
+            i_ndx = q_ndx+1
+
+            # Prepare block
+            blk = c_ast.Compound([
+                # gcap_var = 0;
+                compiler.ccex(gcap_var+" = 0"), 
+                # current = ddt(charge);
+                c_ast.Assignment("=", 
+                    self._make_state_access_ast(in_ckt_var, instance_var, i_ndx), 
+                    c_ast.FuncCall(c_ast.ID("ddt"), 
+                        c_ast.ExprList([self._make_state_access_ast(in_ckt_var, instance_var, q_ndx)])
+                    )
+                ), 
+                c_ast.Assignment("=", 
+                    c_ast.ID(ccap_var), 
+                    self._make_state_access_ast(in_ckt_var, instance_var, i_ndx)
+                )
+            ])
+
+            # Remove NIintegrate()
+            placement.replace(blk)
+        
+        # Remove 
+        # - declaration of error variables 
+        # - assignments to them
+        # - corresponding namespace names
+        # - ifs with error variable in condition
+        for name in set(error_vars):
+            transform.eliminate_declarations(load_func, name)
+            transform.eliminate_assignments(load_func, name)
+
+            # _process_local_declarations() was called
+            # Remove from Verilog-A namespace, automatically removes it from C namespace
+            self._va_remove(name)
+            
+            for node, placement, _ in Hierarchy(load_func).matches(
+                lambda node: isinstance(node, c_ast.If) and 
+                Hierarchy(Placement(node, "cond")).exists(
+                    lambda node: isinstance(node, c_ast.ID) and 
+                    node.name == name
+                )
+            ):
+                placement.replace(c_ast.EmptyStatement())
+        
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(load_func, in_ckt_var)
         
@@ -157,6 +229,9 @@ class LoadMixin:
             xlat
         )(load_func)
 
+        # Translate states from state vector
+        self._translate_states(load_func, in_ckt_var, instance_var)
+        
         # Collect Jacobian contributions and terms (linear and nonlinear)
         # List of all terms (identifiers) that occur on the RHS of += and -= matrix expressions
         # ASSUMPTION: we assume all RHS expressions are sums of identifiers
@@ -345,7 +420,7 @@ class LoadMixin:
                 node.lvalue.name not in processed_scan_vars
             ):
                 if self.debug>0:
-                    print("    Candidate assignment:", dump_c(node))
+                    print("    Candidate assignment:", compiler.dump_c(node))
 
                 # Look for Jacobian terms on the rhs of the assignment. 
                 # All Jacobian terms found correspond to nonlinear 
@@ -371,7 +446,7 @@ class LoadMixin:
                     evaluate.simplify_zero(node)
 
                 if self.debug>0:
-                    print("      Processed:", dump_c(node))
+                    print("      Processed:", compiler.dump_c(node))
 
             # Add scan_vars to processed_scan_vars
             processed_scan_vars.update(scan_vars)
@@ -452,7 +527,7 @@ class LoadMixin:
                 # If evaluation fails to produce a number, panic
                 if val is None:
                     print(contrib)
-                    raise Exception("Cannot evaluate "+dump_c(contrib)+" for "+xlat)
+                    raise Exception("Cannot evaluate "+compiler.dump_c(contrib)+" for "+xlat)
                 # Append computed factor to factors list
                 fac.append(val)
             # Store in facs dictionary

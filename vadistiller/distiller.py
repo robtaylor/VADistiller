@@ -49,7 +49,7 @@ class VADistiller(
     * va_module .. Verilog-A module name
     * terminals .. list of Verilog-A terminal names in the same order as in SPICE
     * internals_xlat .. dictionary translating SPICE3 names of internal nodes 
-    into Verilog-A names
+      into Verilog-A names
     * graft_internals .. internal nodes to graft, a set with tuples for entries. 
       Tuple members
       * Verilog-A node name 

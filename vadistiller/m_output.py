@@ -247,6 +247,10 @@ class VAOutputMixin:
             # Translate struct references
             transform.StructRefTranslator(varxlat, fieldxlat)(ast)
 
+            # Translate states (instance opvars)
+            if isinst:
+                self._translate_states(ast, ckt_var, obj_var)
+
             # Translate inputs (instance opvars)
             if isinst:
                 self._translate_inputs(ast, ckt_var, obj_var)
@@ -521,13 +525,14 @@ class VAOutputMixin:
             txt += indent_text(ind, self.cfg["va_code"]["devload"])+"\n"
 
         # Noise
-        txt += "\n"
-        txt += (" "*ind) + "// Device noise evaluation\n"
-        ast = self.data["ast"]["devnoise"]
-        func = astlib.func_def(ast, self.cfg["noise_func"])
-        txt += dumper(func.body) + "\n"
-        if "va_code" in self.cfg and "devnoise" in self.cfg["va_code"]:
-            txt += indent_text(ind, self.cfg["va_code"]["devnoise"])+"\n"
+        if "devnoise" in self.data["ast"]:
+            txt += "\n"
+            txt += (" "*ind) + "// Device noise evaluation\n"
+            ast = self.data["ast"]["devnoise"]
+            func = astlib.func_def(ast, self.cfg["noise_func"])
+            txt += dumper(func.body) + "\n"
+            if "va_code" in self.cfg and "devnoise" in self.cfg["va_code"]:
+                txt += indent_text(ind, self.cfg["va_code"]["devnoise"])+"\n"
 
         # Instance opvars
         txt += "\n"
@@ -549,7 +554,7 @@ class VAOutputMixin:
                 continue
             ndx = self.data["mname2index"][pname]
             p = self.data["mptab"][ndx]
-            txt += self.assign_opvar(ind, p, dumper, False)
+            txt += self._assign_opvar(ind, p, dumper, False)
 
         # Conclude analog block
         ind -= 2
@@ -577,5 +582,5 @@ class VAOutputMixin:
             self.data["dumped_files"].append(dest_file)
             with open(dest_file, "wt", encoding="utf-8") as f:
                 f.write(txt)
-        
+
         return txt

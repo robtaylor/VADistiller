@@ -19,6 +19,7 @@ from vadistiller.validate.validator import Validator
 # List of devices to process
 what = [
     "r", 
+    "c", 
 ]
 
 common = importlib.import_module("xlat_cfg")

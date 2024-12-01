@@ -361,6 +361,9 @@ class NoiseMixin:
             xlat
         )(noise_func)
 
+        # Translate states from state vector
+        self._translate_states(noise_func, in_ckt_var, instance_var)
+
         # Cleanup
         self._cleanup_statements(noise_func)
 

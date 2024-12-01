@@ -203,7 +203,7 @@ def prepare(dstl, config):
             "here->RESdtempGiven;"
         )
     ])
-    
+
     # Load
     dstl.load("res/resload.c", "devload")
 
@@ -229,7 +229,6 @@ def convert(dstl, config):
     dstl.map_names_to_verilog_a()
 
     # Setup function
-    sfunc = astlib.func_def(dstl.data["ast"]["devsetup"], config["setup_func"])
     dstl.process_setup()
 
     # Temp function
@@ -239,12 +238,11 @@ def convert(dstl, config):
     transform.inline_function(tupd, tfunc)
     # Process
     dstl.process_temp()
-    
+
     # Load function
-    lfunc = astlib.func_def(dstl.data["ast"]["devload"], config["load_func"])
     dstl.process_load()
 
     # Noise function
-    nfunc = astlib.func_def(dstl.data["ast"]["devnoise"], config["noise_func"])
     dstl.process_noise()
-    
+
+

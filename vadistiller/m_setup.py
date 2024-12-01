@@ -102,6 +102,33 @@ class SetupMixin:
         ):
             placement.replace(c_ast.EmptyStatement())
         
+        # Remove instanceVar->stateMember = statesVar
+        # This code stores the states vector start entry index
+        for (node, placement, _) in Hierarchy(setup_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and 
+                # isinstance(node.lvalue, c_ast.StructRef) and
+                # node.lvalue.name.name == instance_var and
+                # node.lvalue.field.name == self.data["state_field_name"] and
+                isinstance(node.rvalue, c_ast.UnaryOp) and
+                node.rvalue.op == "*" and
+                isinstance(node.rvalue.expr, c_ast.ID) and
+                node.rvalue.expr.name == in_states_var
+        ):
+            placement.replace(c_ast.EmptyStatement())
+        
+        # Remove *statesVar += ...
+        # This code allocates a piece of states vector by increasing 
+        # the value pointed to by statesVar. 
+        for (node, placement, _) in Hierarchy(setup_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and 
+                node.op == "+=" and 
+                isinstance(node.lvalue, c_ast.UnaryOp) and
+                node.lvalue.op == "*" and
+                isinstance(node.lvalue.expr, c_ast.ID) and
+                node.lvalue.expr.name == in_states_var
+        ):
+            placement.replace(c_ast.EmptyStatement())
+
         # In if statements look for conditions of the form 
         #   instanceVar->internalNodeMember == 0
         # Such ifs check if an internal node is already created 

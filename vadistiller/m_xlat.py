@@ -1,3 +1,4 @@
+import re
 from pycparser import c_ast
 
 from .astlib import *
@@ -164,6 +165,65 @@ class TranslationMixin:
         for _, member in xl.encountered:
             self.data["ckt_members"].add(member)
 
+    def _translate_states(self, ast, ckt_var, instance_var):
+        """
+        Translate named states to local variables. 
+
+        The name of the ckt structure variable is given by *ckt_var*. 
+
+        The name of the instance structure variable is given by 
+        *instance_var*. 
+        """
+        ignored_patterns = []
+        if self.cfg["style"] == "ngspice":
+            # Ngspice style
+            for name, data in self.cname["state"].items():
+                ndx = data["index"]
+                _, raw_code = self.data["state_defs"][ndx]
+                # raw_code is ignored in case of Ngspice
+                # Build a pattern for finding all references to a state named *name*
+                pat = compiler.ccex(
+                    "*("+ckt_var+"->CKTstates[0] + "+instance_var+"->gen.GENstate"+
+                    ("+"+str(ndx) if ndx>0 else "")+
+                    ")"
+                )
+                if "vaname" not in self.cname["state"][name]:
+                    # If a state is not mapped to Verilog-A namespace it is ignored
+                    # Nothing to do, just add it to the ignored patterns list. 
+                    ignored_patterns.append(pat)
+                    continue
+                # Get Verilog-A namespace name
+                nsname = self.cname["state"][name]["vaname"]
+                # Replace all references to state with nsname
+                for _, placement, _ in Hierarchy(ast).matches(node=pat):
+                    placement.replace(c_ast.ID(nsname))
+        else:
+            # SPICE3 style
+            for name, data in self.cname["state"].items():
+                ndx = data["index"]
+                _, raw_code = self.data["state_defs"][ndx]
+                # Build pattern
+                pat = compiler.ccex("*("+ckt_var+"->CKTstates[0] + "+instance_var+"->"+raw_code+")")
+                if "vaname" not in self.cname["state"][name]:
+                    # Ignored state
+                    ignored_patterns.append(pat)
+                    continue
+                # Get Verilog-A namespace name
+                nsname = self.cname["state"][name]["vaname"]
+                # Replace all references to state with nsname 
+                for _, placement, _ in Hierarchy(ast).matches(node=pat):
+                    placement.replace(c_ast.ID(nsname))
+
+        # Remove assignments to ignored states
+        # Hopefully there are no references to ignored state
+        # If there are any left, an error will occur when Verilog-A code is dumped. 
+        for pat in ignored_patterns:
+            for node, placement, _ in Hierarchy(ast).matches(
+                lambda node: isinstance(node, c_ast.Assignment)
+            ):
+                if astlib.compare_nodes(node.lvalue, pat):
+                    placement.replace(c_ast.EmptyStatement())
+    
     def _translate_inputs(self, ast, ckt_var, instance_var):
         """
         Translate input statements into V(a,b) and V(a). 
@@ -195,5 +255,24 @@ class TranslationMixin:
             # Create function call V(a) with identifier a 
             placement.replace(
                 c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([c_ast.ID(n)]))
+            )
+
+    def _make_state_access_ast(self, ckt_var, instance_var, ndx):
+        """
+        Create AST corresponding to state access. Circuit structure 
+        is in *ckt_var*, instance object is in *instance_var*, and 
+        the index of the state is *ndx*. 
+        """
+        if self.cfg["style"] == "ngspice":
+            return compiler.ccex(
+                "*("+ckt_var+"->CKTstates[0] + "+instance_var+"->gen.GENstate"+
+                ("+"+str(ndx) if ndx>0 else "")+
+                ")"
+            )
+        else:
+            return compiler.ccex(
+                "*("+ckt_var+"->CKTstates[0] + "+instance_var+"->"+self.data["state_field_name"]+
+                ("+"+str(ndx) if ndx>0 else "")+
+                ")"
             )
 
