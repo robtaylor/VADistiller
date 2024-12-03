@@ -9,18 +9,12 @@ VADistiller uses the [pycparser library](https://pypi.org/project/pycparser/) fo
 
 # Obtaining Ngspice sources
 
-VADistiller works best on the device models in the Ngspice pre-master-44 branch. To obtain it, type
+VADistiller works best on the device models in the Ngspice pre-master-44 branch. Because pre-master-44 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vad-simparam branch is the one to use. This branch also contains some changes needed by VADistiller-generated models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
 ```
-git clone -b pre-master-44 git://git.code.sf.net/p/ngspice/ngspice ngspice-pre-44
-```
-
-This creates directory ngspice-pre-44 and downloads the sources of the pre-master-44 branch. Because pre-master-44 is a fast moving target it is recommended to use a particular commit. Enter the cloned repository and checkout commit 293b54c05b23b5b6dd541049d231ba2e8f44f6f9. 
-```
-cd ngspice-pre-44
-git checkout 293b54c05b23b5b6dd541049d231ba2e8f44f6f9
+git clone -b vad-simparam https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-44
 ```
 
-Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates directory ngspice-pre-44 and downloads the sources of the vad-simparam branch which is based on the pre-master-44 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
