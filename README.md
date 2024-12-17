@@ -48,7 +48,7 @@ Also check the `validation` variable and edit the following settings:
 
 You will need OpenVAF-reloaded for compiling the models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
 
-If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still work but the model summary won't be printed. You can get VACASK 0.2.0 [binary packages](https://codeberg.org/arpadbuermen/VACASK/releases) or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
+If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still be performed but the model summary won't be printed. You can get VACASK 0.2.0 [binary packages](https://codeberg.org/arpadbuermen/VACASK/releases) or you can also compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
 
 To start the conversion run 
 ```
