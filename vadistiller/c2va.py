@@ -373,6 +373,12 @@ class VADump(NodeVisitor):
 
         self.stack.append(txt)
 
+    def visit_Return(self, node, placement):
+        """
+        Handles return statements. Pushes formatted statement on stack.  
+        """
+        raise Exception("Cannot handle return statements. Convert them before code output.")
+
     def visit_Decl(self, node, placement):
         """
         Handles declarations. Pushes formatted statement on stack.  

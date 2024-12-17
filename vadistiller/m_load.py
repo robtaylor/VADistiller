@@ -134,7 +134,6 @@ class LoadMixin:
         check_flags = []
 
         # Add local variable indicating limiting was applied
-        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"]
         self._c_add("load", ("limited", 0), { "type": "int" })
         limited_var = self._va_add("load", ("limited", 0))
 
@@ -145,6 +144,7 @@ class LoadMixin:
         self._process_local_declarations(load_func, "load")
 
         # Keep only ordinary transient analysis code
+        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"]
         xlat[("circuit", "CKTbypass")] = 0
         transform.fold_ifs(load_func, xlat, svars)
         
@@ -234,7 +234,7 @@ class LoadMixin:
         
         # Collect Jacobian contributions and terms (linear and nonlinear)
         # List of all terms (identifiers) that occur on the RHS of += and -= matrix expressions
-        # ASSUMPTION: we assume all RHS expressions are sums of identifiers
+        # ASSUMPTION: we assume all RHS expressions are sums of identifiers or constants
         jac_terms = set()
 
         # Dictionary of Jacobian contributions
@@ -242,6 +242,11 @@ class LoadMixin:
         # Value is a a C AST of a sum of terms where each term 
         # is an expression prefixed by a unary + or - 
         jac_contrib = {}
+
+        # Constant Jacobian contributions outside flow node equations
+        # Key is a pair of instance struct fields that hold node indices
+        # Value is the constant value 
+        jac_constant={}
 
         # Look for these two patterns where instance_var is an instance field 
         # corresponding to a matrix entry pointer. We collected those in 
@@ -259,36 +264,83 @@ class LoadMixin:
             # Jacobian contribution coordinates (a pair of RHS index fields names)
             pos = self.data["matrix_map"][node.lvalue.expr.field.name]
             
-            # Collect all identifiers and a->b stuff on RHS (linear and nonlinear)
-            # All variables have been translated. There should be no more -> stuff. 
-            # If we find one, panic. 
-            for term, _, _ in Hierarchy(Placement(node, "rvalue")).matches(
-                lambda node: isinstance(node, c_ast.ID) or
-                isinstance(node, c_ast.StructRef)
-            ):
-                # term is an identifier or an a->b term on the RHS of node  
-                # Panic on a->b stuff
-                if isinstance(node, c_ast.StructRef):
-                    print(compiler.dump_c(node))
-                    raise Exception(str(node.coord)+" : cannot handle struct references.")
+            # Get rvalue
+            rvalue = node.rvalue
+            
+            # Get row node
+            posRow, posCol = pos
 
-                # Assume identifiers and +/- operators
-                jac_terms.add(term.name)
+            # Evaluate rvalue (works only for constants)
+            val = evaluate.eval_expr(rvalue)
+            # Add sign
+            if node.op == "-=" and val is not None:
+                val = -val
 
-            # Build Jacobian footprint (linear and nonlinear part)
-            # cont is an rvalue expression prefixed with unary + or -
-            if node.op == "+=":
-                cont = c_ast.UnaryOp("+", node.rvalue)
+            # Constant contribution
+            if val is not None:
+                if posCol in self.data["flow_node_fields"]:
+                    # Flow node column, look for +/-1 to identify the branch endpoints
+                    # Eliminate +/-1 entries correspondign to branch endpoints
+
+                    # Is it 1 or -1
+                    if val==1:
+                        # Positive branch node
+                        if self.data["flow_node_fields"][posCol][1] is not None:
+                            print(compiler.dump_c(node))
+                            raise Exception("Positive node of a branch is ambiguous")
+                        self.data["flow_node_fields"][posCol][1] = posRow
+                        if self.debug>0:
+                            print("  Found + node of branch", posCol, ":", posRow)
+                    elif val==-1:
+                        # Negative branch node
+                        if self.data["flow_node_fields"][posCol][2] is not None:
+                            print(compiler.dump_c(node))
+                            raise Exception("Negative node of a branch is ambiguous")
+                        self.data["flow_node_fields"][posCol][2] = posRow
+                        if self.debug>0:
+                            print("  Found - node of branch", posCol, ":", posRow)
+                    else:
+                        # Remember contribution
+                        jac_constant[pos] = val
+                        if self.debug>0:
+                            print("  Constant Jacobian contribution", pos, ":", val)
+                else:
+                    # Any other equation, remember constant contribution
+                    jac_constant[pos] = val
+                    if self.debug>0:
+                        print("  Constant Jacobian contribution", pos, ":", val)
             else:
-                cont = c_ast.UnaryOp("-", node.rvalue)
+                # Not a constant contribution
+                # Collect all identifiers and a->b stuff on RHS (linear and nonlinear)
+                # All variables have been translated. There should be no more -> stuff. 
+                # If we find one, panic. 
+                for term, _, _ in Hierarchy(Placement(node, "rvalue")).matches(
+                    lambda node: isinstance(node, c_ast.ID) or
+                    isinstance(node, c_ast.StructRef)
+                ):
+                    # term is an identifier or an a->b term on the RHS of node  
+                    # Panic on a->b stuff
+                    if isinstance(node, c_ast.StructRef):
+                        print(compiler.dump_c(node))
+                        raise Exception(str(node.coord)+" : cannot handle struct references.")
 
-            # Store under key pos, which is the struct field holding the matrix entry pointer 
-            if pos in jac_contrib:
-                # Append to existing expression in jac_contrib
-                jac_contrib[pos] = c_ast.BinaryOp("+", jac_contrib[pos], cont)
-            else:
-                # Create new expression in jac_contrib
-                jac_contrib[pos] = cont
+                    # Assume identifiers and +/- operators
+                    jac_terms.add(term.name)
+
+                # Build Jacobian footprint (linear and nonlinear part)
+                # cont is an rvalue expression prefixed with unary + or -
+                if node.op == "+=":
+                    cont = c_ast.UnaryOp("+", node.rvalue)
+                else:
+                    cont = c_ast.UnaryOp("-", node.rvalue)
+
+                # Store under key pos, which is the struct field holding the matrix entry pointer 
+                if pos in jac_contrib:
+                    # Append to existing expression in jac_contrib
+                    jac_contrib[pos] = c_ast.BinaryOp("+", jac_contrib[pos], cont)
+                else:
+                    # Create new expression in jac_contrib
+                    jac_contrib[pos] = cont
 
             # Remove Jacobian contribution statement
             placement.replace(c_ast.EmptyStatement())
@@ -300,6 +352,15 @@ class LoadMixin:
             print("  Jacobian contributions")
             for pos, e in jac_contrib.items():
                 print("    ", pos, compiler.dump_c(e))
+
+        # Check flow nodes
+        if self.debug>0:
+            print("  Flow nodes:")
+        for fn, [br, pn, nn] in self.data["flow_node_fields"].items(): 
+            if self.debug>0:
+                print("    ", fn, ": VA name", br, ":", pn, nn)
+            if pn is None:
+                raise Exception("Positive branch node corresponding to flow node "+fn+" is not defined.")
 
         # Process RHS contributions
 
@@ -326,8 +387,12 @@ class LoadMixin:
             lambda node: (
                 astlib.compare_nodes(node, pat1, wildcard="_") or
                 astlib.compare_nodes(node, pat2, wildcard="_")
-            ) and 
-            node.lvalue.expr.right.field.name in self.data["node_field_to_va"]
+            ) and (
+                # Internal node
+                node.lvalue.expr.right.field.name in self.data["node_field_to_va"] or
+                # Flow node
+                node.lvalue.expr.right.field.name in self.data["flow_node_fields"]
+            )
         ):  
             # node is the += or -= AST node that updates the RHS entry
 
@@ -377,7 +442,12 @@ class LoadMixin:
             # print("Negative residual of", node_field, "=", dump_c(contrib))
 
             # Get Verilog-A name of the node to which this contribution goes
-            rnode = self.data["node_field_to_va"][node_field]
+            if node_field in self.data["node_field_to_va"]:
+                # Get VA name of internal node
+                rnode = self.data["node_field_to_va"][node_field]
+            else:
+                # Get branch name of flow node
+                rnode, _, _ = self.data["flow_node_fields"][node_field]
 
             # Store
             if rnode in residual:
@@ -406,7 +476,7 @@ class LoadMixin:
         # Scan evaluation function repeatedly. 
         # Look for assignments to scan_vars that have not been processed yet. 
         if self.debug>0:
-            print("  Looking for linear Jacobian terms")
+            print("  Looking for linear Jacobian terms in the evaluation function")
 
         processed_scan_vars = set()
         while len(scan_vars)>0:
@@ -500,6 +570,61 @@ class LoadMixin:
         if self.debug>0:
             print("  Linear Jacobian term weights for Jacobian contributions:")
         
+        # Handle flow node equation
+        # Eliminate +-1 in flow branch row and collect the pairs (+node, -node)
+        # Panic on implicit equation
+        pairs = {}
+        to_delete = []
+        for pos, val in jac_constant.items():
+            posRow, posCol = pos
+            # Make empty pair if needed
+            if posRow not in pairs:
+                pairs[posRow] = [None, None]
+            # Collect positive and negative node
+            if posRow in self.data["flow_node_fields"] and (val==1 or val==-1):
+                # Flow node equation, 1 or -1 constant value
+                # Check if these are + and - nodes of the branch
+                _, np, nn = self.data["flow_node_fields"][posRow]
+                # If not, move on to next constant entry
+                if posCol not in [np, nn]:
+                    continue
+                # Mark for deletion
+                to_delete.append(pos)
+                # Check and store
+                if val==1:
+                    if pairs[posRow][0] is not None:
+                        raise Exception("Multiple entries for positive node in branch equation "+posRow)
+                    pairs[posRow][0] = posCol
+                else:
+                    if pairs[posRow][1] is not None:
+                        raise Exception("Multiple entries for negative node in branch equation "+posRow)
+                    pairs[posRow][1] = posCol
+        
+        # Delete constant contributions +/-1 collected from branch equations
+        for pos in to_delete:
+            del jac_constant[pos]
+        
+        # Check collected pairs and mark flow equations for which the residual needs to be negated
+        negated_flow_residuals = set()
+        for row, [pair_p, pair_n] in pairs.items():
+            # Incomplete pair, possibly an implicit equation
+            if pair_p is None or pair_n is None:
+                raise Exception("Incomplete pair of nodes found, branch equation "+posRow+" is possibly implicit.")
+            if pair_p==pair_n:
+                raise Exception("Same-sign pair of nodes found, branch equation "+posRow+" is possibly implicit.")
+            # Get branch information
+            _, np, nn = self.data["flow_node_fields"][row]
+            # Check
+            if np==pair_p and nn==pair_n:
+                # Equation of the form vnp - vnn - V(x) = 0
+                # Residual is V(x), so what we collected as RHS contribution 
+                # and negated yielding -V(x) needs to be negated again. 
+                # Negation is performed when residual contributions are dumped. 
+                if self.debug>0:
+                    print("  Residual sign for row "+row+" must be negated.")
+            
+                negated_flow_residuals.add(row)
+        
         # xlat0 is a dictionary with pairs (None, linear Jac term) for key
         # holding the corresponding Jacobian term value. It is used for 
         # extracting Jacobian term factors by setting a particular Jacobian 
@@ -543,16 +668,19 @@ class LoadMixin:
             compiler.ccex('VA_LITERAL_OUTPUT("// Residuals")')
         ]
         
-        # Go through all nodes and handle all residual components
-        nodes = list(self.data["node_field_to_va"].keys())
-        for resnode in nodes:
+        # List of all voltage nodes
+        vnodes = list(self.data["node_field_to_va"].keys())
+        # List of all flow nodes
+        fnodes = list(self.data["flow_node_fields"].keys())
+        # Go through all nodes and handle their residual components
+        for resnode in vnodes+fnodes:
             expr = None
             # Go through all linear Jacobian terms
             for tndx, term in enumerate(jac_terms_lin):
                 # Compute a dictionary with node field for key and 
                 # Jacobian term factor for value
                 w4n = {}
-                for node in nodes:
+                for node in vnodes:
                     # Get Jacobian contribution from all nodes (columns)
                     # resnode is the row (residual) field name, node is the input node (field) name
                     if (resnode, node) not in jac_contrib:
@@ -567,7 +695,7 @@ class LoadMixin:
                         # node is already there, add factor
                         w4n[node] += fac
                 
-                # Collect linear residual node pairs into terms of the form
+                # Collect linear residual voltage node pairs into terms of the form
                 # factor*V(a,b) and factor*V(a). 
                 collected_pairs = self._collect_node_pairs(w4n)
                 if self.debug>0:
@@ -575,45 +703,45 @@ class LoadMixin:
                     for pair, w in collected_pairs.items():
                         print("    ", pair, ":", w)
                     
-                # Build linear residual contributions
-                for pair, w in collected_pairs.items():
-                    n1, n2 = pair
-                    if n2 is not None:
-                        # Handle weight*V(n1,n2), form C AST in vterm
-                        vterm = c_ast.BinaryOp("*", c_ast.ID(term),  
-                            c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
-                                c_ast.ID(self.data["node_field_to_va"][n1]), 
-                                c_ast.ID(self.data["node_field_to_va"][n2])
-                            ]))
-                        )
-                    else:
-                        # Handle weight*V(n1), form C AST in vterm
-                        vterm = c_ast.BinaryOp("*", c_ast.ID(term), 
-                            c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
-                                c_ast.ID(self.data["node_field_to_va"][n1])
-                            ]))
-                        )
-                    if w!=1:
-                        # weight is not 1, list it explicitly in vterm
-                        vterm = c_ast.BinaryOp("*", c_ast.Constant("double", str(w)), vterm)
-                    if expr is None:
-                        # No expression yet, create it from vterm
-                        expr = vterm
-                    else:
-                        # Have expression, add vterm to it
-                        expr = c_ast.BinaryOp("+", expr, vterm)
+                # Build linear residual contributions from voltages of voltage nodes
+                for (n1, n2), w in collected_pairs.items():
+                    vterm = self._column_accessor(n1, n2, fact=w)
+                    vterm = c_ast.BinaryOp("*", c_ast.ID(term), vterm)
+                    expr = self._extend_expr(expr, vterm)
+                    
+                # Now handle linear terms in columns corresponding to branch currents
+                for node, (vabr, _, _) in self.data["flow_node_fields"].items():
+                    if (resnode, node) not in jac_contrib:
+                        continue
+
+                    # Add linear branch flow term
+                    vterm = self._column_accessor(node, fact=term)
+                    expr = self._extend_expr(expr, vterm)
             
             # Add nonlinear part
-            # Translate node field name to Verilog-A node
-            resvanode = self.data["node_field_to_va"][resnode]
-            if resvanode in residual:
-                # We have a nonlinear residual
-                if expr is None:
-                    # Create expression
-                    expr = residual[resvanode]
-                else:
-                    # Add to expression
-                    expr = c_ast.BinaryOp("+", residual[resvanode], expr)
+            if resnode in self.data["node_field_to_va"]:
+                # Voltage node residual
+                resvanode = self.data["node_field_to_va"][resnode]
+                if resvanode in residual:
+                    expr = self._extend_expr(expr, residual[resvanode])
+            else:
+                # Flow node residual
+                br, _, _ = self.data["flow_node_fields"][resnode]
+                if br in residual:
+                    # Change sign of residual if needed
+                    if resnode in negated_flow_residuals:
+                        resflow = c_ast.UnaryOp("-", residual[br])
+                    expr = self._extend_expr(expr, resflow)
+            
+            # Add constant part
+            for (crow, ccol), c in jac_constant.items():
+                if crow==resnode:
+                    vterm = self._column_accessor(ccol, fact=c)
+                    expr = self._extend_expr(expr, vterm)
+
+            # If expr is None, nothing was collected
+            if expr is None:
+                continue
 
             # Remove sequences of unary +/- operators from expression
             expr = evaluate.remove_pm_seq(expr)
@@ -622,10 +750,7 @@ class LoadMixin:
             if expr is not None:
                 resblk.append(
                     c_ast.Assignment("<+", 
-                        c_ast.FuncCall(
-                            c_ast.ID("I"), 
-                            c_ast.ExprList([c_ast.ID(resvanode)])
-                        ), 
+                        self._row_accessor(resnode), 
                         expr
                     )
                 )

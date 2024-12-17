@@ -20,6 +20,7 @@ from vadistiller.validate.validator import Validator
 what = [
     "r", 
     "c", 
+    "l", 
 ]
 
 common = importlib.import_module("xlat_cfg")

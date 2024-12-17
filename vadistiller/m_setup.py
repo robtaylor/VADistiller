@@ -3,7 +3,7 @@ from pycparser import c_generator, c_ast
 
 from .astlib import *
 from .compiler import *
-from . import transform, compiler
+from . import transform, compiler, evaluate
 
 class SetupMixin:
     def process_setup(self):
@@ -128,6 +128,68 @@ class SetupMixin:
                 node.lvalue.expr.name == in_states_var
         ):
             placement.replace(c_ast.EmptyStatement())
+        
+        # Find all calls to CKTmkCur
+        # Collect all internal flow nodes
+        local_flow_node_fields = []
+        for (ass, ass_p, ass_h) in Hierarchy(setup_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and
+                isinstance(node.rvalue, c_ast.FuncCall) and 
+                node.rvalue.name.name=="CKTmkCur"
+        ):
+            # Get CKTmkCur() call
+            call = ass.rvalue
+
+            # Extract error, tmp, and node name (*name)
+            error_name = ass.lvalue.name
+            tmp_name = call.args.exprs[1].expr.name
+            node_name = evaluate.eval_expr(call.args.exprs[3])
+
+            # Find enclosing compound statement in call's history
+            blk, blk_p, _ = ReverseSearcher(
+                lambda node: isinstance(node, c_ast.Compound)
+            )(ass_h)
+
+            # Remove CKTmkCur() call
+            ass_p.replace(c_ast.EmptyStatement())
+
+            # Remove if (error) ... block
+            for (node, placement, _) in Hierarchy(blk).matches(
+                lambda node: isinstance(node, c_ast.If) and
+                isinstance(node.cond, c_ast.ID) and 
+                node.cond.name == error_name
+            ):
+                placement.replace(c_ast.EmptyStatement())
+
+            # Find node assignment 
+            #   instanceVar->nodeMember = tmp->number
+            # Extract node field name, remove assignment. 
+            (node, placement, _) = Hierarchy(blk).first(
+                lambda node: isinstance(node, c_ast.Assignment) and
+                isinstance(node.lvalue, c_ast.StructRef) and 
+                node.lvalue.name.name == instance_var and
+                isinstance(node.rvalue, c_ast.StructRef) and
+                node.rvalue.name.name == tmp_name and
+                node.rvalue.field.name == "number"
+            )
+            fldname = node.lvalue.field.name
+            placement.replace(c_ast.EmptyStatement())
+            # Add node field to local_flow_node_fields
+            local_flow_node_fields.append(fldname)
+
+            vaname = self.cfg["flows_xlat"].get(node_name, node_name)
+
+            if self.debug>0:
+                print("  Adding flow node", node_name, ":", fldname, ": VA branch", vaname)
+        
+            # Store in distiller
+            self.data["flow_node_fields"] = { fn: [vaname, None, None] for fn in local_flow_node_fields }
+
+            # Remove instance structure field
+            self._va_remove(self.cname["inst"][fldname]["vaname"])
+
+            # Remove error variable
+            self._va_remove(error_name)
 
         # In if statements look for conditions of the form 
         #   instanceVar->internalNodeMember == 0
@@ -141,13 +203,39 @@ class SetupMixin:
             lambda node: isinstance(node, c_ast.If)
         ):
             for (comp, comp_p, _) in Hierarchy(Placement(node, "cond")).matches(
+                lambda comp: isinstance(comp, c_ast.BinaryOp) and
+                comp.op == "==" and 
+                isinstance(comp.left, c_ast.StructRef) and
+                comp.left.name.name == instance_var and 
+                (
+                    comp.left.field.name in local_flow_node_fields
+                ) and
+                isinstance(comp.right, c_ast.Constant) and 
+                evaluate.eval_const(comp.right) == 0
+            ):  
+                if self.debug>0:
+                    print("  Replacing internal node existence check for", comp.left.field.name)
+                comp_p.replace(c_ast.Constant("int", "1"))
+
+        # In if statements look for conditions of the form 
+        #   instanceVar->terminalMember == -1
+        #   instanceVar->terminalMember < 0
+        # Such ifs check if a terminal is connected. Unconnected terminals are 
+        # set to -1 or some negative value. 
+        # replace condition with (!$port_connnected(terminal)). 
+        # We abuse ID nodes for creating an ID of the form 
+        # (!$port_connnected(terminal)). 
+        for (node, placement, hist) in Hierarchy(setup_func).matches(
+            lambda node: isinstance(node, c_ast.If)
+        ):
+            for (comp, comp_p, _) in Hierarchy(Placement(node, "cond")).matches(
                 lambda node: isinstance(node, c_ast.BinaryOp) and
-                node.op == "==" and 
-                isinstance(node.left, c_ast.StructRef) and
-                node.left.name.name == instance_var and 
+                        node.op == "==" and 
+                        isinstance(node.left, c_ast.StructRef) and
+                        node.left.name.name == instance_var and 
                 node.left.field.name in local_node_fields and
-                isinstance(node.right, c_ast.Constant) and 
-                evaluate.eval_const(node.right) == 0
+                        isinstance(node.right, c_ast.Constant) and 
+                        evaluate.eval_const(node.right) == 0
             ):  
                 if self.debug>0:
                     print("  Replacing internal node existence check for", node.left.field.name)

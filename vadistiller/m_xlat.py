@@ -47,7 +47,7 @@ class TranslationMixin:
         
         return xlat
 
-    def _cleanup_statements(self, ast):
+    def _cleanup_statements(self, ast, keep_return=False):
         """
         Clean up function body before translation. 
         """
@@ -64,15 +64,16 @@ class TranslationMixin:
             placement.replace(node.stmt)
         
         # Remove return OK at the end of body
-        if (
-            isinstance(ast, c_ast.FuncDef) and
-            isinstance(ast.body, c_ast.Compound) and
-            isinstance(ast.body.block_items[-1], c_ast.Return) and
-            isinstance(ast.body.block_items[-1].expr, c_ast.Constant) and
-            ast.body.block_items[-1].expr.type=="int" and
-            evaluate.eval_const(ast.body.block_items[-1].expr) == self.code2pflag["OK"]
-        ): 
-            ast.body.block_items[-1] = c_ast.EmptyStatement()
+        if not keep_return:
+            if (
+                isinstance(ast, c_ast.FuncDef) and
+                isinstance(ast.body, c_ast.Compound) and
+                isinstance(ast.body.block_items[-1], c_ast.Return) and
+                isinstance(ast.body.block_items[-1].expr, c_ast.Constant) and
+                ast.body.block_items[-1].expr.type=="int" and
+                evaluate.eval_const(ast.body.block_items[-1].expr) == self.code2pflag["OK"]
+            ): 
+                ast.body.block_items[-1] = c_ast.EmptyStatement()
 
         # Remaining returns should get converted into messages, like $abort(). 
         # If anything remains, a panic will happen and the user will have to 
@@ -239,23 +240,22 @@ class TranslationMixin:
             ckt_var+"->CKTrhsOld + "+instance_var+"->_))"
         )
         for node, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
-            n1 = self.data["node_field_to_va"][node.left.expr.right.field.name]
-            n2 = self.data["node_field_to_va"][node.right.expr.right.field.name]
-            # Create function call V(a, b) with identifiers a and b 
             placement.replace(
-                c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([c_ast.ID(n1), c_ast.ID(n2)]))
+                self._column_accessor(
+                    node.left.expr.right.field.name, 
+                    node.right.expr.right.field.name
+                )
             )
 
-        # node
+        # node, flow node
         pat = compiler.ccex(
             "(*("+ckt_var+"->CKTrhsOld + "+instance_var+"->_))"
         )
         for node, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
-            n = self.data["node_field_to_va"][node.expr.right.field.name]
-            # Create function call V(a) with identifier a 
             placement.replace(
-                c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([c_ast.ID(n)]))
+                self._column_accessor(node.expr.right.field.name)
             )
+
 
     def _make_state_access_ast(self, ckt_var, instance_var, ndx):
         """
@@ -275,4 +275,209 @@ class TranslationMixin:
                 ("+"+str(ndx) if ndx>0 else "")+
                 ")"
             )
+
+    def _column_accessor(self, col1, col2=None, fact=None):
+        """
+        Returns a column accessor for the unknown corresponding to 
+        instance struct field given by *col1*. 
+
+        If *col2* is given returns a voltage difference accessor. 
+
+        If *fact* is not None the term is scaled by *fact*. 
+        If *fact* is a string it results in an identifier. 
+        Otherwise it is considered to be a double number. 
+        If number is 1, it is omitted. 
+        If number is -1 it produces an unary - operation. 
+        Otherwise a binary * with the *fact* is produced.
+        """
+        if col2 is not None:
+            # Voltage difference, both columns must be voltages
+            term = c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
+                    c_ast.ID(self.data["node_field_to_va"][col1]), 
+                    c_ast.ID(self.data["node_field_to_va"][col2])
+                ])
+            )
+        elif col1 in self.data["node_field_to_va"]:
+            # Single-ended voltage
+            term = c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
+                    c_ast.ID(self.data["node_field_to_va"][col1])
+                ])
+            )
+        else:
+            # Branch current
+            br, _, _ = self.data["flow_node_fields"][col1]
+            term = c_ast.FuncCall(c_ast.ID("I"), c_ast.ExprList([
+                    c_ast.ID(br)
+                ])
+            )
+        
+        if fact is None:
+            return term
+        
+        if isinstance(fact, str):
+            term = c_ast.BinaryOp("*", c_ast.ID(fact), term)
+        elif fact==-1:
+            term = c_ast.UnaryOp("-", term)
+        elif fact!=1:
+            term = c_ast.BinaryOp("*",  c_ast.Constant("double", str(fact)), term)
+
+        return term
+
+    def _row_accessor(self, row):
+        """
+        Returns a row accessor for the unknown corresponding to 
+        instance struct field given by *row*. 
+        """
+        if row in self.data["node_field_to_va"]:
+            # Voltage node contribution
+            return c_ast.FuncCall(c_ast.ID("I"), c_ast.ExprList([
+                    c_ast.ID(self.data["node_field_to_va"][row])
+                ])
+            )
+        else:
+            # Flow node contribution
+            br, _, _ = self.data["flow_node_fields"][row]
+            return c_ast.FuncCall(c_ast.ID("V"), c_ast.ExprList([
+                    c_ast.ID(br)
+                ])
+            )
+
+    def _extend_expr(self, expr, term, prepend=False):
+        """
+        Extend *expr* by adding *expr* and *term*. 
+
+        If *expr* is None, creates a new expression. 
+
+        Returns extended expression. 
+        """
+        if expr is None:
+            return term
+        
+        if prepend:
+            return c_ast.BinaryOp("+",  term, expr)
+        else:
+            return c_ast.BinaryOp("+",  expr, term)
+
+    def add_funcdef(self, funcdef):
+        """
+        Translates function definition *funcdef* so that it can be dumped 
+        in Verilog-A. 
+
+        Only int and double are allowed as input and return types. 
+        As return type void is also allowed. 
+        """
+        # Check return value
+        funcname = funcdef.decl.type.type.declname
+        if (
+            not isinstance(funcdef.decl.type, c_ast.FuncDecl) or
+            not isinstance(funcdef.decl.type.type, c_ast.TypeDecl) or 
+            not isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType) or 
+            funcdef.decl.type.type.type.names[0] not in [ "int", "double", "void" ]
+        ):  
+            print(funcdef.decl.type)
+            raise Exception(str(funcdef.coord)+" : return type of "+funcname+" can be int, double, or void")
+
+        # Check arguments
+        for ndx, arg in enumerate(funcdef.decl.type.args.params):
+            if (
+                not isinstance(arg.type.type, c_ast.IdentifierType)
+                or len(arg.type.type.names)!=1 or 
+                arg.type.type.names[0] not in [ "int", "double" ]
+            ):
+                print(arg.type.type)
+                raise Exception("Argument "+str(ndx+1)+" of function "+funcname+" cannot be handled.")
+
+        # Transform messages
+        self._process_messages(funcdef)
+
+        # Extract declarations from body
+        # Replace them with initializations or empty statements
+        decls = []
+        for node, placement, _ in Hierarchy(funcdef.body).matches(
+            lambda node: isinstance(node, c_ast.Decl)
+        ):
+            name = node.name
+            if (
+                len(node.type.type.names)!=1 or
+                node.type.type.names[0] not in [ "int", "double" ]
+            ):
+                print(arg.type.type)
+                raise Exception("Declaration of "+name+" in function "+funcname+" is of unsupported type.")
+            cty = node.type.type.names[0]
+            decls.append((name, cty))
+            
+            if node.init is None:
+                # No initialization, replace with empty statement
+                placement.replace(c_ast.EmptyStatement())
+            else:
+                # Replace with assignment
+                placement.replace(
+                    c_ast.Assignment(
+                        "=", c_ast.ID(name), 
+                        node.init
+                    )
+                )
+
+        # Simplify (will remove any remainig delaration)
+        self._cleanup_statements(funcdef)
+
+        # Preprocess return statements in compounds
+        for node, placement, _ in Hierarchy(funcdef.body).matches(
+            lambda node: isinstance(node, c_ast.Compound)
+        ):
+            # Find first return
+            remndx = None
+            for ii, stmt in enumerate(node.block_items):
+                if isinstance(stmt, c_ast.Return):
+                    # Remove everything after Return
+                    remndx = ii
+                    break
+            if remndx is not None:
+                node.block_items = node.block_items[:remndx+1]
+        
+        # If blocks without else branch with return as last statement
+        # Put everything that follows in an else branch
+        # TODO: this need further refinement
+        while True:
+            node, placement, history = Hierarchy(funcdef.body).first(
+                lambda node: (
+                    isinstance(node, c_ast.If) and
+                    node.iffalse is None
+                )
+            )
+            if node is not None:
+                # Check last statement in if branch
+                if (
+                    isinstance(node.iftrue, c_ast.Compound) and
+                    len(node.iftrue.block_items)>0 and
+                    isinstance(node.iftrue.block_items[-1], c_ast.Return)
+                ):
+                    # Add else branch with everything that follows if
+                    pnode = placement.parent
+                    if isinstance(pnode, c_ast.Compound):
+                        eblk = pnode.block_items[placement.ndx+1:]
+                        node.iffalse = c_ast.Compound(eblk)
+                        pnode.block_items = pnode.block_items[:placement.ndx+1]
+            else:
+                # No more ifs with return statements
+                break
+
+        # TODO: Check that after a return statement there is no other statement 
+        # that could be executed
+
+        # Replace return statements with assignments
+        for node, placement, _ in Hierarchy(funcdef.body).matches(
+            lambda node: isinstance(node, c_ast.Return)
+        ):
+            placement.replace(
+                c_ast.Assignment("=", c_ast.ID(funcname), node.expr)
+            )
+        
+        # Currently we do not handle block-local declarations
+
+        # Cleanup
+        self._cleanup_statements(funcdef, keep_return=True)
+
+        # Add to list
+        self.data["func_defs"].append((funcdef, decls))
 

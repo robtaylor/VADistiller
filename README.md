@@ -37,7 +37,7 @@ Make sure /usr/local/bin is in the PATH.
 
 # Running the conversion
 
-A large part of the conversion tools is already in place. At this point VADistiller converts the resistor and the capacitor model. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
+A large part of the conversion tools is already in place. At this point VADistiller converts the resistor, the capacitor, and the inductor model. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
 * `sources` .. the path where the Ngspice sources are located, 
 * `fake_libc` .. the path where the pycparser's fake libc is located. 
 

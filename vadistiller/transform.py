@@ -13,7 +13,9 @@ __all__ = [
     "VariableTranslator", "StructRefTranslator", 
     "remove_non_va_declarations", "inline_function", 
     "indent_text", "eliminate_declarations", 
-    "eliminate_assignments", "remove_multiplication", 
+    "eliminate_assignments", "remove_mfactor_scaling", 
+    "find_if_chain_active_branch", 
+    "remove_loop", "eliminate_loop", "eliminate_assignment"
 ] 
 
 #- Split chain assignments into a sequence of single assignments
@@ -477,6 +479,11 @@ def remove_non_va_declarations(ast):
             dclp.replace(c_ast.EmptyStatement())
 
 def inline_function(funcdef, target_ast):
+    """
+    Inlines function definition *funcdef* in *target_ast*. 
+
+    Works only for void functions.  
+    """
     if (
         not isinstance(funcdef.decl.type, c_ast.FuncDecl) or
         not isinstance(funcdef.decl.type.type, c_ast.TypeDecl) or 
@@ -539,24 +546,33 @@ def eliminate_declarations(ast, name):
     ):
         placement.replace(c_ast.EmptyStatement())
 
-def eliminate_assignments(ast, name):
+def eliminate_assignments(ast, name, wildcard=None):
     """
     Removes assignments to variable *name*.  
+    If *wildcard* is given, name must be a compiled AST pattern 
+    for matching the lvalue. 
     """
-    for (node, placement, _) in Hierarchy(ast).matches(
-        lambda node: isinstance(node, c_ast.Assignment) and
-        isinstance(node.lvalue, c_ast.ID) and 
-        node.lvalue.name == name
-    ):
-        placement.replace(c_ast.EmptyStatement())
+    if wildcard is None:
+        for (node, placement, _) in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and
+            isinstance(node.lvalue, c_ast.ID) and 
+            node.lvalue.name == name
+        ):
+            placement.replace(c_ast.EmptyStatement())
+    else:
+        for (node, placement, _) in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and
+            compare_nodes(node.lvalue, name, wildcard)
+        ):
+            placement.replace(c_ast.EmptyStatement())
 
-def remove_multiplication(node, pattern, wildcard=None):
+def remove_mfactor_scaling(ast, pattern, wildcard=None):
     """
-    Remove multiplication with *pattern*. The wildcard in
+    Remove multiplication and division with *pattern*. The wildcard in
     the *pattern* is given by *wildcard*. 
     """
     # Remove a*pat and pat*a
-    for node, placement, _ in Hierarchy(node).matches(
+    for node, placement, _ in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.BinaryOp) and 
         node.op == "*"
     ):
@@ -565,13 +581,73 @@ def remove_multiplication(node, pattern, wildcard=None):
         elif compare_nodes(node.right, pattern, wildcard):
             placement.replace(node.left)
 
-    # Remove a*=pat
-    for node, placement, _ in Hierarchy(node).matches(
+    # Remove a/pat
+    for node, placement, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.BinaryOp) and 
+        node.op == "/"
+    ):
+        if compare_nodes(node.right, pattern, wildcard):
+            placement.replace(node.left)
+
+    # Remove a*=pat and a/=pat
+    for node, placement, _ in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.Assignment) and 
-        node.op == "*="
+        node.op in [ "*=", "/=" ]
     ):
         # Replace with lvalue in case this is in an expression
         # This function can be called on asts where nested assignments are present
         if compare_nodes(node.rvalue, pattern, wildcard):
             placement.replace(node.lvalue)
+
+def remove_loop(func, loop_var, ndx):
+    """
+    Finds *ndx*-th loop that uses *loop_var* in condition and removes it. 
+    """
+    ii = 0
+    for node, placement, _ in Hierarchy(func.body).matches(
+        lambda node: isinstance(node, c_ast.For) and
+            Hierarchy(node.cond).exists(lambda node1:
+                isinstance(node1, c_ast.ID) and 
+                node1.name == loop_var
+            )
+    ):
+        if ii==ndx:
+            placement.replace(c_ast.EmptyStatement())
+            break
+        ii += 1
+        
+
+def eliminate_loop(func, loop_var, ndx):
+    """
+    Finds *ndx*-th loop that uses *loop_var* in condition and eliminates it. 
+    """
+    ii = 0
+    for node, placement, _ in Hierarchy(func.body).matches(
+        lambda node: isinstance(node, c_ast.For) and
+            Hierarchy(node.cond).exists(lambda node1:
+                isinstance(node1, c_ast.ID) and 
+                node1.name == loop_var
+            )
+    ):
+        if ii==ndx:
+            placement.replace(node.stmt)
+            break
+        ii += 1
+
+def eliminate_assignment(ast, name, ndx):
+    """
+    Removes *ndx*-th assignment to variable *name*.  
+    """
+    ii = 0
+    for (node, placement, _) in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.Assignment) and
+        isinstance(node.lvalue, c_ast.ID) and 
+        node.lvalue.name == name
+    ):
+        if ii==ndx:
+            placement.replace(c_ast.EmptyStatement())
+            break
+        ii += 1
+
+
 

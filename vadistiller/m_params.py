@@ -1,4 +1,5 @@
 from pycparser import c_ast
+import pprint
 
 from .astlib import *
 from .compiler import *
@@ -163,6 +164,12 @@ class ParametersMixin:
         if "graft_instance_params" in self.cfg:
             self._graft_parameter(self.data["iptab"], self.data["iname2index"], self.cfg["graft_instance_params"], "instance")
         
+        # Graft aliases
+        if "graft_model_param_aliases" in self.cfg:
+            self._graft_aliases(self.data["mptab"], self.data["mname2index"], self.cfg["graft_model_param_aliases"], "model")
+        if "graft_instance_param_aliases" in self.cfg:
+            self._graft_aliases(self.data["iptab"], self.data["iname2index"], self.cfg["graft_instance_param_aliases"], "instance")
+
         # Get principal parameter
         ppm = self._get_principal_parameter(mptab)
         ppi = self._get_principal_parameter(iptab)
@@ -446,6 +453,29 @@ class ParametersMixin:
                 if "aliases" not in tab[last_original]:
                     tab[last_original]["aliases"] = []
                 tab[last_original]["aliases"].append(p["name"])  
+
+    def _graft_aliases(self, tab, n2i, aliases, cls_name):
+        """
+        Grafts *aliases* given as a dictionary with alias 
+        for key and original name for value. 
+
+        Parameter table is given by *tab*. 
+        
+        *n2i* is the name to parameter index translator. 
+
+        *cls_name* is used in the output message to indicate 
+        what kind of a parameter this is. 
+        """
+        for aname, oname in aliases.items():
+            ndx = n2i[oname]
+            p = tab[ndx]
+            if "aliases" not in p:
+                p["aliases"] = []
+            
+            if aname in n2i:
+                raise Exception("Alias "+aname+" for "+cls_name+" parameter conflicts an existing parameter.")
+            
+            p["aliases"].append(aname)
 
     def _param_getter(self, func, struct_type, tab, xlat, isinst=False):
         """

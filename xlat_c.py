@@ -32,6 +32,8 @@ the model.
     ], 
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": {}, 
+    # Internal flow node translation from SPICE3 to Verilog-A branch names
+    "flows_xlat": {}, 
     # Grafted internal nodes, a set with entries of the form
     # (Verilog-A node name, node field name)
     "graft_internals": {},
@@ -63,15 +65,15 @@ the model.
     # Ignore some parameters - compiled regexp list
     "instance_params_ignore": [ 
         re.compile("^sens_.+"), 
-            re.compile("^m$"), re.compile("^off$"), 
-            re.compile("^ic$"), # No initial condition
-            # Comment out if you want opvars for capacitor current and power
-            # Adds an extra internal node to the capacitor
-            re.compile("^i$"), re.compile("^p$")
+        re.compile("^m$"), re.compile("^off$"), 
+        re.compile("^ic$"), # No initial condition
+        # Comment out if you want opvars for capacitor current and power
+        # Adds an extra internal node to the capacitor
+        re.compile("^i$"), re.compile("^p$")
     ], 
     "model_params_ignore": [
-		re.compile("^c$"), 
-	], 
+        re.compile("^c$"), 
+    ], 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
     # Structure fields to ignore (list of compiled regexps)
@@ -149,7 +151,7 @@ validation = {
                 # (vector in file1, vector in file2, abstol)
                 ("v(1)", "v(1)", 1e-6), 
                 ("v(2)", "v(2)", 1e-6), 
-                ("i(v1)", "i(v1)", 1e-6), 
+                ("i(v1)", "i(v1)", 1e-12), 
             ]
         }, 
         {	
@@ -160,7 +162,7 @@ validation = {
                 # (vector in file1, vector in file2, abstol)
                 ("v(1)", "v(1)", 1e-6), 
                 ("v(2)", "v(2)", 1e-6), 
-                ("i(v1)", "i(v1)", 1e-6), 
+                ("i(v1)", "i(v1)", 1e-12), 
             ]
         }, 
         
@@ -247,6 +249,7 @@ def convert(dstl, config):
     # Eliminate declaration and assignments to m
     transform.eliminate_declarations(lfunc, "m")
     transform.eliminate_assignments(lfunc, "m")
-    # Eliminate multiplication with m (assume m is 1)
-    transform.remove_multiplication(lfunc, compiler.ccex("m"))
+    # Eliminate scaling with m (assume m is 1)
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
     dstl.process_load()
+

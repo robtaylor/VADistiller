@@ -127,7 +127,7 @@ class VANamespaceMixin:
             del self.vanames[vaname]
 
             if self.debug>0:
-                print("  Removed Verilog-A name", vaname, " == ", cname+":"+str(name))
+                print("  Removed Verilog-A name", vaname, " : ", cname+":"+str(name))
             
             if name in self.cname[cname]:
                 del self.cname[cname][name]

@@ -31,10 +31,10 @@ class VADistiller(
       If some path does not exist it is not created. 
     * version .. version string of the device sources, if not given 
       'git describe --tags' is used on the sources directory
-    * fake_libc .. Location of the pycparser fake libc file. Under Debian usually 
+    * fake_libc .. location of the pycparser fake libc file. Under Debian usually 
       '/usr/share/python3-pycparser/fake_libc_include'
-    * header_path .. List of paths to extra include files. Relative to sources. 
-    * defines .. Dictionary of macro: definition pairs that are passed to 
+    * header_path .. list of paths to extra include files. Relative to sources. 
+    * defines .. dictionary of (macro: definition) pairs that are passed to 
       the C preprocessor (-D option). 
     * genmodel_struct .. name of the GENmodel SPICE3 struct
     * geninstance_struct .. name of the GENinstance SPICE3 struct 
@@ -50,6 +50,8 @@ class VADistiller(
     * terminals .. list of Verilog-A terminal names in the same order as in SPICE
     * internals_xlat .. dictionary translating SPICE3 names of internal nodes 
       into Verilog-A names
+    * flows_xlat .. dictionary translating SPICE3 internal flow node names
+      into Verilog-A branch names
     * graft_internals .. internal nodes to graft, a set with tuples for entries. 
       Tuple members
       * Verilog-A node name 
@@ -137,18 +139,28 @@ class VADistiller(
         self.data["ast"] = {}
         
         # Name of state field in instance structure
-        self.data["state_field_name"] = None
+        self.data["state_field_name"] = {}
 
         # Instance name field in instance structure
-        self.data["instance_name_field_name"] = None
+        self.data["instance_name_field_name"] = {}
 
-        # Terminal fields set 
-        self.data["terminal_fields"] = None
+        # Set of terminal fields (external voltage nodes)
+        self.data["terminal_fields"] = set()
 
-        # Dictionary for translating node fields (terminals and internal nodes) to Verilog-A node names
-        self.data["node_field_to_va"] = None
+        # Dictionary for translating voltage node fields 
+        # (terminals and internal voltage nodes) to Verilog-A node names
+        self.data["node_field_to_va"] = {}
 
-        # Instance and model parameter table
+        # Dictionary of internal flow node fields
+        # Key is the instance struct member holding the flow node index.
+        # Value is a pair (list) of instance struct members of the two nodes
+        # defining the branch that corresponds to the flow represented 
+        # by the flow node. The pair can be
+        # (node, None) for branches between a node and the ground and 
+        # (nodep, noden) for branches between two nodes. 
+        self.data["flow_node_fields"] = {}
+
+        # Instance and model parameter table obtained from SPICE3 sources
         self.data["iptab"] = []
         self.data["mptab"] = []
 
@@ -164,6 +176,7 @@ class VADistiller(
 
         # Matrix entries, dictionary of the form
         # matrix_entry_field : (node1_field, node2_field)
+        # Node fields can correspond to voltage or flow nodes
         self.data["matrix_entries"] = {}
 
         # cp_ variables accessed via cp_getvar()
@@ -174,6 +187,14 @@ class VADistiller(
 
         # Set of ckt structure fields that were encountered and translated
         self.data["ckt_members"] = set()
+
+        # List of function definitions that will be dumped
+        # Each definition is a tuple with following entries
+        # * definition AST
+        # * list of local variable declarations, of which each is a pair of the form
+        #   * name
+        #   * C type
+        self.data["func_defs"] = []
         
         # Paths to dumped files
         self.data["dumped_files"] = []

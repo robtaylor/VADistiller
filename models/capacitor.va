@@ -2,8 +2,8 @@
 // (c)2024 Arpad Buermen. All rights reserved.
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-43-120-g293b54c05
-// Date         : 2024-12-01 10:29:48
+// Version      : ngspice-42-329-gf00d9f7b4
+// Date         : 2024-12-17 13:45:35
 // Module name  : sp_capacitor
 // 
 // Notes:
@@ -187,6 +187,9 @@ module sp_capacitor(pos, neg);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
 
+  // Function definitions
+
+  // Analog block
   analog begin
 
     // Instance field assignments
@@ -401,8 +404,8 @@ module sp_capacitor(pos, neg);
     ceq = CAPccap;
     
     // Residuals
-    I(pos) <+ ceq+geq*V(pos, neg);
-    I(neg) <+ -ceq+geq*V(neg, pos);
+    I(pos) <+ geq*V(pos, neg)+ceq;
+    I(neg) <+ geq*V(neg, pos)+-ceq;
 
     // Instance opvar computation
 

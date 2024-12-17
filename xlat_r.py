@@ -24,6 +24,8 @@ due to name conflicts with instance parameters.
     ], 
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": {}, 
+    # Internal flow node translation from SPICE3 to Verilog-A branch names
+    "flows_xlat": {}, 
     # Grafted internal nodes, a set with entries of the form
     # (Verilog-A node name, node field name)
     "graft_internals": {},
