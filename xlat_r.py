@@ -238,6 +238,11 @@ def prepare(dstl, config):
         (
             "here->RESdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
             "here->RESdtempGiven;"
+        ), 
+        # Remove redundant scale defaulting
+        (
+            "if (!here->RESscaleGiven) here->RESscale = 1;", 
+            ";"
         )
     ])
 
