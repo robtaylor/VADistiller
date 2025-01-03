@@ -548,7 +548,7 @@ def eliminate_declarations(ast, name):
 
 def eliminate_assignments(ast, name, wildcard=None):
     """
-    Removes assignments to variable *name*.  
+    Removes assignments to variable *name*. 
     If *wildcard* is given, name must be a compiled AST pattern 
     for matching the lvalue. 
     """
@@ -598,6 +598,33 @@ def remove_mfactor_scaling(ast, pattern, wildcard=None):
         # This function can be called on asts where nested assignments are present
         if compare_nodes(node.rvalue, pattern, wildcard):
             placement.replace(node.lvalue)
+
+def find_if_chain_active_branch(placement, xlat, struct_vars):
+    """
+    Find active block in a chain of ifs. 
+
+    Starts search at *placement* of first if. Uses *xlat* and 
+    *struct_vars* translator to evaluate condition using 
+    evaluate.eval_expr(). 
+
+    Returns placement of the active statement or None if 
+    the active branch cannot be identified. 
+    """
+    node = placement.node()
+    if not isinstance(node, c_ast.If):
+        return placement
+    
+    c = evaluate.eval_expr(node.cond, xlat, struct_vars)
+    # print(dump_c(node.cond), "=", c)
+    if c is None:
+        return None
+    
+    if c and not branch_empty(node.iftrue):
+        return find_if_chain_active_branch(Placement(node, "iftrue"), xlat, struct_vars)
+    elif not branch_empty(node.iffalse):
+        return find_if_chain_active_branch(Placement(node, "iffalse"), xlat, struct_vars)
+    else:
+        return None
 
 def remove_loop(func, loop_var, ndx):
     """
@@ -650,4 +677,56 @@ def eliminate_assignment(ast, name, ndx):
         ii += 1
 
 
+def unroll_for(ast):
+    """
+    Unroll for loops with a fixed number of iterations.  
+    """
+    pat = ccblk("for(_ = _ ; _ < _ ; _++) _;")
+    for node, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
+        # Extract parts of for loop
+        init = node.init
+        cond = node.cond
+        nxt = node.next
+        stmt = node.stmt
 
+        # Translate nxt++ into nxt = nxt + 1
+        if isinstance(nxt, c_ast.UnaryOp) and nxt.op in [ "++", "p++"]:
+            nxt = c_ast.Assignment("=", 
+                nxt.expr, 
+                c_ast.BinaryOp("+", nxt.expr, c_ast.Constant("int", "1"))
+            )
+
+        start = None
+        end = None
+        count = None
+        # Get initial loop counter value
+        if isinstance(init, c_ast.Assignment):
+            start = evaluate.eval_const(init.rvalue)
+        else:
+            # Cannot get start value, skip this for
+            continue 
+
+        # Get stop value
+        if isinstance(cond, c_ast.BinaryOp) and cond.op=="<":
+            end = evaluate.eval_const(cond.right)-1
+            count = end-start
+        else:
+            # Cannot get stop value, skip this for
+            continue
+        
+        # Last statement in the loop should be an if/break or if/goto. 
+        # Remove it and extract the condition. 
+        if isinstance(stmt.block_items[-1], c_ast.If):
+            exit_cond = stmt.block_items[-1].cond
+            stmt.block_items = stmt.block_items[:-1]
+        
+        # Unroll
+        blk = []
+        blk.append(init)
+        for _ in range(count):
+            blk.append(c_ast.If(c_ast.UnaryOp("!", exit_cond), 
+                c_ast.Compound([stmt, nxt]), 
+                None
+            ))
+
+        placement.replace(c_ast.Compound(blk))

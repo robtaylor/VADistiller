@@ -3,15 +3,16 @@
 // 
 // SPICE flavour: ngspice
 // Version      : ngspice-42-329-gf00d9f7b4
-// Date         : 2024-12-17 14:00:44
+// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vad-simparam/tree/
+// Date         : 2025-01-03 18:53:33 UTC
 // Module name  : sp_inductor
 // 
 // Notes:
-//   Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
-//   
-//   All parameters and opvars refer to a single parallel instance, 
-//   even if $mfactor>1. 
-//   
+//   Parameter m was replaced with builtin Verilog-A parameter $mfactor.
+//
+//   All parameters and opvars refer to a single parallel instance,
+//   even if $mfactor>1.
+//
 //   Model parameters tc1, tc2, and nt were renamed to model_tc1, model_tc2, 
 //   and model_nt due to name conflicts with instance parameters. 
 //   
@@ -24,8 +25,15 @@
 //   need them comment out the appropriate section of config and rebuild 
 //   the model.
 //
+//   This model exposes opvars that can lead to creation of
+//   implicit equations by OpenVAF.
+//
+//   Simplified noise model used (ignores capacitive current).
+//   Appropriate only for small-signal noise analysis.
+//
 // CKTcircuit member mapping
-//   CKTtemp -> $temperature
+//      CKTtemp -> (None, '$temperature')
+//   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //
 // Source files and copyright information:
 //   ind/inddefs.h
@@ -68,22 +76,22 @@ module sp_inductor(pos, neg);
   (* desc = "Inductance of inductor", type = "instance" *) parameter real inductance = 0;
   aliasparam l = inductance;
   (* desc = "Instance operating temperature", type = "instance" *) parameter real temp = 0;
-  (* desc = "Instance temperature difference with the rest of the circuit", type = "instance" *) parameter real dtemp = 0;
+  (* desc = "Instance temperature difference with the rest of the circuit", type = "instance" *) parameter real dtemp = 0.0;
   (* desc = "First order temp. coefficient", type = "instance" *) parameter real tc1 = 0;
   (* desc = "Second order temp. coefficient", type = "instance" *) parameter real tc2 = 0;
-  (* desc = "Scale factor", type = "instance" *) parameter real scale = 0;
-  (* desc = "Number of turns", type = "instance" *) parameter real nt = 0;
+  (* desc = "Scale factor", type = "instance" *) parameter real scale = 1.0;
+  (* desc = "Number of turns", type = "instance" *) parameter real nt = 0.0;
 
   // Model parameters
-  (* desc = "Model inductance" *) parameter real ind = 0;
-  (* desc = "First order temp. coefficient" *) parameter real model_tc1 = 0;
-  (* desc = "Second order temp. coefficient" *) parameter real model_tc2 = 0;
+  (* desc = "Model inductance" *) parameter real ind = 0.0;
+  (* desc = "First order temp. coefficient" *) parameter real model_tc1 = 0.0;
+  (* desc = "Second order temp. coefficient" *) parameter real model_tc2 = 0.0;
   (* desc = "Parameter measurement temperature" *) parameter real tnom = 0;
-  (* desc = "Inductor cross section" *) parameter real csect = 0;
-  (* desc = "Inductor diameter" *) parameter real dia = 0;
-  (* desc = "Inductor length" *) parameter real length = 0;
-  (* desc = "Model number of turns" *) parameter real model_nt = 0;
-  (* desc = "Relative magnetic permeability" *) parameter real mu = 0;
+  (* desc = "Inductor cross section" *) parameter real csect = 0.0;
+  (* desc = "Inductor diameter" *) parameter real dia = 0.0;
+  (* desc = "Inductor length" *) parameter real length = 0.0;
+  (* desc = "Model number of turns" *) parameter real model_nt = 0.0;
+  (* desc = "Relative magnetic permeability" *) parameter real mu = 1.0;
 
   // Instance opvars
   (* desc = "Flux through inductor" *) real flux;
@@ -94,40 +102,16 @@ module sp_inductor(pos, neg);
   // Instance fields
   real INDinduct;
   real INDinductinst;
-  real INDtc1;
-  real INDtc2;
   real INDtemp;
   real INDdtemp;
-  real INDscale;
-  real INDnt;
-  integer INDindGiven = 0;
   integer INDtempGiven = 0;
-  integer INDdtempGiven = 0;
-  integer INDtc1Given = 0;
-  integer INDtc2Given = 0;
-  integer INDscaleGiven = 0;
-  integer INDntGiven = 0;
 
   // Model fields
   real INDmInd;
   real INDtnom;
-  real INDtempCoeff1;
-  real INDtempCoeff2;
   real INDcsect;
-  real INDdia;
-  real INDlength;
-  real INDmodNt;
-  real INDmu;
   real INDspecInd;
-  integer INDmIndGiven = 0;
-  integer m_INDtc1Given = 0;
-  integer m_INDtc2Given = 0;
   integer INDtnomGiven = 0;
-  integer INDcsectGiven = 0;
-  integer INDdiaGiven = 0;
-  integer INDlengthGiven = 0;
-  integer INDmodNtGiven = 0;
-  integer INDmuGiven = 0;
 
   // States
   real INDflux;
@@ -138,8 +122,8 @@ module sp_inductor(pos, neg);
   // Device temperature dependence locals
   real difference;
   real factor;
-  real temp1_tc1;
-  real temp1_tc2;
+  real temp_tc1;
+  real temp_tc2;
 
   // Device load locals
   integer limited;
@@ -149,15 +133,18 @@ module sp_inductor(pos, neg);
 
   // Device noise locals
 
-  // Constants
+  // Global constants
   real CONSTroot2 = sqrt(2.0);
   real CONSTvt0 = 1.38064852e-23*(27+273.15)/1.6021766208e-19;
   real CONSTKoverQ = 1.38064852e-23/1.6021766208e-19;
   real CONSTe = exp(1.0);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
+  real VACONST_tnom = ($simparam("tnom", 27)+273.15);
 
-  // Function definitions
+  // Evaluation constants
+
+  // Translated function definitions
   analog function real Lundin;
     input l, csec;
     real l;
@@ -198,45 +185,15 @@ module sp_inductor(pos, neg);
     if ($param_given(inductance)) begin
       INDinduct = inductance;
       INDinductinst = INDinduct;
-      INDindGiven = 1;
     end
     if ($param_given(temp)) begin
       INDtemp = temp+273.15;
       INDtempGiven = 1;
     end
-    if ($param_given(dtemp)) begin
-      INDdtemp = dtemp;
-      INDdtempGiven = 1;
-    end
-    if ($param_given(tc1)) begin
-      INDtc1 = tc1;
-      INDtc1Given = 1;
-    end
-    if ($param_given(tc2)) begin
-      INDtc2 = tc2;
-      INDtc2Given = 1;
-    end
-    if ($param_given(scale)) begin
-      INDscale = scale;
-      INDscaleGiven = 1;
-    end
-    if ($param_given(nt)) begin
-      INDnt = nt;
-      INDntGiven = 1;
-    end
 
     // Model field assignments
     if ($param_given(ind)) begin
       INDmInd = ind;
-      INDmIndGiven = 1;
-    end
-    if ($param_given(model_tc1)) begin
-      INDtempCoeff1 = model_tc1;
-      m_INDtc1Given = 1;
-    end
-    if ($param_given(model_tc2)) begin
-      INDtempCoeff2 = model_tc2;
-      m_INDtc2Given = 1;
     end
     if ($param_given(tnom)) begin
       INDtnom = tnom+273.15;
@@ -244,89 +201,50 @@ module sp_inductor(pos, neg);
     end
     if ($param_given(csect)) begin
       INDcsect = csect;
-      INDcsectGiven = 1;
-    end
-    if ($param_given(dia)) begin
-      INDdia = dia;
-      INDdiaGiven = 1;
-    end
-    if ($param_given(length)) begin
-      INDlength = length;
-      INDlengthGiven = 1;
-    end
-    if ($param_given(model_nt)) begin
-      INDmodNt = model_nt;
-      INDmodNtGiven = 1;
-    end
-    if ($param_given(mu)) begin
-      INDmu = mu;
-      INDmuGiven = 1;
     end
 
-    // Device setup
-    if (!INDmIndGiven) begin
+    // Evaluation constants
+
+    // Tag: setup, function: INDsetup
+    if (!$param_given(ind)) begin
       INDmInd = 0.0;
     end
     if (!INDtnomGiven) begin
-      INDtnom = ($simparam("tnom")+273.15);
+      INDtnom = VACONST_tnom;
     end
-    if (!m_INDtc1Given) begin
-      INDtempCoeff1 = 0.0;
-    end
-    if (!m_INDtc2Given) begin
-      INDtempCoeff2 = 0.0;
-    end
-    if (!INDcsectGiven) begin
+    if (!$param_given(csect)) begin
       INDcsect = 0.0;
     end
-    if (!INDdiaGiven) begin
-      INDdia = 0.0;
+    if ($param_given(dia)) begin
+      INDcsect = 3.141592654*dia*dia/4.;
     end
-    if (!INDlengthGiven) begin
-      INDlength = 0.0;
-    end
-    if (!INDmodNtGiven) begin
-      INDmodNt = 0.0;
-    end
-    if (!INDmuGiven) begin
-      INDmu = 1.0;
-    end
-    if (INDdiaGiven) begin
-      INDcsect = 3.141592654*INDdia*INDdia/4.;
-    end
-    if (INDlengthGiven&&INDlength>0.0) begin
-      INDspecInd = INDmu*(4.0*3.1415926535897932384626433832795*1E-7)*INDcsect/INDlength;
+    if ($param_given(length)&&length>0.0) begin
+      INDspecInd = mu*(4.0*3.1415926535897932384626433832795*1E-7)*INDcsect/length;
     end else begin
       INDspecInd = 0.0;
     end
-    if (INDlengthGiven&&(INDdiaGiven||INDcsectGiven)) begin
-      INDspecInd = INDspecInd * (Lundin(INDlength, INDcsect));
+    if ($param_given(length)&&($param_given(dia)||$param_given(csect))) begin
+      INDspecInd = INDspecInd * (Lundin(length, INDcsect));
     end
-    if (!INDmIndGiven) begin
-      INDmInd = INDmodNt*INDmodNt*INDspecInd;
+    if (!$param_given(ind)) begin
+      INDmInd = model_nt*model_nt*INDspecInd;
     end
 
-    // Device temperature dependence
+    // Tag: temp, function: INDtemp
     if (!INDtempGiven) begin
       INDtemp = $temperature;
-      if (!INDdtempGiven) begin
+      if (!$param_given(dtemp)) begin
         INDdtemp = 0.0;
       end
     end else begin
       INDdtemp = 0.0;
-      if (INDdtempGiven) begin
+      if ($param_given(dtemp)) begin
         $warning("Instance temperature specified, dtemp ignored");
       end
     end
-    if (!INDscaleGiven) begin
-      INDscale = 1.0;
-    end
-    if (!INDntGiven) begin
-      INDnt = 0.0;
-    end
-    if (!INDindGiven) begin
-      if (INDntGiven) begin
-        INDinduct = INDspecInd*INDnt*INDnt;
+    if (!$param_given(inductance)) begin
+      if ($param_given(nt)) begin
+        INDinduct = INDspecInd*nt*nt;
       end else begin
         INDinduct = INDmInd;
       end
@@ -334,20 +252,21 @@ module sp_inductor(pos, neg);
       INDinduct = INDinductinst;
     end
     difference = INDtemp+INDdtemp-INDtnom;
-    if (INDtc1Given) begin
-      temp1_tc1 = INDtc1;
+    if ($param_given(tc1)) begin
+      temp_tc1 = tc1;
     end else begin
-      temp1_tc1 = INDtempCoeff1;
+      temp_tc1 = model_tc1;
     end
-    if (INDtc2Given) begin
-      temp1_tc2 = INDtc2;
+    if ($param_given(tc2)) begin
+      temp_tc2 = tc2;
     end else begin
-      temp1_tc2 = INDtempCoeff2;
+      temp_tc2 = model_tc2;
     end
-    factor = 1.0+temp1_tc1*difference+temp1_tc2*difference*difference;
-    INDinduct = INDinduct*factor*INDscale;
+    factor = 1.0+temp_tc1*difference+temp_tc2*difference*difference;
+    INDinduct = INDinduct*factor*scale;
 
-    // Device evaluation
+    // Tag: load, function: INDload
+    limited = 0;
     INDflux = INDinduct*I(br);
     newmind = INDinduct;
     req = 0;

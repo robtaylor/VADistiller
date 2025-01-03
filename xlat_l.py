@@ -7,11 +7,6 @@ from vadistiller import astlib, transform, compiler
 
 config = {
     "comments": """
-Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
-
-All parameters and opvars refer to a single parallel instance, 
-even if $mfactor>1. 
-
 Model parameters tc1, tc2, and nt were renamed to model_tc1, model_tc2, 
 and model_nt due to name conflicts with instance parameters. 
 
@@ -98,13 +93,25 @@ the model.
     "temp_func": "INDtemp",
     "load_func": "INDload",
     "noise_func": None,
+    # Verbatim Verilog-A functions
+    "verbatim_va_functions": [], 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         "PLACEHOLDER_INPUT_BEFORE": "", 
         "PLACEHOLDER_INPUT_AFTER": "" 
     }, 
+    # Do not tag reactive part of the model
+    "tag_react_model": False, 
+    # Output code segments (ast_tag, function_name)
+    "code_segments": [
+        ( "setup", "INDsetup" ), 
+        ( "temp", "INDtemp" ), 
+        ( "load", "INDload" ), 
+    ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {}, 
+    # Members of ckt structure that will be stored in constants
+    "va_uses_ckt_member": {}, 
 }
 
 validation = {
@@ -113,7 +120,7 @@ validation = {
             * Transient and AC validation
             i1 0 1 dc=0 ac=1 pulse 0 1 1m 1u 1u 1m 2m
             r1 1 0 r=1
-            l1 1 0 l=1m m=2
+            l1 1 0 l=1m m=3
             .control
                 set filetype=binary
                 tran 0.01m 10m
@@ -128,7 +135,7 @@ validation = {
            .model ind sp_inductor
             i1 0 1 dc=0 ac=1 pulse 0 1 1m 1u 1u 1m 2m
             r1 1 0 r=1
-            n1 1 0 ind l=1m m=2
+            n1 1 0 ind l=1m _mfactor=3
             .control
                 pre_osdi inductor.osdi
                 set filetype=binary
@@ -171,29 +178,29 @@ validation = {
 
 def prepare(dstl, config):
     # Struct definitions
-    dstl.load("ind/inddefs.h", "devdefs")
+    dstl.load("ind/inddefs.h", "defs")
     dstl.process_structs()
 
     # Parameter definitions
     dstl.load("ind/ind.c", "dev")
 
     # Instance parameter set
-    dstl.load("ind/indparam.c", "devparam")
+    dstl.load("ind/indparam.c", "param")
 
     # Model parameter set
-    dstl.load("ind/indmpar.c", "devmparam")
+    dstl.load("ind/indmpar.c", "mparam")
 
     # Instance parameter get
-    dstl.load("ind/indask.c", "devask")
+    dstl.load("ind/indask.c", "ask")
 
     # Model parameter get
-    dstl.load("ind/indmask.c", "devmask")
+    dstl.load("ind/indmask.c", "mask")
 
     # Setup 
-    dstl.load("ind/indsetup.c", "devsetup")
+    dstl.load("ind/indsetup.c", "setup")
 
     # Temp
-    dstl.load("ind/indtemp.c", "devtemp", tree_patches=[
+    dstl.load("ind/indtemp.c", "temp", tree_patches=[
         (
             "here->INDdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
             "here->INDdtempGiven;"
@@ -201,14 +208,14 @@ def prepare(dstl, config):
     ])
 
     # Load
-    dstl.load("ind/indload.c", "devload")
+    dstl.load("ind/indload.c", "load")
 
 def convert(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
     # This will keep the correct code for reading opvars. 
-    func = astlib.func_def(dstl.data["ast"]["devask"], config["instance_param_read_func"])
+    func = astlib.func_def(dstl.data["ast"]["ask"], config["instance_param_read_func"])
     transform.fold_ifs(func, {
             ("ckt", "CKTrhsOld"): 1,
             ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
@@ -223,12 +230,12 @@ def convert(dstl, config):
 
     # Setup function
     # Eliminate assignments to system and system_next_ind instance fields
-    sfunc = astlib.func_def(dstl.data["ast"]["devsetup"], config["setup_func"])
+    sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
     transform.eliminate_assignments(sfunc, compiler.ccex("here->system"), "_")
     transform.eliminate_assignments(sfunc, compiler.ccex("here->system_next_ind"), "_")
     # Get Lundin() function, transfrom it, and add it to the list of functions
     # that will be dumped in Verilog-A
-    lunfunc = astlib.func_def(dstl.data["ast"]["devsetup"], "Lundin")
+    lunfunc = astlib.func_def(dstl.data["ast"]["setup"], "Lundin")
     dstl.add_funcdef(lunfunc)
     
     dstl.process_setup()
@@ -237,7 +244,7 @@ def convert(dstl, config):
     dstl.process_temp()
 
     # Load function
-    lfunc = astlib.func_def(dstl.data["ast"]["devload"], config["load_func"])
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
     # Remove mutual inductance loop
     transform.remove_loop(lfunc, "mutmodel", 0)
     transform.eliminate_declarations(lfunc, "ktype")

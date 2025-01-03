@@ -10,17 +10,19 @@ class Validator:
 
     Constructor arguments:
     * *config* .. validation config 
-    * *dstl* .. distiller object
+    * *dstlcfg* .. distiller config
     * *debug* .. if >0 prints debug messages
 
     Validation config is a dictionary with the following entries:
     * compiler .. path to the OpenVAF compiler
-    * workdir .. path to the directory where validation will be 
-      performed. If no such directory exists it is created. 
+    * workdir .. name of the subdirectory where validation will be performed. 
     * vacask .. path to VACASK for dumping compiled model information
       If VACASK is not found, this step is skipped. 
-    * cleanup .. if True the directory contents will be erased
-      before validation
+      All accurrences of $(VACASK) in validation command lines will be replaced 
+      with this path. 
+    * directory .. path to the directory where validation workdir will be created.. 
+    * cleanup .. if True the validation directory will be erased
+      after validation
     * ngspice .. path to Ngspice simulator, vresion pre-44 or newer 
       (will replace $(NGSPICE) in validation command lines)
     * files .. a dictionary with file name as key and file content for value
@@ -28,22 +30,20 @@ class Validator:
       simulator invocation
     * reltol .. relative comparison tolerance
     * check .. a list of dictionaries with the following entries:
-      * file1 .. (first raw file name, plot index)
-      * file2 .. (second raw file name, plot index)
-      * scale .. optional, tuple of scale vector names corresponding to 
-        each file. If given, linear interpolation of vectors from the first
-        file to the scale of the second file is performed before 
-        comparison. The scale of the first file must be monotonically 
-        increasing. 
+      * file1 .. (first raw file name, plot index, optional scale)
+      * file2 .. (second raw file name, plot index, optional scale)
+      * interpolate .. optional flag indicating the first vector should be interpolated 
+        to the scale of the second vector
+      * trivial_allowed .. when False any trivial vector (constant zero vector) 
+        causes a validation failure. If omitted, assumed False. 
       * vectors .. a list of tuples with the following entries: 
         * vector name (first file)
         * vector name (second file)
         * absolute tolerance used in comparison
     """
-    def __init__(self, config, dstl, debug=0):
+    def __init__(self, config, dstlcfg, debug=0):
         self.cfg = config
-        self.dstl = dstl
-        self.dstlcfg = dstl.cfg
+        self.dstlcfg = dstlcfg
         self.debug = debug
 
         self.filenames = set()
@@ -62,32 +62,31 @@ class Validator:
         if self.debug>0:
             print("Preparing for validation")
 
-        self.wd = self.cfg["workdir"]
-
-        # Remove before creating
-        if self.cfg["cleanup"]:
-            shutil.rmtree(self.wd, ignore_errors=True)
-
-        # Create directory
+        self.wd = os.path.join(self.cfg["directory"], self.cfg["workdir"])
+        
+        # Check if it exists
         if os.path.exists(self.wd):
             if not os.path.isdir(self.wd):
                 # Exists and is not a directory
                 if self.debug>0:
-                    print("  Validation directory exists and is a file.")
+                    print("  Validation directory is a file. Validation failed.")
                 return False
-        else:
-            # Does not exists
-            os.makedirs(self.wd)
-
+            else:
+                # Exists and is a directory, remove it
+                shutil.rmtree(self.wd, ignore_errors=True)
+        
+        # Does not exists now for sure, create it
+        os.makedirs(self.wd)
+        
         # Copy file to workdir
         if self.debug>0:
             print("Copying model")
-        if len(self.dstl.data["dumped_files"])<=0:
+        # Take the first destination directory and copy the model from there
+        src = os.path.join(self.dstlcfg["output_directories"][0], self.dstlcfg["va_file"])
+        if not os.path.isfile(src):
             raise Exception("No model dumped by distiller.")
-        # Copy first dumped file
-        vafile = self.dstl.data["dumped_files"][0]
-        shutil.copy(vafile, self.wd)
-
+        shutil.copy(src, self.wd)
+        
         # Get current dir, enter workdir
         cwd = os.getcwd()
         os.chdir(self.wd)
@@ -95,7 +94,7 @@ class Validator:
         # Build
         if self.debug>0:
             print("Building model")
-        cmdline = [ self.cfg["compiler"], self.dstlcfg["va_file"] ]
+        cmdline = [ self.cfg["compiler"], "--allow", "variant_const_simparam", self.dstlcfg["va_file"] ]
         try:
             subprocess.run(cmdline, capture_output=False, check=True)
         except subprocess.CalledProcessError:
@@ -129,9 +128,10 @@ class Validator:
         # Exit directory
         retval = os.getcwd()
         os.chdir(cwd)
+
         return True
 
-    def _cleanup(self):
+    def _clean_files(self):
         """
         Remove old output files. 
         Ignore files that do not exist. 
@@ -141,8 +141,8 @@ class Validator:
         
         self.filenames = set()
         for pair in self.cfg["check"]:
-            f1, _ = pair["file1"]
-            f2, _ = pair["file2"]
+            f1 = pair["file1"][0]
+            f2 = pair["file2"][0]
 
             self.filenames.add(f1)
             self.filenames.add(f2)
@@ -184,6 +184,9 @@ class Validator:
         for cmdline in self.cfg["run"]:
             # Replace $(NGSPICE) in cmdline with cfg["ngspice"]
             cmdline = [s.replace("$(NGSPICE)", self.cfg["ngspice"]) for s in cmdline]
+
+            # Replace $(VACASK) in cmdline with cfg["vacask"]
+            cmdline = [s.replace("$(VACASK)", self.cfg["vacask"]) for s in cmdline]
 
             if self.debug>0:
                 print("  ", " ".join(cmdline))
@@ -239,8 +242,9 @@ class Validator:
 
         # Go through all file pairs
         for pair in self.cfg["check"]:
-            fn1, n1 = pair["file1"]
-            fn2, n2 = pair["file2"]
+
+            fn1, n1 = pair["file1"][:2]
+            fn2, n2 = pair["file2"][:2]
             vecs = pair["vectors"]
 
             if self.debug>0:
@@ -263,9 +267,12 @@ class Validator:
             f2 = self.result[fn2].get(n2)
 
             # Get scales, if available
-            if "scale" in pair:
-                sn1, sn2 = pair["scale"]
-
+            have_scale = False
+            if len(pair["file1"])>2 and len(pair["file2"])>2:
+                have_scale = True
+                sn1 = pair["file1"][2]
+                sn2 = pair["file2"][2]
+                
                 if sn1 not in f1.names:
                     if self.debug>0:
                         print("  scale", sn1, "not found in", fn1)
@@ -282,13 +289,17 @@ class Validator:
                 
                 s2 = f2[sn2]
 
-                if not np.all(np.diff(s1)>0):
+                # We are interpolating onto the scale of the first file. 
+                # Scale of the second file must be monotonically increasing. 
+                if not np.all(np.diff(s2)>0):
                     if self.debug>0:
-                        print("  scale of first file not monotonically increasing")
+                        print("  scale of second file not monotonically increasing")
                     os.chdir(cwd)
                     return False
 
-                if s2.min()<s1.min() or s2.max()>s1.max():
+                # Check if the first file's scale lies outside the second file's scale. 
+                # If yes, interpolation is not possible. 
+                if s1.min()<s2.min() or s1.max()>s2.max():
                     if self.debug>0:
                         print("  second file scale lies outside of the first file scale")
                     os.chdir(cwd)
@@ -317,15 +328,28 @@ class Validator:
                 
                 v2 = f2[vn2]
 
-                if s1 is not None:
-                    # We have defined scales, interpolate from f1 to f2
-                    v1 = np.interp(s2, s1, v1)
-                    v1o = v1
+                if have_scale and pair.get("interpolate", False):
+                    # We have defined scales, interpolate from f2 to scale of f1
+                    v2 = np.interp(s1, s2, v2)
+                    s2 = s1
                 else:
-                    # No scale, compare lengths
+                    # No interpolation, compare lengths
                     if not (v1.shape == v2.shape):
                         if self.debug>0:
                             print("vector sizes do not match.")
+                        os.chdir(cwd)
+                        return False
+
+                if pair.get("trivial_allowed", False)==False:
+                    # Trivial vectors are an error
+                    if (v1==0).all():
+                        if self.debug>0:
+                            print("first vector", vn1, "is trivial")
+                        os.chdir(cwd)
+                        return False
+                    if (v2==0).all():
+                        if self.debug>0:
+                            print("second vector", vn2, "is trivial")
                         os.chdir(cwd)
                         return False
 
@@ -334,25 +358,49 @@ class Validator:
                 a2 = np.abs(v2)
                 a = np.where(a1>a2, a1, a2)*reltol
                 tol = np.where(a>abstol, a, abstol)
-
+                
                 delta = v1-v2
+                abs_delta = np.abs(delta)
+                abs_delta_tol = np.abs(delta/tol)
+                max_delta_tol = abs_delta_tol.max()
+                
+                # Indices where abs(delta/tol) is maximal
+                ndxs = np.where(abs_delta_tol==max_delta_tol)[0] 
+                
+                # If abs(delta)>abstol at any of these indices, report details
+                if (abs_delta[ndxs]>=abstol).any():
+                    pos = ndxs[0]
+                    print(" max delta/tol= {:.2e}".format(max_delta_tol), "ndx=", pos, end="")
+                    if have_scale:
+                        print(" scl1=", s1[pos], end="")
+                        # Print scl2 only if no interpolation is used
+                        if not pair.get("interpolate", False):
+                            print(" scl2=", s2[pos], end="")
+                        
                 if (np.abs(delta)<=tol).all():
                     if self.debug>0:
-                        print("OK")
+                        print(" OK")
                 else:
                     if self.debug>0:
-                        print("vectors differ, max delta=", np.abs(delta).max())
+                        print(" vectors differ")
                         
                         import matplotlib.pyplot as plt 
 
-                        fig1, ax1 = plt.subplots(1, 1)
-                        fig1.axes[0].set_title('Differing waveforms')
-                        if s1 is not None:
-                            fig1.axes[0].plot(s1, v1o, label=fn1+" "+str(n1))
-                            fig1.axes[0].plot(s2, v2, label=fn2+" "+str(n2))
-                        else:
-                            fig1.axes[0].plot(arange(v1.shape[0]), v1, label=fn1+" "+str(n1))
-                            fig1.axes[0].plot(arange(v2.shape[0]), v2, label=fn2+" "+str(n2))
+                        fig1, ax1 = plt.subplots(2, 1, figsize=(6,9), dpi=100)
+                        fig1.axes[0].set_title("Differing waveforms (%s,%d)-(%s,%d)" % (fn1, n1, fn2, n2))
+                        if s1 is None:
+                            # Default integer scale
+                            s1 = np.arange(v1.shape[0])
+                            s2 = np.arange(v2.shape[0])
+                        fig1.axes[0].plot(s1, v1, label=vn1)
+                        fig1.axes[0].plot(s2, v2, label=vn2)
+                        fig1.axes[0].legend(loc="upper right")
+                        
+                        fig1.axes[1].set_title("Difference vs tolerance")
+                        fig1.axes[1].semilogy(s1, abs(v2-v1), label="abs("+vn1+" - "+vn2+")")
+                        fig1.axes[1].semilogy(s1, tol, label="tolerance", color="red")
+                        fig1.axes[1].legend(loc="upper right")
+
                         plt.show()
 
                     os.chdir(cwd)
@@ -365,7 +413,7 @@ class Validator:
         if not self._prepare():
             return False
 
-        if not self._cleanup():
+        if not self._clean_files():
             return False
 
         if not self._simulate():
@@ -377,6 +425,10 @@ class Validator:
         if not self._compare():
             return False
 
+        # Cleanup after validation
+        if self.cfg["cleanup"]:
+            shutil.rmtree(self.wd, ignore_errors=True)
+        
         return True
 
 

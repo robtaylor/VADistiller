@@ -165,13 +165,65 @@ class VAOutputMixin:
         
         return txt
 
-    def _assign_param(self, ind, p, xlat, dumper, isinst=False):
+    def _translate_setter(self, p, xlat, isinst=False):
+        """
+        Translate parameter setter for parameter with table entry *p*. 
+        Use translator table *xlat*. If this is an instance parameter 
+        *isinst* must be set to True. 
+
+        Does not translate if parameter has a vascript entry. 
+        """
+        if "vascript" in p:
+            return
+
+        # Get parameter name and structure member name
+        pname = p["name"]
+        member = p["memberName"]
+
+        # Get the Verilog-A name of the structure field
+        nsname = self.cname["inst" if isinst else "mod"][member]["vaname"]
+        
+        # Get value variable, object variable, and script
+        value_var, object_var, script = p["script"]
+
+        # Handle message output
+        self._process_messages(script)
+
+        # Prepare translator
+        fieldxlat = {}
+        fieldxlat.update(xlat)
+
+        # Set up structure variable translation and
+        # value translation (handles only real and integer SPICE3 values)
+        objt = "instance" if isinst else "model"
+        fieldxlat.update({
+            ("value", "rValue"): pname, 
+            ("value", "iValue"): pname, 
+            (objt, member): nsname, 
+        })
+        varxlat = {
+            value_var: "value", 
+            object_var: objt
+        }
+
+        # Translate struct references
+        transform.StructRefTranslator(varxlat, fieldxlat)(script)
+
+        # Get rid of m parameter
+        if isinst:
+            self._mfactor_reduction(object_var, script)
+        
+        if self.debug>1:
+            print("    ", pname, "assignment, AST after translation")
+            print(dump_c(script, 6))
+
+    def _assign_param(self, ind, p, dumper, isinst=False):
         """
         Dump parameter assignment to structure field. 
         
-        Assignment code is taken from parameter table entry *p* 
-        and translated using *xlat* variable translators. If this 
-        is an instance parameter *isinst* must be set to True. 
+        Assignment code is taken from parameter table entry *p*. 
+        
+        If this is an instance parameter *isinst* must be set to True. 
         
         *dumper* is the code dumper object. 
 
@@ -180,48 +232,17 @@ class VAOutputMixin:
         txt = ""
         
         pname = p["name"]
-        member = p["memberName"]
-
+        
         if "vascript" in p:
             # If a vascript member is available it is a Verilog-A script that 
             # does the parameter assignment. This script is specified for 
             # grafted parameters. 
-            txt = indent_text(ind, p["vascript"])+"\n"
+            txt = indent_text(ind, self._translate_to_ns(p["vascript"], "const"))+"\n"
         elif p["script"] is not None:
             # Otherwise, if script member is not None the value variable 
             # and the object variable are obtained
             value_var, object_var, script = p["script"]
             
-            # Get the Verilog-A name of the structure field
-            nsname = self.cname["inst" if isinst else "mod"][member]["vaname"]
-            
-            # Handle message output
-            self._process_messages(script)
-
-            # Translate block
-            fieldxlat = {}
-            fieldxlat.update(xlat)
-
-            # Set up structure variable translation and
-            # value translation (handles only real and integer SPICE3 values)
-            objt = "instance" if isinst else "model"
-            fieldxlat.update({
-                ("value", "rValue"): pname, 
-                ("value", "iValue"): pname, 
-                (objt, member): nsname, 
-            })
-            varxlat = {
-                value_var: "value", 
-                object_var: objt
-            }
-            
-            # Translate struct references
-            transform.StructRefTranslator(varxlat, fieldxlat)(script)
-
-            # Get rid of m parameter
-            if isinst:
-                self._mfactor_reduction(object_var, script)
-
             # Wrap in if
             out = c_ast.If(c_ast.ID("$param_given("+pname+")"), 
                 script, None
@@ -230,21 +251,75 @@ class VAOutputMixin:
             # Cleanup
             self._cleanup_statements(script)
 
-            if self.debug>1:
-                print("Parameter", pname, "assignment, AST after translation")
-                print(dump_c(script, 2))
-
             txt += dumper(out) + "\n"
         
         return txt
 
-    def _assign_opvar(self, ind, p, xlat, dumper, isinst=False):
+    def _translate_getter(self, p, xlat, isinst=False):
+        """
+        Translate parameter setter for parameter with table entry *p*. 
+        Use translator table *xlat*. If this is an instance parameter 
+        *isinst* must be set to True. 
+
+        Does not translate if parameter has a vascript entry. 
+        """
+        if "vascript" in p:
+            return
+
+        pname = p["name"]
+        
+        # Get circuit variable, object variable, value variable, and script
+        ckt_var, obj_var, val_var, script = p["script"]
+
+        # Handle message output
+        self._process_messages(script)
+
+        # Prepare translator
+        fieldxlat = {}
+        fieldxlat.update(xlat)
+        
+        # Set up structure variable translation and
+        # value translation (handles only real and integer SPICE3 values)
+        fieldxlat.update({
+            ("value", "rValue"): pname, 
+            ("value", "iValue"): pname
+        })
+        varxlat = {
+            val_var: "value", 
+            ckt_var: "circuit", 
+            obj_var: "instance" if isinst else "model", 
+        }
+
+        ast = script
+        if self.debug>1:          
+            print("    ", pname, "getter AST before translation")
+            print(dump_c(ast, 6))
+
+        # Translate ckt members, use new value in each load call
+        self._translate_ckt_simparam(ast, ckt_var, "lconst")
+        
+        # Translate struct references
+        transform.StructRefTranslator(varxlat, fieldxlat)(ast)
+
+        # Translate states (instance opvars)
+        if isinst:
+            self._translate_states(ast, ckt_var, obj_var)
+
+        # Translate inputs (instance opvars)
+        if isinst:
+            self._translate_inputs(ast, ckt_var, obj_var)
+        
+        if self.debug>1:
+            print("    ", pname, "getter AST after translation")
+            print(dump_c(ast, 6))
+
+    def _assign_opvar(self, ind, p, dumper, isinst=False):
         """
         Dump opvar assignment. 
         
-        Assignment code is taken from parameter table entry *p*
-        and translated using *xlat* variable translators. If this 
-        is an instance parameter *isinst* must be set to True. 
+        Assignment code is taken from parameter table entry *p*.
+        
+        If this is an instance parameter *isinst* must be set to True. 
 
         *dumper* is the code dumper object. 
 
@@ -259,65 +334,95 @@ class VAOutputMixin:
             # If a vascript member is available it is a Verilog-A script that 
             # does the parameter assignment. This script is specified for 
             # grafted parameters. 
-            txt = indent_text(ind, p["vascript"])+"\n"
+            txt = indent_text(ind, self._translate_to_ns(p["vascript"], "lconst"))+"\n"
         elif p["script"] is not None:
             # Otherwise, if script member is not None the circuit variable, 
             # the object variable, and the value variable are obtained
             ckt_var, obj_var, val_var, script = p["script"]
 
-            # Handle message output
-            self._process_messages(script)
-
-            # Translate block
-            fieldxlat = {}
-            fieldxlat.update(xlat)
-            
-            # Set up structure variable translation and
-            # value translation (handles only real and integer SPICE3 values)
-            fieldxlat.update({
-                ("value", "rValue"): pname, 
-                ("value", "iValue"): pname
-            })
-            varxlat = {
-                val_var: "value", 
-                ckt_var: "circuit", 
-                obj_var: "instance" if isinst else "model", 
-            }
-
-            ast = script
-            if self.debug>1:          
-                print("Opvar", pname, "AST before translation")
-                print(dump_c(ast, 2))
-
-            # Translate ckt members to $simparam
-            self._translate_ckt_simparam(ast, ckt_var)
-            
-            # Translate struct references
-            transform.StructRefTranslator(varxlat, fieldxlat)(ast)
-
-            # Translate states (instance opvars)
-            if isinst:
-                self._translate_states(ast, ckt_var, obj_var)
-
-            # Translate inputs (instance opvars)
-            if isinst:
-                self._translate_inputs(ast, ckt_var, obj_var)
-
             # Cleanup
             self._cleanup_statements(script)
 
-            if self.debug>1:
-                print("Opvar", pname, "AST after translation")
-                print(dump_c(ast, 2))
-
-            txt = dumper(ast) + "\n"
+            txt = dumper(script) + "\n"
 
         return txt
 
 
     def va_output(self):
-        tstamp = datetime.datetime.now()
+        # Variable translator for parameter assignments to structure fields
+        xlat = self._variable_translator()
+
+        # Translate instance setters
+        if self.debug>0:
+            print("  Translating instance setters")
         
+        for name, entry in self.cname["ipar"].items():
+            pname = entry["vaname"]
+            if pname not in self.data["iname2index"]:
+                continue
+            ndx = self.data["iname2index"][pname]
+            p = self.data["iptab"][ndx]
+            if p["ignore"] or not p["settable"] or p["isAlias"] or "memberName" not in p:
+                continue
+            if self.debug>0:
+                print("    ", pname)
+            self._translate_setter(p, xlat, True)
+
+        # Translate model setters
+        if self.debug>0:
+            print("  Translating model setters")
+
+        for name, entry in self.cname["mpar"].items():
+            pname = entry["vaname"]
+            if pname not in self.data["mname2index"]:
+                continue
+            ndx = self.data["mname2index"][pname]
+            p = self.data["mptab"][ndx]
+            if p["ignore"] or not p["settable"] or p["isAlias"] or "memberName" not in p:
+                continue
+            if self.debug>0:
+                print("    ", pname)
+            self._translate_setter(p, xlat, False)
+            
+        # Translate Instace getters
+        if self.debug>0:
+            print("  Translating instance getters")
+        
+        for name, entry in self.cname["ipar"].items():
+            pname = entry["vaname"]
+            if pname not in self.data["iname2index"]:
+                continue
+            ndx = self.data["iname2index"][pname]
+            p = self.data["iptab"][ndx]
+            if not p["gettable"] or p["ignore"] or p["isAlias"]:
+                continue
+            if self.debug>0:
+                print("    ", pname)
+            self._translate_getter(p, xlat, True)
+
+        # Translate model getters
+        if self.debug>0:
+            print("  Translating model getters")
+        
+        for name, entry in self.cname["ipar"].items():
+            pname = entry["vaname"]
+            if pname not in self.data["mname2index"]:
+                continue
+            ndx = self.data["mname2index"][pname]
+            p = self.data["mptab"][ndx]
+            if not p["gettable"] or p["ignore"] or p["isAlias"]:
+                continue
+            if self.debug>0:
+                print("    ", pname)
+            self._translate_getter(p, xlat, False)
+
+        # Optimize code
+        self._find_defaults()
+        
+        # Get timestamp
+        tstamp = datetime.datetime.now(datetime.timezone.utc)
+
+        # Get source version
         if "version" not in self.cfg:
             d = os.getcwd()
             os.chdir(self.cfg["sources"])
@@ -344,28 +449,58 @@ class VAOutputMixin:
         txt += "// \n"
         txt += "// SPICE flavour: "+self.cfg["style"]+"\n"
         txt += "// Version      : "+version+"\n"
-        txt += "// Date         : "+tstamp.strftime('%Y-%m-%d %H:%M:%S')+"\n"
+        txt += "// Origin       : "+self.cfg["version_origin"]+"\n"
+        txt += "// Date         : "+tstamp.strftime('%Y-%m-%d %H:%M:%S')+" UTC\n"
         txt += "// Module name  : "+self.cfg["va_module"]+"\n"
         txt += "// \n"
 
         if "comments" in self.cfg:
             txt += "// Notes:\n"
-            for l in self.cfg["comments"].strip().split("\n"):
+            txt += "//   Parameter m was replaced with builtin Verilog-A parameter $mfactor.\n" 
+            txt += "//\n"
+            txt += "//   All parameters and opvars refer to a single parallel instance,\n" 
+            txt += "//   even if $mfactor>1.\n" 
+            
+            split_comments = self.cfg["comments"].strip().split("\n")
+            if len(split_comments)>0:
+                txt += "//\n"
+            for l in split_comments:
                 txt += "//   "+l+"\n"
+
+            if self.cfg["opvars_intnodes"]:
+                txt += "//\n"
+                txt += "//   This model exposes opvars that can lead to creation of\n"
+                txt += "//   implicit equations by OpenVAF.\n"
+
+            if self.cfg["simplified_noise"]:
+                txt += "//\n"
+                txt += "//   Full noise model used (appropriate for all noise analyses).\n"
+                txt += "//   OpenVAF may create implicit equations.\n"
+            else:
+                txt += "//\n"
+                txt += "//   Simplified noise model used (ignores capacitive current).\n"
+                txt += "//   Appropriate only for small-signal noise analysis.\n"
             txt += "//\n"
         
         if len(self.data["cp_vars"]) > 0:
-            w = max([len(k) for k in self.data["cp_vars"]])
-            txt += "// SPICE variable to $simparam mapping\n"
-            for k in self.data["cp_vars"]:
-                txt += "//   %*s -> %s\n" % (w, k, self.cfg["cp_var_translate"][k])
-            
+            w = max([len(k) for k, _ in self.data["cp_vars"]])
+            txt += "// SPICE variable mapping\n"
+            # Unique names with namespace of encounter
+            for k, cname in {k: cname for k, cname in self.data["cp_vars"]}.items():
+                # k is the cp variable name, get constant name
+                const_name, xl = self.cfg["cp_var_translate"][k]
+                if xl is None:
+                    # Look in constants
+                    xl =self.cname[cname][const_name]["verbatim"]
+                txt += "//   %*s -> %s\n" % (w, k, xl)            
             txt += "//\n"
 
         if len(self.data["ckt_members"])>0:
-            w = max([len(k) for k in self.data["ckt_members"]])
+            # Determine maximal length
+            w = max([len(k) for (k, _) in self.data["ckt_members"]])
             txt += "// CKTcircuit member mapping\n"
-            for k in self.data["ckt_members"]:
+            # Make list of unique ckt members
+            for k in set([k for (k, _) in self.data["ckt_members"]]):
                 txt += "//   %*s -> %s\n" % (w, k, self.cfg["ckt_member_translate"][k])
             
             txt += "//\n"
@@ -551,17 +686,60 @@ class VAOutputMixin:
 
         # Constants
         if self.debug>0:
-            print("  SPICE constants")
-        
+            print("  Global constants")
+
+        # Constants in data["constants_code"]
         txt += "\n"
-        txt += (" "*ind) + "// Constants\n"
+        txt += (" "*ind) + "// Global constants\n"
         ast = self.data["constants_code"]
         dumper.set_indent(ind)
         txt += dumper(ast) + "\n"
 
+        # Encountered ckt members that map to global constants
+        for member, cname in self.data["ckt_members"]:
+            # Only global constants
+            if cname!="const":
+                continue
+            const_name, _ = self.cfg["ckt_member_translate"][member]
+            # Inline replacement, no constant
+            if const_name is None:
+                continue
+            desc = self.cname[cname][const_name]
+            # No verbatim definition, must be dumped from constants_code
+            if desc["verbatim"] is None:
+                continue
+            txt += (" "*ind) + self.vaTypeMap[desc["type"]]+" "+desc["vaname"]+" = "+desc["verbatim"]+";\n"
+
+        # Encountered cp variables that map to global constants
+        for varname, cname in self.data["cp_vars"]:
+            const_name, xl = self.cfg["cp_var_translate"][varname]
+            # Do we have aa translation for inlining
+            if xl is None:
+                # No, look in constants and add a constant
+                desc = self.cname[cname][const_name]
+                txt += (" "*ind) + self.vaTypeMap[desc["type"]]+" "+desc["vaname"]+" = "+desc["verbatim"]+";\n"
+
+        # Encountered ckt members that map to load constants
+        # Just declare, set later
+        txt += "\n"
+        txt += (" "*ind) + "// Evaluation constants\n"
+        for member, cname in self.data["ckt_members"]:
+            # Only load constants
+            if cname!="lconst":
+                continue
+            const_name, _ = self.cfg["ckt_member_translate"][member]
+            # Inline replacement, no constant
+            if const_name is None:
+                continue
+            desc = self.cname[cname][const_name]
+            # No verbatim definition, must be dumped from constants_code
+            if desc["verbatim"] is None:
+                continue
+            txt += (" "*ind) + self.vaTypeMap[desc["type"]]+" "+desc["vaname"]+" = 0;\n"
+            
         # Analog functions
         txt += "\n"
-        txt += (" "*ind) + "// Function definitions\n"
+        txt += (" "*ind) + "// Translated function definitions\n"
         first = True
         for func in self.data["func_defs"]:
             if not first:
@@ -569,6 +747,20 @@ class VAOutputMixin:
             else:
                 first =False
             txt += self._dump_function(ind, func, dumper)
+
+        # Verbatim analog functions
+        # Analog functions
+        if "verbatim_va_functions" in self.cfg and len(self.cfg["verbatim_va_functions"])>0:   
+            txt += "\n"
+            txt += (" "*ind) + "// Verbatim analog functions\n"
+            first = True
+            for f in self.cfg["verbatim_va_functions"]:
+                if first:
+                    first = False
+                else:
+                    txt += "\n\n"
+                txt += transform.indent_text(ind, f)
+            txt += "\n"
 
         # Analog block
         if self.debug>0:
@@ -582,9 +774,6 @@ class VAOutputMixin:
         
         # No ckt members to $simparam translation for parameter to field assignments
         # because ckt pointer is not given to DEVparam(), DEVmParam()
-
-        # Variable translator for parameter assignments to structure fields
-        xlat = self._variable_translator()
 
         # Assign parameters to instance fields
         if self.debug>0:
@@ -600,9 +789,11 @@ class VAOutputMixin:
             p = self.data["iptab"][ndx]
             if p["ignore"] or not p["settable"] or p["isAlias"] or "memberName" not in p:
                 continue
+            if "default" in p:
+                continue
             if self.debug>0:
                 print("    ", pname)
-            txt += self._assign_param(ind, p, xlat, dumper, True)
+            txt += self._assign_param(ind, p, dumper, True)
 
         # Assign parameters to model fields
         if self.debug>0:
@@ -620,59 +811,45 @@ class VAOutputMixin:
                 continue
             if self.debug>0:
                 print("    ", pname)
-            txt += self._assign_param(ind, p, xlat, dumper, False)
-        
-        # Setup
-        if self.debug>0:
-            print("  device setup")
-        
-        txt += "\n"
-        txt += (" "*ind) + "// Device setup\n"
-        ast = self.data["ast"]["devsetup"]
-        func = astlib.func_def(ast, self.cfg["setup_func"])
-        print(dump_c(func))
-        
-        txt += dumper(func.body) + "\n"
-        # Dump custom Verilog-A setup code (devsetup key in va_code member of config dictionary)
-        if "va_code" in self.cfg and "devsetup" in self.cfg["va_code"]:
-            txt += indent_text(ind, self.cfg["va_code"]["devsetup"])+"\n"
+            txt += self._assign_param(ind, p, dumper, False)
 
-        # Temp
-        if self.debug>0:
-            print("  temperature dependence")
-        
+        # Assign evaluation constants
         txt += "\n"
-        txt += (" "*ind) + "// Device temperature dependence\n"
-        ast = self.data["ast"]["devtemp"]
-        func = astlib.func_def(ast, self.cfg["temp_func"])
-        txt += dumper(func.body) + "\n"
-        if "va_code" in self.cfg and "devtemp" in self.cfg["va_code"]:
-            txt += indent_text(ind, self.cfg["va_code"]["devtemp"])+"\n"
-
-        # Load
-        if self.debug>0:
-            print("  evaluate and load")
+        txt += (" "*ind) + "// Evaluation constants\n"
+        for member, cname in self.data["ckt_members"]:
+            # Only load constants
+            if cname!="lconst":
+                continue
+            const_name, _ = self.cfg["ckt_member_translate"][member]
+            # Inline replacement, no constant
+            if const_name is None:
+                continue
+            desc = self.cname[cname][const_name]
+            # No verbatim definition, must be dumped from constants_code
+            if desc["verbatim"] is None:
+                continue
+            txt += (" "*ind) + desc["vaname"]+" = "+desc["verbatim"]+";\n"
         
-        txt += "\n"
-        txt += (" "*ind) + "// Device evaluation\n"
-        ast = self.data["ast"]["devload"]
-        func = astlib.func_def(ast, self.cfg["load_func"])
-        txt += dumper(func.body) + "\n"
-        if "va_code" in self.cfg and "devload" in self.cfg["va_code"]:
-            txt += indent_text(ind, self.cfg["va_code"]["devload"])+"\n"
+        # Go through code segments
+        for tag, func_name in self.cfg["code_segments"]:
+            ast = self.data["ast"].get(tag, None)
+            if ast is None:
+                continue
+            func = astlib.func_def(ast, func_name)
+            if func is None:
+                continue
 
-        # Noise
-        if "devnoise" in self.data["ast"]:
             if self.debug>0:
-                print("  noise model")
-        
+                print("  writing code segment", tag, ":", func_name)
+            
+            # Dump function
             txt += "\n"
-            txt += (" "*ind) + "// Device noise evaluation\n"
-            ast = self.data["ast"]["devnoise"]
-            func = astlib.func_def(ast, self.cfg["noise_func"])
+            txt += (" "*ind) + "// Tag: "+tag+", function: "+func_name+"\n"
             txt += dumper(func.body) + "\n"
-            if "va_code" in self.cfg and "devnoise" in self.cfg["va_code"]:
-                txt += indent_text(ind, self.cfg["va_code"]["devnoise"])+"\n"
+
+            # Dump custom Verilog-A code
+            if (tag, func_name) in self.cfg["va_code"]:
+                txt += indent_text(ind, self._translate_to_ns(self.cfg["va_code"][(tag, func_name)]))+"\n"
 
         # Instance opvars
         if self.debug>0:
@@ -690,7 +867,7 @@ class VAOutputMixin:
                 continue
             if self.debug>0:
                 print("    ", pname)
-            txt += self._assign_opvar(ind, p, xlat, dumper, True)
+            txt += self._assign_opvar(ind, p, dumper, True)
         
         # Model opvars
         if self.debug>0:

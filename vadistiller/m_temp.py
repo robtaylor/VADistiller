@@ -4,18 +4,21 @@ from .compiler import ccex, ccblk, dump_c
 from .astlib import Hierarchy, Placement
 
 class TempMixin:
-    def process_temp(self):
+    def process_temp(self, tag="temp"):
+        """
+        *tag* .. tag given to device temperature dependence file at load.  
+        """
         if self.debug>0:
             print("Processing device temperature dependence")
 
         # Temp function
-        ast = self.data["ast"]["devtemp"]
+        ast = self.data["ast"][tag]
         temp_func = astlib.func_def(ast, self.cfg["temp_func"])
         in_model_var = temp_func.decl.type.args.params[0].name
         in_ckt_var = temp_func.decl.type.args.params[1].name
 
         # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"]["devtemp"], temp_func)
+        self._apply_tree_patches(self.data["tpatches"][tag], temp_func)
 
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(temp_func, in_model_var)
@@ -33,13 +36,13 @@ class TempMixin:
         transform.ignored_reduction(temp_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
 
         # Translate cp_getvar
-        self._translate_getvar(temp_func)
+        self._translate_getvar(temp_func, "const")
 
         # Process local declarations
         self._process_local_declarations(temp_func, "temp")
         
         # Translate ckt members to $simparam
-        self._translate_ckt_simparam(temp_func, in_ckt_var)
+        self._translate_ckt_simparam(temp_func, in_ckt_var, "const")
             
         # Translate variables
         xlat = self._variable_translator()
@@ -53,4 +56,4 @@ class TempMixin:
         
         # Cleanup
         self._cleanup_statements(temp_func)
-		
+        

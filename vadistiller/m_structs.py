@@ -5,14 +5,17 @@ from pprint import pprint
 from .astlib import *
 
 class StructsMixin:
-    def process_structs(self):
+    def process_structs(self, tag="defs"):
+        """
+        *tag* is the tag given to device definitions file at load. 
+        """
         if self.debug>0:
             print("Processing structures")
         
         # Get raw devdefs.h
-        raw_devdefs = self.data["raw"]["devdefs"]
-        ppfile = self.data["preproc"]["devdefs"]
-        ast = self.data["ast"]["devdefs"]
+        raw_devdefs = self.data["raw"][tag]
+        ppfile = self.data["preproc"][tag]
+        ast = self.data["ast"][tag]
 
         # Find GENmodel struct
         (genm_struct, _, _) = Hierarchy(ast).first(lambda node: isinstance(
@@ -223,13 +226,13 @@ class StructsMixin:
           * field name
         """
         for type_name, name in grafts:
-            if name in self.data["cname"][cname]:
+            if name in self.cname[cname]:
                 if self.debug>0:
                     print("  Warning: replacing an existing field", name, "in", cname)
             if self.debug>0:
                 print("  Grafting field", name, "of type", type_name, "into", cname)
             
-            self.data["cname"][cname][name] = { "type": type_name }
+            self.cname[cname][name] = { "type": type_name }
             
 
     

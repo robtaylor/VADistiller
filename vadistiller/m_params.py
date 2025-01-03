@@ -6,12 +6,20 @@ from .compiler import *
 from . import evaluate, transform
 
 class ParametersMixin:
-    def process_parameters(self):
+    def process_parameters(self, tag_dev="dev", tag_set="param", tag_ask="ask", tag_mset="mparam", tag_mask="mask"):
+        """
+        *tag_dev* .. tag given to device definitions file at load. 
+        *tag_set* .. tag given to device instance parameter setter file at load. 
+        *tag_ask* .. tag given to device instance parameter getter file at load. 
+        *tag_mset* .. tag given to device model parameter setter file at load. 
+        *tag_ask* .. tag given to device model parameter getter file at load. 
+        """
+        
         if self.debug>0:
             print("Processing parameters")
 
         # dev.c - parameter lists and generic device definition
-        ast = self.data["ast"]["dev"]
+        ast = self.data["ast"][tag_dev]
         
         # Get parameter lists from dev.c
         (iptab_decl, placement, _) = Hierarchy(ast).first(
@@ -58,18 +66,18 @@ class ParametersMixin:
         self.data["mname2index"] = mname2index
         
         # Process instance parameter setter function
-        ast = self.data["ast"]["devparam"]
+        ast = self.data["ast"][tag_set]
         # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"]["devparam"], ast)
+        self._apply_tree_patches(self.data["tpatches"][tag_set], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["instance_param_write_func"])
         # Extract data from setter function
         self._param_setter(func, self.cfg["instance_struct"], iptab, icode2index)
         
         # Model parameter setter
-        ast = self.data["ast"]["devmparam"]
+        ast = self.data["ast"][tag_mset]
         # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"]["devmparam"], ast)
+        self._apply_tree_patches(self.data["tpatches"][tag_mset], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["model_param_write_func"])
         # Extract data from setter function
@@ -88,18 +96,18 @@ class ParametersMixin:
         self._process_aliases(iptab, icode2index, "instance")
 
         # Instance parameter getter
-        ast = self.data["ast"]["devask"]
+        ast = self.data["ast"][tag_ask]
         # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"]["devask"], ast)
+        self._apply_tree_patches(self.data["tpatches"][tag_ask], ast)
         # Find getter function 
         func = func_def(ast, self.cfg["instance_param_read_func"])
         # Extract instance opvars
         self._param_getter(func, self.cfg["instance_struct"], iptab, icode2index, True)
         
         # Model parameter getters
-        ast = self.data["ast"]["devmask"]
+        ast = self.data["ast"][tag_mask]
         # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"]["devmask"], ast)
+        self._apply_tree_patches(self.data["tpatches"][tag_mask], ast)
         # Find getter function 
         func = func_def(ast, self.cfg["model_param_read_func"])
         # Extract instance opvars
@@ -440,6 +448,9 @@ class ParametersMixin:
                 # This is not an alias
                 last_original = ii
                 p["isAlias"] = False
+            elif "ignore" in p and p["ignore"]:
+                # This is an ignored alias
+                pass
             else:
                 # This is an alias
                 if last_original is None:

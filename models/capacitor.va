@@ -3,15 +3,16 @@
 // 
 // SPICE flavour: ngspice
 // Version      : ngspice-42-329-gf00d9f7b4
-// Date         : 2024-12-17 14:00:04
+// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vad-simparam/tree/
+// Date         : 2025-01-03 18:53:27 UTC
 // Module name  : sp_capacitor
 // 
 // Notes:
-//   Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
-//   
-//   All parameters and opvars refer to a single parallel instance, 
-//   even if $mfactor>1. 
-//   
+//   Parameter m was replaced with builtin Verilog-A parameter $mfactor.
+//
+//   All parameters and opvars refer to a single parallel instance,
+//   even if $mfactor>1.
+//
 //   Model parameters tc1, tc2, w, l, bv_max, and cap were renamed to 
 //   model_tc1, model_tc2, model_w, model_l, model_bv_max, and model_cap 
 //   due to name conflicts with instance parameters. 
@@ -23,8 +24,15 @@
 //   need them comment out the appropriate section of config and rebuild 
 //   the model.
 //
+//   This model exposes opvars that can lead to creation of
+//   implicit equations by OpenVAF.
+//
+//   Simplified noise model used (ignores capacitive current).
+//   Appropriate only for small-signal noise analysis.
+//
 // CKTcircuit member mapping
-//   CKTtemp -> $temperature
+//      CKTtemp -> (None, '$temperature')
+//   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //
 // Source files and copyright information:
 //   cap/capdefs.h
@@ -76,33 +84,33 @@ module sp_capacitor(pos, neg);
   aliasparam cap = capacitance;
   aliasparam c = capacitance;
   (* desc = "Instance operating temperature", type = "instance" *) parameter real temp = 0;
-  (* desc = "Instance temperature difference from the rest of the circuit", type = "instance" *) parameter real dtemp = 0;
+  (* desc = "Instance temperature difference from the rest of the circuit", type = "instance" *) parameter real dtemp = 0.0;
   (* desc = "Device width", type = "instance" *) parameter real w = 0;
   (* desc = "Device length", type = "instance" *) parameter real l = 0;
   (* desc = "First order temp. coefficient", type = "instance" *) parameter real tc1 = 0;
   (* desc = "Second order temp. coefficient", type = "instance" *) parameter real tc2 = 0;
   (* desc = "maximum voltage over capacitance", type = "instance" *) parameter real bv_max = 0;
-  (* desc = "Scale factor", type = "instance" *) parameter real scale = 0;
+  (* desc = "Scale factor", type = "instance" *) parameter real scale = 1.0;
 
   // Model parameters
-  (* desc = "Model capacitance" *) parameter real model_cap = 0;
+  (* desc = "Model capacitance" *) parameter real model_cap = 0.0;
   (* desc = "Bottom Capacitance per area" *) parameter real cj = 0;
   aliasparam cox = cj;
-  (* desc = "Sidewall capacitance per meter" *) parameter real cjsw = 0;
+  (* desc = "Sidewall capacitance per meter" *) parameter real cjsw = 0.0;
   aliasparam capsw = cjsw;
-  (* desc = "Default width" *) parameter real defw = 0;
+  (* desc = "Default width" *) parameter real defw = 1e-05;
   aliasparam model_w = defw;
-  (* desc = "Default length" *) parameter real defl = 0;
+  (* desc = "Default length" *) parameter real defl = 0.0;
   aliasparam model_l = defl;
-  (* desc = "width correction factor" *) parameter real narrow = 0;
-  (* desc = "length correction factor" *) parameter real short = 0;
-  (* desc = "length and width correction factor" *) parameter real del = 0;
-  (* desc = "First order temp. coefficient" *) parameter real model_tc1 = 0;
-  (* desc = "Second order temp. coefficient" *) parameter real model_tc2 = 0;
+  (* desc = "width correction factor" *) parameter real narrow = 0.0;
+  (* desc = "length correction factor" *) parameter real short = 0.0;
+  (* desc = "length and width correction factor" *) parameter real del = 0.0;
+  (* desc = "First order temp. coefficient" *) parameter real model_tc1 = 0.0;
+  (* desc = "Second order temp. coefficient" *) parameter real model_tc2 = 0.0;
   (* desc = "Parameter measurement temperature" *) parameter real tnom = 0;
-  (* desc = "Relative dielectric constant" *) parameter real di = 0;
-  (* desc = "Insulator thickness" *) parameter real thick = 0;
-  (* desc = "maximum voltage over capacitance" *) parameter real model_bv_max = 0;
+  (* desc = "Relative dielectric constant" *) parameter real di = 0.0;
+  (* desc = "Insulator thickness" *) parameter real thick = 0.0;
+  (* desc = "maximum voltage over capacitance" *) parameter real model_bv_max = 1e+99;
 
   // Instance opvars
 
@@ -115,49 +123,17 @@ module sp_capacitor(pos, neg);
   real CAPcapacinst;
   real CAPwidth;
   real CAPlength;
-  real CAPscale;
-  real CAPtc1;
-  real CAPtc2;
   real CAPbv_max;
-  integer CAPcapGiven = 0;
   integer CAPtempGiven = 0;
-  integer CAPdtempGiven = 0;
   integer CAPwidthGiven = 0;
   integer CAPlengthGiven = 0;
-  integer CAPtc1Given = 0;
-  integer CAPtc2Given = 0;
-  integer CAPbv_maxGiven = 0;
-  integer CAPscaleGiven = 0;
 
   // Model fields
   real CAPtnom;
-  real CAPtempCoeff1;
-  real CAPtempCoeff2;
-  real CAPmCap;
   real CAPcj;
-  real CAPcjsw;
-  real CAPdefWidth;
-  real CAPdefLength;
   real CAPnarrow;
   real CAPshort;
-  real CAPdel;
-  real CAPdi;
-  real CAPthick;
-  real m_CAPbv_max;
-  integer CAPmCapGiven = 0;
-  integer CAPcjGiven = 0;
-  integer CAPcjswGiven = 0;
-  integer CAPdefWidthGiven = 0;
-  integer CAPdefLengthGiven = 0;
-  integer CAPnarrowGiven = 0;
-  integer CAPshortGiven = 0;
-  integer CAPdelGiven = 0;
-  integer m_CAPtc1Given = 0;
-  integer m_CAPtc2Given = 0;
   integer CAPtnomGiven = 0;
-  integer CAPdiGiven = 0;
-  integer CAPthickGiven = 0;
-  integer m_CAPbv_maxGiven = 0;
 
   // States
   real CAPqcap;
@@ -168,8 +144,8 @@ module sp_capacitor(pos, neg);
   // Device temperature dependence locals
   real difference;
   real factor;
-  real temp1_tc1;
-  real temp1_tc2;
+  real temp_tc1;
+  real temp_tc2;
 
   // Device load locals
   integer limited;
@@ -179,15 +155,18 @@ module sp_capacitor(pos, neg);
 
   // Device noise locals
 
-  // Constants
+  // Global constants
   real CONSTroot2 = sqrt(2.0);
   real CONSTvt0 = 1.38064852e-23*(27+273.15)/1.6021766208e-19;
   real CONSTKoverQ = 1.38064852e-23/1.6021766208e-19;
   real CONSTe = exp(1.0);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
+  real VACONST_tnom = ($simparam("tnom", 27)+273.15);
 
-  // Function definitions
+  // Evaluation constants
+
+  // Translated function definitions
 
   // Analog block
   analog begin
@@ -196,207 +175,112 @@ module sp_capacitor(pos, neg);
     if ($param_given(capacitance)) begin
       CAPcapac = capacitance;
       CAPcapacinst = CAPcapac;
-      CAPcapGiven = 1;
     end
     if ($param_given(temp)) begin
       CAPtemp = temp+273.15;
       CAPtempGiven = 1;
     end
-    if ($param_given(dtemp)) begin
-      CAPdtemp = dtemp;
-      CAPdtempGiven = 1;
-    end
     if ($param_given(w)) begin
       CAPwidth = w*scale;
       CAPwidthGiven = 1;
     end
-    if ($param_given(l)) begin
-      CAPlength = l*scale;
-      CAPlengthGiven = 1;
-    end
-    if ($param_given(tc1)) begin
-      CAPtc1 = tc1;
-      CAPtc1Given = 1;
-    end
-    if ($param_given(tc2)) begin
-      CAPtc2 = tc2;
-      CAPtc2Given = 1;
-    end
     if ($param_given(bv_max)) begin
       CAPbv_max = bv_max;
-      CAPbv_maxGiven = 1;
-    end
-    if ($param_given(scale)) begin
-      CAPscale = scale;
-      CAPscaleGiven = 1;
     end
 
     // Model field assignments
-    if ($param_given(model_cap)) begin
-      CAPmCap = model_cap;
-      CAPmCapGiven = 1;
-    end
     if ($param_given(cj)) begin
       CAPcj = cj;
-      CAPcjGiven = 1;
-    end
-    if ($param_given(cjsw)) begin
-      CAPcjsw = cjsw;
-      CAPcjswGiven = 1;
-    end
-    if ($param_given(defw)) begin
-      CAPdefWidth = defw;
-      CAPdefWidthGiven = 1;
-    end
-    if ($param_given(defl)) begin
-      CAPdefLength = defl;
-      CAPdefLengthGiven = 1;
     end
     if ($param_given(narrow)) begin
       CAPnarrow = narrow;
-      CAPnarrowGiven = 1;
     end
     if ($param_given(short)) begin
       CAPshort = short;
-      CAPshortGiven = 1;
-    end
-    if ($param_given(del)) begin
-      CAPdel = del;
-      CAPdelGiven = 1;
-    end
-    if ($param_given(model_tc1)) begin
-      CAPtempCoeff1 = model_tc1;
-      m_CAPtc1Given = 1;
-    end
-    if ($param_given(model_tc2)) begin
-      CAPtempCoeff2 = model_tc2;
-      m_CAPtc2Given = 1;
     end
     if ($param_given(tnom)) begin
       CAPtnom = tnom+273.15;
       CAPtnomGiven = 1;
     end
-    if ($param_given(di)) begin
-      CAPdi = di;
-      CAPdiGiven = 1;
-    end
-    if ($param_given(thick)) begin
-      CAPthick = thick;
-      CAPthickGiven = 1;
-    end
-    if ($param_given(model_bv_max)) begin
-      m_CAPbv_max = model_bv_max;
-      m_CAPbv_maxGiven = 1;
-    end
 
-    // Device setup
-    if (!CAPmCapGiven) begin
-      CAPmCap = 0.0;
-    end
-    if (!CAPcjswGiven) begin
-      CAPcjsw = 0.0;
-    end
-    if (!CAPdefWidthGiven) begin
-      CAPdefWidth = 10.0e-6;
-    end
-    if (!CAPdefLengthGiven) begin
-      CAPdefLength = 0.0;
-    end
-    if (!CAPnarrowGiven) begin
+    // Evaluation constants
+
+    // Tag: setup, function: CAPsetup
+    if (!$param_given(narrow)) begin
       CAPnarrow = 0.0;
     end
-    if (!CAPshortGiven) begin
+    if (!$param_given(short)) begin
       CAPshort = 0.0;
     end
-    if (!CAPdelGiven) begin
-      CAPdel = 0.0;
-    end
-    if (!m_CAPtc1Given) begin
-      CAPtempCoeff1 = 0.0;
-    end
-    if (!m_CAPtc2Given) begin
-      CAPtempCoeff2 = 0.0;
-    end
     if (!CAPtnomGiven) begin
-      CAPtnom = ($simparam("tnom")+273.15);
+      CAPtnom = VACONST_tnom;
     end
-    if (!CAPdiGiven) begin
-      CAPdi = 0.0;
-    end
-    if (!CAPthickGiven) begin
-      CAPthick = 0.0;
-    end
-    if (!m_CAPbv_maxGiven) begin
-      m_CAPbv_max = 1e99;
-    end
-    if (!CAPcjGiven) begin
-      if (CAPthickGiven&&CAPthick>0.0) begin
-        if (CAPdiGiven) begin
-          CAPcj = CAPdi*(1.0/(4.0*3.1415926535897932384626433832795*1E-7*299792458*299792458))/CAPthick;
+    if (!$param_given(cj)) begin
+      if ($param_given(thick)&&thick>0.0) begin
+        if ($param_given(di)) begin
+          CAPcj = di*(1.0/(4.0*3.1415926535897932384626433832795*1E-7*299792458*299792458))/thick;
         end else begin
-          CAPcj = 3.9*(1.0/(4.0*3.1415926535897932384626433832795*1E-7*299792458*299792458))/CAPthick;
+          CAPcj = 3.9*(1.0/(4.0*3.1415926535897932384626433832795*1E-7*299792458*299792458))/thick;
         end
       end else begin
         CAPcj = 0.0;
       end
     end
-    if (CAPdelGiven) begin
-      if (!CAPnarrowGiven) begin
-        CAPnarrow = 2*CAPdel;
+    if ($param_given(del)) begin
+      if (!$param_given(narrow)) begin
+        CAPnarrow = 2*del;
       end
-      if (!CAPshortGiven) begin
-        CAPshort = 2*CAPdel;
+      if (!$param_given(short)) begin
+        CAPshort = 2*del;
       end
     end
     if (!CAPlengthGiven) begin
       CAPlength = 0;
     end
-    if (!CAPbv_maxGiven) begin
-      CAPbv_max = m_CAPbv_max;
+    if (!$param_given(bv_max)) begin
+      CAPbv_max = model_bv_max;
     end
 
-    // Device temperature dependence
+    // Tag: temp, function: CAPtemp
     if (!CAPtempGiven) begin
       CAPtemp = $temperature;
-      if (!CAPdtempGiven) begin
+      if (!$param_given(dtemp)) begin
         CAPdtemp = 0.0;
       end
     end else begin
       CAPdtemp = 0.0;
-      if (CAPdtempGiven) begin
+      if ($param_given(dtemp)) begin
         $warning("Instance temperature specified, dtemp ignored");
       end
     end
     if (!CAPwidthGiven) begin
-      CAPwidth = CAPdefWidth;
+      CAPwidth = defw;
     end
-    if (!CAPscaleGiven) begin
-      CAPscale = 1.0;
-    end
-    if (!CAPcapGiven) begin
-      if (!CAPmCapGiven) begin
-        CAPcapac = CAPcj*(CAPwidth-CAPnarrow)*(CAPlength-CAPshort)+CAPcjsw*2*(CAPlength-CAPshort+(CAPwidth-CAPnarrow));
+    if (!$param_given(capacitance)) begin
+      if (!$param_given(model_cap)) begin
+        CAPcapac = CAPcj*(CAPwidth-CAPnarrow)*(CAPlength-CAPshort)+cjsw*2*(CAPlength-CAPshort+(CAPwidth-CAPnarrow));
       end else begin
-        CAPcapac = CAPmCap;
+        CAPcapac = model_cap;
       end
     end else begin
       CAPcapac = CAPcapacinst;
     end
     difference = CAPtemp+CAPdtemp-CAPtnom;
-    if (CAPtc1Given) begin
-      temp1_tc1 = CAPtc1;
+    if ($param_given(tc1)) begin
+      temp_tc1 = tc1;
     end else begin
-      temp1_tc1 = CAPtempCoeff1;
+      temp_tc1 = model_tc1;
     end
-    if (CAPtc2Given) begin
-      temp1_tc2 = CAPtc2;
+    if ($param_given(tc2)) begin
+      temp_tc2 = tc2;
     end else begin
-      temp1_tc2 = CAPtempCoeff2;
+      temp_tc2 = model_tc2;
     end
-    factor = 1.0+temp1_tc1*difference+temp1_tc2*difference*difference;
-    CAPcapac = CAPcapac*factor*CAPscale;
+    factor = 1.0+temp_tc1*difference+temp_tc2*difference*difference;
+    CAPcapac = CAPcapac*factor*scale;
 
-    // Device evaluation
+    // Tag: load, function: CAPload
+    limited = 0;
     vcap = V(pos, neg);
     CAPqcap = CAPcapac*vcap;
     geq = 0;

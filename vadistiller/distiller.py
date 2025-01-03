@@ -1,6 +1,6 @@
 from . import m_loading, m_basics, m_structs, m_params, m_vans
 from . import m_setup, m_temp, m_load, m_noise, m_xlat, m_msgs
-from . import m_output
+from . import m_opt_par, m_output
 
 class VADistiller(
     # Derive class from mixins
@@ -15,6 +15,7 @@ class VADistiller(
     m_noise.NoiseMixin, 
     m_xlat.TranslationMixin, 
     m_msgs.MessagesMixin, 
+    m_opt_par.OptParMixin, 
     m_output.VAOutputMixin
 ):
     """
@@ -31,6 +32,7 @@ class VADistiller(
       If some path does not exist it is not created. 
     * version .. version string of the device sources, if not given 
       'git describe --tags' is used on the sources directory
+    * version_origin .. origin of the used SPICE3 model sources
     * fake_libc .. location of the pycparser fake libc file. Under Debian usually 
       '/usr/share/python3-pycparser/fake_libc_include'
     * header_path .. list of paths to extra include files. Relative to sources. 
@@ -39,10 +41,17 @@ class VADistiller(
     * genmodel_struct .. name of the GENmodel SPICE3 struct
     * geninstance_struct .. name of the GENinstance SPICE3 struct 
     * initial_if_folding .. dictionary of values used for initial if folding
-    * cp_var_translate .. translation of SPICE3 cp_ variables to $simparam names
-    * ckt_member_translate .. translation of ckt structure members into $simparam names 
-      Values in the dictionary are strings holding Verilog-A expressions. 
-      C AST IDs will be abused for storing these strings in the AST. 
+    * ckt_member_translate .. translation of ckt structure members 
+      Values in the dictionary are tuples of the form
+      * name of the constant where this ckt member will be stored.
+        If None, the string holding Verilog-A expression will be inserted 
+        in the code where a ckt member os referenced. 
+      * string holding Verilog-A expression into which the ckt member is translated. 
+        C AST IDs will be abused for storing these strings in the AST. 
+    * cp_var_translate .. translation of cp_getvar() calls. Same as ckt_member_translate. 
+      If the string into which the cp_getvar() call is translated is None, default 
+      translation is performed, i.e. constant name is equal to cp_getvar name, 
+      and the translation is $simparam(cp_getvar_name, default). 
     
     Device-specific config
     * va_file .. output Verilog-A file name
@@ -97,16 +106,30 @@ class VADistiller(
     * model_param_write_func .. name of model parameter setter function
     * instance_param_read_func .. name of instance parameter getter function
     * model_param_read_func .. name of model parameter getter function
-    * setup_func .. name of setup function
+    * setup_func .. name of device setup function
+    * temp_func .. name of device temperature dependence function
+    * load_func .. name of device load function
+    * noise_func .. name of device noise evaluation function
+    * verbatim_va_functions .. list of Verilog-A analog function definitions
+      that are added to the module. 
     * output_va_fragments .. dictionary with identifier names and corresponding 
       Verilog-A fragments that will replace them
+    * tag_react_model .. detect reactance model and tag it with placeholders
+      PLACEHOLDER_REACT_BEFORE and PLACEHOLDER_REACT_AFTER. 
+    * code_segments .. output code segments in the order of appearance. 
+      A list of tuples holding
+      * AST tag given at file load
+      * function name
     * va_code .. custom Verilog-A code dumped after sections of converted C code
-      The following keys are recognized. 
-      * devsetup .. after <dev>setup.c code
-      * devtemp  .. after <dev>temp.c code
-      * devload  .. after <dev>load.c code
-      * devnoise .. after <dev>noise.c code
-    
+      Keys are tuples of the form (AST tag, function name) matching those in 
+      code_segments. 
+    * va_uses_ckt_member .. list of ckt structure members used by this device that will
+      be assumed to be encountered even if they do not appear in C code. (those used in 
+      Verilog-A fragments via [##]) Each entry is a pair of the form
+      * ckt member name
+      * C namespace where to define it 
+        (const for global constants or lconst for load function constants)
+      
     Parameter *debug* sets the debug level. 
     >0 prints debug messages during processing.
     """
@@ -179,13 +202,14 @@ class VADistiller(
         # Node fields can correspond to voltage or flow nodes
         self.data["matrix_entries"] = {}
 
-        # cp_ variables accessed via cp_getvar()
-        # Dictionary with entries of the form cp_ variable name : default value
-        # Translation of cp_variable names to $simparam names is in 
-        # cfg["cp_var_translate"] dictionary. 
-        self.data["cp_vars"] = {}
+        # cp_ variables accessed via cp_getvar() and encountered during conversion
+        # Set with entries of the form (cp variable name, C namespace). 
+        # Translation of cp variable names is in the cfg["cp_var_translate"] dictionary 
+        # or in the corresponding C namespace if not given in the former structure. 
+        self.data["cp_vars"] = set()
 
         # Set of ckt structure fields that were encountered and translated
+        # Each field is a pair (field name, C namespace)
         self.data["ckt_members"] = set()
 
         # List of function definitions that will be dumped
@@ -195,7 +219,7 @@ class VADistiller(
         #   * name
         #   * C type
         self.data["func_defs"] = []
-        
+
         # Paths to dumped files
         self.data["dumped_files"] = []
 
@@ -203,11 +227,13 @@ class VADistiller(
         # Value is another a dictionary. This time value name is the key while  
         # the value is a dictionary whose members depend on the namespace. 
         # Value name is a string. For local variables the value name is a tuple 
-        # of the form (name, block index). Value dictionaries depend on the 
+        # of the form (name, index). Value dictionaries depend on the 
         # namespace, but they all have the 'type' member which can be 
         # 'int', 'double', 'node'. Mapped C namespace members also have the 
         # 'vaname' member that specifies the corresponding Verilog-A name. 
         # C namespaces 
+        #   const    .. global constants
+        #   lconst   .. load function constants (updated before each load)
         #   node     .. instance nodes (terminals and internals)
         #   inst     .. instance structure
         #   mod      .. model structure
@@ -219,6 +245,8 @@ class VADistiller(
         #   load     .. load function local variables
         #   noise    .. noise function local variables
         self.cname = {
+            'const': {}, 
+            'lconst': {}, 
             'node': {}, 
             'ipar': {}, 
             'mpar': {}, 
@@ -231,8 +259,14 @@ class VADistiller(
             'noise': {}, 
         }
 
+        # The 'verbatim' field of a constant holds code that computes it. 
+        # If the value of this field is None the constant is assumed to be 
+        # declared as part of data["constants_code"]. 
+
         # Name disambiguation prefixes for C namespaces
         self.prefix = {
+            'const': 'VACONST', 
+            'lconst': 'lc', 
             'inst': 'i', 
             'mod': 'm', 
             'state': 's', 
@@ -242,12 +276,17 @@ class VADistiller(
             'noise': 'noise', 
         }
 
+        # A dictionary for assigning occurrence indices. 
+        # Key is a pair of the form (cname,name). Value is the 
+        # Highest index assigned up to now to name in namespace cname. 
+        self.oindex = {}
+
         # Verilog-A namespace - each value is a tuple of the form
         # (C namespace, C name) while its key is the Verilog-A name. 
         # There is one namespace for each file (load, temp, ...) for local variables. 
-        # Block count is local to a file. 
+        # variable occurrence index is local to a file. 
         # Conflicting local variables are renamed into 
-        # <C namespace prefix><block index>_<C name>. 
+        # <C namespace prefix><occurrence index>_<C name>. 
         self.vanames = {}
         
         # Initialize distiller

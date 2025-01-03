@@ -6,11 +6,6 @@ from vadistiller import astlib, transform
 
 config = {
     "comments": """
-Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
-
-All parameters and opvars refer to a single parallel instance, 
-even if $mfactor>1. 
-
 Model parameters tc1, tc2, tce, w, l, bv_max, and r were renamed to 
 model_tc1, model_tc2, model_tce, model_w, model_l, model_bv_max, and model_r 
 due to name conflicts with instance parameters. 
@@ -81,26 +76,47 @@ due to name conflicts with instance parameters.
     "temp_func": "REStemp",
     "load_func": "RESload",
     "noise_func": "RESnoise",
+    # Verbatim Verilog-A functions
+    "verbatim_va_functions": [], 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         "PLACEHOLDER_INPUT_BEFORE": "", 
         "PLACEHOLDER_INPUT_AFTER": "" 
     }, 
+    # Do not tag reactive part of the model
+    "tag_react_model": False, 
+    # Output code segments (ast_tag, function_name)
+    "code_segments": [
+        ( "setup", "RESsetup" ), 
+        ( "temp", "REStemp" ), 
+        ( "load", "RESload" ), 
+        ( "noise", "RESnoise" ), 
+    ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {}, 
+    # Members of ckt structure that will be stored in constants
+    "va_uses_ckt_member": {}, 
 }
 
+# Ngspice OSDI instances: $mfactor is renamed to _mfactor
+# If the instance does not have a parameter named m, 
+# an alias named m is added for _mfactor. 
 validation = {
     "files": {
         "dc.cir": """
             * DC validation
-            i1 0 1 dc=1 ac=1
-            r1 1 0 r=1k m=2
+            .model res r kf=1e-14 af=1
+            v1 1 0 dc=1 ac=1
+            r1 1 2 res r=1k m=5
+            r2 2 3 r=0.5k noisy=0 m=5
+            r3 3 0 r=0.5k noisy=0 m=5
             .control
                 set filetype=binary
-                dc i1 -1 1 0.1		
+                dc v1 -1 1 0.1		
                 write dc.raw
-                noise v(1) i1 dec 10 0.1 1g 1
+                ac dec 10 1 1g
+                write ac.raw
+                noise v(3) v1 dec 10 0.1 1g 1
                 setplot noise1
                 write noise.raw
             .endc
@@ -108,15 +124,19 @@ validation = {
         """, 
         "dcva.cir": """
            * DC validation - Verilog-A
-           .model res sp_resistor
-            i1 0 1 dc=1 ac=1
-            n1 1 0 res r=1k m=2
+           .model res sp_resistor kf=1e-14 af=1
+            v1 1 0 dc=1 ac=1
+            n1 1 2 res r=1k _mfactor=5
+            r2 2 3 r=0.5k noisy=0 m=5
+            r3 3 0 r=0.5k noisy=0 m=5
             .control
                 pre_osdi resistor.osdi
-                dc i1 -1 1 0.1		
+                dc v1 -1 1 0.1		
                 set filetype=binary
                 write dcva.raw
-                noise v(1) i1 dec 10 0.1 1g 1
+                ac dec 10 1 1g
+                write acva.raw
+                noise v(3) v1 dec 10 0.1 1g 1
                 setplot noise1
                 write noiseva.raw
             .endc
@@ -136,8 +156,23 @@ validation = {
             "vectors": [ 
                 # (vector in file1, vector in file2, abstol)
                 ("v(1)", "v(1)", 1e-6), 
+                ("v(2)", "v(2)", 1e-6), 
+                ("v(3)", "v(3)", 1e-6), 
+                ("i(v1)", "i(v1)", 1e-12), 
             ]
         }, 
+        {	
+            # file, plot index
+            "file1": ("ac.raw", 0), 
+            "file2": ("acva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("v(1)", "v(1)", 1e-6), 
+                ("v(2)", "v(2)", 1e-6), 
+                ("v(3)", "v(3)", 1e-6), 
+                ("i(v1)", "i(v1)", 1e-12), 
+            ]
+        },
         {
             "file1": ("noise.raw", 0), 
             "file2": ("noiseva.raw", 0), 
@@ -153,14 +188,14 @@ validation = {
 
 def prepare(dstl, config):
     # Struct definitions
-    dstl.load("res/resdefs.h", "devdefs")
+    dstl.load("res/resdefs.h", "defs")
     dstl.process_structs()
 
     # Parameter definitions
     dstl.load("res/res.c", "dev")
 
     # Instance parameter set
-    dstl.load("res/resparam.c", "devparam", tree_patches=[
+    dstl.load("res/resparam.c", "param", tree_patches=[
         # Small resistance handling - do not allow writing into value->rValue because
         # it gets converted into a Verilog-A parameter which cannot be written. 
         ("""
@@ -187,19 +222,19 @@ def prepare(dstl, config):
     ])
 
     # Model parameter set
-    dstl.load("res/resmpar.c", "devmparam")
+    dstl.load("res/resmpar.c", "mparam")
 
     # Instance parameter get
-    dstl.load("res/resask.c", "devask")
+    dstl.load("res/resask.c", "ask")
 
     # Model parameter get
-    dstl.load("res/resmask.c", "devmask")
+    dstl.load("res/resmask.c", "mask")
 
     # Setup 
-    dstl.load("res/ressetup.c", "devsetup")
+    dstl.load("res/ressetup.c", "setup")
 
     # Temp
-    dstl.load("res/restemp.c", "devtemp", tree_patches=[
+    dstl.load("res/restemp.c", "temp", tree_patches=[
         (
             "here->RESdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
             "here->RESdtempGiven;"
@@ -207,17 +242,17 @@ def prepare(dstl, config):
     ])
 
     # Load
-    dstl.load("res/resload.c", "devload")
+    dstl.load("res/resload.c", "load")
 
     # Noise
-    dstl.load("res/resnoise.c", "devnoise")
+    dstl.load("res/resnoise.c", "noise")
 
 def convert(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
     # This will keep the correct code for reading opvars. 
-    func = astlib.func_def(dstl.data["ast"]["devask"], config["instance_param_read_func"])
+    func = astlib.func_def(dstl.data["ast"]["ask"], config["instance_param_read_func"])
     transform.fold_ifs(func, {
             ("ckt", "CKTrhsOld"): 1,
             ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
@@ -235,8 +270,8 @@ def convert(dstl, config):
 
     # Temp function
     # Inline RESupdate_conduct()
-    tfunc = astlib.func_def(dstl.data["ast"]["devtemp"], config["temp_func"])
-    tupd = astlib.func_def(dstl.data["ast"]["devtemp"], "RESupdate_conduct")
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+    tupd = astlib.func_def(dstl.data["ast"]["temp"], "RESupdate_conduct")
     transform.inline_function(tupd, tfunc)
     # Process
     dstl.process_temp()
@@ -246,5 +281,4 @@ def convert(dstl, config):
 
     # Noise function
     dstl.process_noise()
-
-
+    

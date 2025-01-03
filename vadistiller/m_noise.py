@@ -28,12 +28,12 @@ class NoiseMixin:
 
         return dens_var, log_dens_var
 
-    def process_noise(self):
+    def process_noise(self, tag="noise"):
         if self.debug>0:
             print("Processing device noise")
 
         # Setup function
-        ast = self.data["ast"]["devnoise"]
+        ast = self.data["ast"][tag]
         noise_func = astlib.func_def(ast, self.cfg["noise_func"])
         in_mode = noise_func.decl.type.args.params[0].name
         in_operation = noise_func.decl.type.args.params[1].name
@@ -56,7 +56,7 @@ class NoiseMixin:
             print("  Instance pointer is", instance_var)
 
         # Apply tree patches after loop elimination
-        self._apply_tree_patches(self.data["tpatches"]["devnoise"], noise_func)
+        self._apply_tree_patches(self.data["tpatches"][tag], noise_func)
 
         # Eliminate multiplier
         self._mfactor_reduction(instance_var, noise_func)
@@ -352,7 +352,7 @@ class NoiseMixin:
             )
 
         # Translate ckt members to $simparam
-        self._translate_ckt_simparam(noise_func, in_ckt_var)
+        self._translate_ckt_simparam(noise_func, in_ckt_var, "lconst")
             
         # Translate variables
         xlat = self._variable_translator()

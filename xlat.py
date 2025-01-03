@@ -1,5 +1,5 @@
 # Main converter entry point
-# Iterates through devices in *what* and for each entry
+# Iterates through devices in *common.what* and for each entry
 # * makes a copy of xlat_cfg.config
 # * updates it with xlat_<device>.config
 # * if a pickled distiller is available, loads it
@@ -16,64 +16,61 @@ import importlib, copy, pickle
 from vadistiller.distiller import VADistiller
 from vadistiller.validate.validator import Validator
 
-# List of devices to process
-what = [
-    "r", 
-    "c", 
-    "l", 
-]
-
 common = importlib.import_module("xlat_cfg")
 
-for dev in what: 
-    print("Converting:", dev)
+for dev in common.what: 
+    # Get device-specific configuration
     mod = importlib.import_module("xlat_"+dev)
-    
-    # Prepare configuration
+
+    # Prepare converter configuration
     config = copy.deepcopy(common.config)
     config.update(mod.config)
 
-    # Create distiller
-    if common.develop:
-        pck = "xlat_"+dev+".pck"
-        try:
-            # Try loading pickled distiller
-            with open(pck, "rb") as f:
-                dstl = pickle.load(f)
-        except:
-            dstl = None
-    else:
-        dstl = None
-    
-    if dstl is None:
-        # Create a new one
-        dstl = VADistiller(config, debug=1)
-
-        # Prepare distiller
-        mod.prepare(dstl, config)
-    
+    # Convert
+    if not common.skip_conversion:
+        print("Converting:", dev)
+        
+        # Create distiller
         if common.develop:
-            # Pickle it for later use (so we can skip parsing)
-            with open(pck, "wb") as f:
-                pickle.dump(dstl, f)
-    
-    # Do the conversion
-    mod.convert(dstl, config)
+            pck = "xlat_"+dev+".pck"
+            try:
+                # Try loading pickled distiller
+                with open(pck, "rb") as f:
+                    dstl = pickle.load(f)
+            except:
+                dstl = None
+        else:
+            dstl = None
+        
+        if dstl is None:
+            # Create a new one
+            dstl = VADistiller(config, debug=common.converter_debug)
 
-    # Output
-    if dstl.debug>0:
-        txt = dstl.va_output()
-        print("\n")
-        print(txt)
+            # Prepare distiller
+            mod.prepare(dstl, config)
+        
+            if common.develop:
+                # Pickle it for later use (so we can skip parsing)
+                with open(pck, "wb") as f:
+                    pickle.dump(dstl, f)
+        
+        # Do the conversion
+        mod.convert(dstl, config)
+
+        # Output
+        if dstl.debug>0:
+            txt = dstl.va_output()
+            print("\n")
+            print(txt)
 
     # Validate, if validation information is available
     if not common.skip_validation and hasattr(mod, "validation"):
         validation = copy.deepcopy(common.validation)
         validation.update(mod.validation)
         validation["workdir"] = "validate_"+dev
-        val = Validator(validation, dstl, debug=dstl.debug)
+        val = Validator(validation, config, debug=common.validator_debug)
         retval = val()
         if retval:
             print("Validation of", dev, "OK")
         else:
-            raise Exception("Validation of", dev, "FAILED")
+            raise Exception("Validation of "+dev+" FAILED")

@@ -7,11 +7,6 @@ from vadistiller import astlib, transform, compiler
 
 config = {
     "comments": """
-Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
-
-All parameters and opvars refer to a single parallel instance, 
-even if $mfactor>1. 
-
 Model parameters tc1, tc2, w, l, bv_max, and cap were renamed to 
 model_tc1, model_tc2, model_w, model_l, model_bv_max, and model_cap 
 due to name conflicts with instance parameters. 
@@ -95,13 +90,25 @@ the model.
     "temp_func": "CAPtemp",
     "load_func": "CAPload",
     "noise_func": None,
+    # Verbatim Verilog-A functions
+    "verbatim_va_functions": [], 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         "PLACEHOLDER_INPUT_BEFORE": "", 
         "PLACEHOLDER_INPUT_AFTER": "" 
     }, 
+    # Do not tag reactive part of the model
+    "tag_react_model": False, 
+    # Output code segments (ast_tag, function_name)
+    "code_segments": [
+        ( "setup", "CAPsetup" ), 
+        ( "temp", "CAPtemp" ), 
+        ( "load", "CAPload" ), 
+    ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {}, 
+    # Members of ckt structure that will be stored in constants
+    "va_uses_ckt_member": {}, 
 }
 
 validation = {
@@ -110,7 +117,7 @@ validation = {
             * Transient and AC validation
             v1 1 0 dc=0 ac=1 pulse 0 1 1m 1u 1u 1m 2m
             r1 1 2 r=1k
-            c1 2 0 c=1u m=2
+            c1 2 0 c=1u m=3
             .control
                 set filetype=binary
                 tran 0.01m 10m
@@ -125,7 +132,7 @@ validation = {
            .model cap sp_capacitor
             v1 1 0 dc=0 ac=1 pulse 0 1 1m 1u 1u 1m 2m
             r1 1 2 r=1k
-            n1 2 0 cap c=1u m=2
+            n1 2 0 cap c=1u _mfactor=3
             .control
                 pre_osdi capacitor.osdi
                 set filetype=binary
@@ -171,14 +178,14 @@ validation = {
 
 def prepare(dstl, config):
     # Struct definitions
-    dstl.load("cap/capdefs.h", "devdefs")
+    dstl.load("cap/capdefs.h", "defs")
     dstl.process_structs()
 
     # Parameter definitions
     dstl.load("cap/cap.c", "dev")
 
     # Instance parameter set
-    dstl.load("cap/capparam.c", "devparam", tree_patches=[
+    dstl.load("cap/capparam.c", "param", tree_patches=[
         (
             "if (!here->CAPmGiven) here->CAPm = 1.0;", 
             ";"
@@ -186,19 +193,19 @@ def prepare(dstl, config):
     ])
 
     # Model parameter set
-    dstl.load("cap/capmpar.c", "devmparam")
+    dstl.load("cap/capmpar.c", "mparam")
 
     # Instance parameter get
-    dstl.load("cap/capask.c", "devask")
+    dstl.load("cap/capask.c", "ask")
 
     # Model parameter get
-    dstl.load("cap/capmask.c", "devmask")
+    dstl.load("cap/capmask.c", "mask")
 
     # Setup 
-    dstl.load("cap/capsetup.c", "devsetup")
+    dstl.load("cap/capsetup.c", "setup")
 
     # Temp
-    dstl.load("cap/captemp.c", "devtemp", tree_patches=[
+    dstl.load("cap/captemp.c", "temp", tree_patches=[
         (
             "here->CAPdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
             "here->CAPdtempGiven;"
@@ -206,14 +213,14 @@ def prepare(dstl, config):
     ])
 
     # Load
-    dstl.load("cap/capload.c", "devload")
+    dstl.load("cap/capload.c", "load")
 
 def convert(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
     # This will keep the correct code for reading opvars. 
-    func = astlib.func_def(dstl.data["ast"]["devask"], config["instance_param_read_func"])
+    func = astlib.func_def(dstl.data["ast"]["ask"], config["instance_param_read_func"])
     transform.fold_ifs(func, {
             ("ckt", "CKTrhsOld"): 1,
             ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
@@ -233,7 +240,7 @@ def convert(dstl, config):
     dstl.process_temp()
 
     # Load function
-    lfunc = astlib.func_def(dstl.data["ast"]["devload"], config["load_func"])
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
     
     # This will incorrectly detect the model input code block
     # But since we are not doing any limiting, it does not matter. 

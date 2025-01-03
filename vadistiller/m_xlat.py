@@ -10,8 +10,6 @@ class TranslationMixin:
         Prepare a variable translator dictionary. 
 
         The following keys are used:
-        * ("circuit", field_name)  .. translation of ckt members
-        gmin, tnom, temp, epsmin, and reltol
         * ("instance", field_name) .. translation of instance structure members
         * ("model", field_name)    .. translation of model structure members
         """
@@ -27,23 +25,6 @@ class TranslationMixin:
         for name, data in self.cname["mod"].items():
             # Get Verilog-A name, set up xlat
             xlat[("model", name)] = data["vaname"]
-
-        # Translators for constant parameters (TODO)
-        # constant_instance_params, constant_model_params in config
-        
-        # Translate ckt members
-        # Should be $simparam("gmin")+$simparam("gdev")
-        # VACASK sets $simparam("gmin") to gmin+gdev and
-        #             $simparam("gdev") to gdev
-        # so $simparam("gmin") will be fine
-        xlat[("circuit", "CKTgmin")] = '$simparam("gmin")'
-        # CKTnomTemp is in K, but Verilog-A $simparam("tnom") is in degrees Celsius
-        xlat[("circuit", "CKTnomTemp")] = '($simparam("tnom")+273.15)'
-        # CKTtemp and $temperature are both in K
-        xlat[("circuit", "CKTtemp")] = '$temperature'
-        # NGSpice epsmin and reltol options
-        xlat[("circuit", "CKTepsmin")] = '$simparam("CKTepsmin", 1e-28)'
-        xlat[("circuit", "CKTreltol")] = '$simparam("reltol", 1e-9)'
         
         return xlat
 
@@ -88,7 +69,7 @@ class TranslationMixin:
         # Compact blocks
         transform.compact(ast)
 
-    def _translate_getvar(self, ast):
+    def _translate_getvar(self, ast, cname):
         """
         Translate calls to cp_getvar()
 
@@ -97,8 +78,11 @@ class TranslationMixin:
         Translate to 
         var = $simparam(name, default);
 
-        Record all observed cp_ variables and their defaults 
-        in data["cp_vars"]. 
+        *cname* is the C namespace where the corresponding constant 
+        will be created. 
+        
+        Record all observed cp_ variables and the corresponding 
+        C namespace in data["cp_vars"]. 
         """
         pat = compiler.ccblk("if (!cp_getvar(_, _, &_, _)) _;")
         while True:
@@ -124,47 +108,105 @@ class TranslationMixin:
                 stmt = node.iftrue
             dfl = stmt.rvalue
 
-            # Translate to $simparam
             varname = var.name
-            simpar = self.cfg["cp_var_translate"][varname]
 
-            # Abuse C AST for $simparam()
+            # Do not register in C namespace, there is a local variable declared for 
+            # holding the retrieved value. 
+
+            # Get type (based on default)
+            dfl_const = evaluate.eval_const(dfl)
+            if isinstance(dfl_const, str):
+                ty = "string"
+            else:
+                ty = "double"
+            cstr = dfl.value
+
+            # Get translation
+            const_name, xl = self.cfg["cp_var_translate"][varname]
+
+            if xl is None:
+                # Default translation, abuse C AST ID
+                xl = "$simparam(\""+varname+"\", "+cstr+")"
+            else:
+                # Manually specified translation
+                pass
+
+            if const_name is None:
+                # Translate immediately
+                rhs = xl
+            else:
+                # Translate into constant
+                # Add constant to namespace
+                if const_name in self.cname[cname]:
+                    # Check for constant redefinition
+                    if self.cname[cname][const_name]["verbatim"] != xl:
+                        raise Exception("Redefinition of constant "+const_name)
+                    vaname = self.cname[cname][const_name]["vaname"]
+                else:
+                    # Register it
+                    tag = self._c_add(cname, const_name, { "type": ty, "verbatim": xl })
+                    if tag is None:
+                        raise Exception("Failed to register cp variable "+const_name+" in "+cname)
+                    # Register vaname
+                    vaname = self._va_add(cname, tag)
+
+                rhs = vaname
+
+            # Abuse C AST for translation
             placement.replace(
-                c_ast.Assignment("=", var, 
-                    c_ast.FuncCall(
-                        c_ast.ID("$simparam"), 
-                        c_ast.ExprList([
-                            c_ast.Constant("string", '"'+simpar+'"'), dfl
-                        ])
-                    )
-                )
+                c_ast.Assignment("=", var, c_ast.ID(rhs))
             )
 
-            # Add to list of observed cp_ variables 
-            self.data["cp_vars"][varname] = dfl
+            # Add to dictionary of observed cp_ variables 
+            if (
+                (varname, cname) in self.data["cp_vars"] and
+                self.data["cp_vars"][(varname, cname)] != xl
+            ): 
+                raise Exception("Redefinition of cp variable "+varname)
 
-    def _translate_ckt_simparam(self, ast, ckt_var):
+            self.data["cp_vars"].add((varname, cname))
+
+    def _translate_ckt_simparam(self, ast, ckt_var, cname):
         """
         Translate ckt structure members to $simparam calls. 
 
         The name of the ckt structure variable is given by *ckt_var*. 
 
-        Records all observed structure field names in data["ckt_members"]. 
+        *cname* is the namespace where the constant will be registered. 
+
+        Records all observed structure field names and the corresponding 
+        C namespace in data["ckt_members"]. 
         """
         xlat = {}
         
         # We are going to abuse C AST identifiers for Verilog-A function calls
-        for member, xl in self.cfg["ckt_member_translate"].items():
-            xlat[("circuit", member)] = xl
+        for member, (const_name, xl) in self.cfg["ckt_member_translate"].items():
+            if const_name is None:
+                xlat[("circuit", member)] = xl
+            else: 
+                if const_name in self.cname[cname]:
+                    # Exists, check for constant redefinition
+                    if self.cname[cname][const_name]["verbatim"] != xl:
+                        raise Exception("Redefinition of constant "+const_name)
+                    vaname = self.cname[cname][const_name]["vaname"]
+                else:
+                    # Register it
+                    tag = self._c_add(cname, const_name, { "type": "double", "verbatim": xl })
+                    if tag is None:
+                        raise Exception("Failed to register ckt member "+member+" in "+cname)
+                    # Register vaname
+                    vaname = self._va_add(cname, tag)
+                
+                xlat[("circuit", member)] = vaname
         
         xl = transform.StructRefTranslator(
             { ckt_var: "circuit" }, 
             xlat
         )
         xl(ast)
-
+        
         for _, member in xl.encountered:
-            self.data["ckt_members"].add(member)
+            self.data["ckt_members"].add((member, cname))
 
     def _translate_states(self, ast, ckt_var, instance_var):
         """
@@ -256,6 +298,63 @@ class TranslationMixin:
                 self._column_accessor(node.expr.right.field.name)
             )
 
+    # Translate text placeholders for namespace variables
+    # [#category,field#] or [#category,block_index,field#]
+    def _translate_to_ns(self, frag):
+        """
+        Translate placeholders in Verilog-A code (text) *frag* into 
+        Verilog-A namespace members. The following placeholders 
+        are supported:
+        * [#namespace,name#] .. look in self.cname under key namespace
+          for name. Used for ordinary C namespace members. 
+        * [#namespace,index,name#] .. look in self.vanames under key 
+          namespace for (name, index). Used for local variables in 
+          C namespace where index is the block index. 
+
+        Members of the ckt structure should be accesses via namespaces 
+        const (global constants, used in DEVsetup() and DEVtemp()) and 
+        lconst (evaluation constants used in DEVload() and DEVnoise()). 
+        
+        Returns the text where placeholders are replaced with Verilog-A
+        namespace members. 
+        """
+        # Regular expression for matching placeholders
+        pat = re.compile(r"\[#[_a-zA-Z0-9\,]+#\]", re.MULTILINE)
+        while True:
+            m = re.search(pat, frag)
+            # If not found we replaced all occurrences
+            if m is None:
+                break
+
+            # Found it, get string and split it at commas
+            sub = m.string[m.start():m.end()][2:-2]
+            args = sub.split(",")
+            
+            # Two arguments (namespace, name)
+            if len(args)==2:
+                cname, name = args
+                ndx = None
+            elif len(args)==3:
+                cname, ndx, name = args
+                ndx = int(ndx)
+            else:
+                raise Exception("Placeholder "+sub+" has incorrect format")
+            
+            if cname not in self.cname:
+                raise Exception("Namespace "+cname+" not found")
+            
+            if len(args)==2:
+                if name not in self.cname[cname]:
+                    raise Exception("Name "+name+" not found in namespace "+cname)
+                nsname = self.cname[cname][name]["vaname"]
+            else:
+                if (name, ndx) not in self.cname[cname]:
+                    raise Exception("Name "+name+" not found in namespace "+cname+" (index="+str(ndx)+")")
+                nsname = self.cname[cname][(name, ndx)]["vaname"]
+
+            frag = m.string[:m.start()] + nsname + m.string[m.end():]
+
+        return frag
 
     def _make_state_access_ast(self, ckt_var, instance_var, ndx):
         """
@@ -480,4 +579,4 @@ class TranslationMixin:
 
         # Add to list
         self.data["func_defs"].append((funcdef, decls))
-
+        

@@ -8,6 +8,7 @@ Helpers:
   evaluate  .. evaluation of constants and expressions
   transform .. C code transformations
   c2va      .. output processed C AST as Verilog-A
+  valimit   .. helper Verilog-A functions for implementing limiting
 
 Distiller mixins: 
   m_basics  .. distiller setup
@@ -23,6 +24,7 @@ Distiller mixins:
   m_noise   .. <dev>noise.c processing
   m_xlat    .. variable translation
   m_msgs    .. message printer translation
+  m_opt_par .. optimize parameters
   m_output  .. Verilog-A code output
 
 distiller .. main module with the VADistiller class

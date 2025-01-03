@@ -35,7 +35,9 @@ class VADump(NodeVisitor):
     
     # Special functions that are handled differently
     special_funcs= [
-        "VA_LITERAL_OUTPUT"
+        "VA_LITERAL_OUTPUT", 
+        "VA_INLINE_OUTPUT", 
+        "VA_ROW_COMMENT", 
     ]
 
     # C to Verilog-A function name translation
@@ -99,6 +101,7 @@ class VADump(NodeVisitor):
             node.name in self.cvt.cfg["output_va_fragments"]
         ):  
             frag = self.cvt.cfg["output_va_fragments"][node.name]
+            frag = self.cvt._translate_to_ns(frag)
             
             if len(frag)>0:
                 return indent_text(self.ind, frag)
@@ -352,7 +355,11 @@ class VADump(NodeVisitor):
         Handles function call. Pushes formatted statement on stack.  
 
         Special function named VA_LITERAL_OUTPUT is replaced
-        with its first argument evaluated as a constant. 
+        with its first argument evaluated as a constant and treated 
+        as a statement. 
+
+        Special function VA_INLINE_OUTPUT behaves the same, except that 
+        its output is treated as an expression (no indentation). 
 
         C functions are translated according to fn_xlat member. 
         If no entry is found no translation is performed. 
@@ -362,8 +369,13 @@ class VADump(NodeVisitor):
         args = self.stack.pop()
         name = self.stack.pop()
 
-        if name == "VA_LITERAL_OUTPUT":
-            txt = (" "*self.ind) + evaluate.eval_const(node.args.exprs[0])
+        if name in [ "VA_LITERAL_OUTPUT", "VA_INLINE_OUTPUT" ]:
+            txt = evaluate.eval_const(node.args.exprs[0])
+            if name == "VA_LITERAL_OUTPUT":
+                txt = (" "*self.ind) + txt
+        elif name == "VA_ROW_COMMENT":
+            txt = evaluate.eval_const(node.args.exprs[0])
+            txt = (" "*self.ind) + "// " + txt
         else:
             # Translate builtin function names
             if name in self.fn_xlat:

@@ -291,7 +291,7 @@ def remove_pm_seq(ast):
     ):
         # Assume expression has + sign
         sgn = 1
-        # Get expression on which unary op operates
+        # Get unary op node
         expr = node
         # Repeatedly remove unary +/- and correct sign of expression
         while isinstance(expr, c_ast.UnaryOp) and expr.op in [ "+", "-" ]:

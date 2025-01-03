@@ -7,7 +7,7 @@ __all__ = [
     "Placement", "Children", "Hierarchy", 
     "func_def", "find_struct_or_typedef_decl", 
     "branch_empty", "find_cast_decl_var", 
-    "compare_nodes", "find_subblock", 
+    "compare_nodes", "find_subblock", "find_subblocks", 
     "NodeVisitor", "ReverseSearcher"
 ]
 
@@ -112,7 +112,7 @@ class Children:
         self.parent = node
 
     def __iter__(self):
-        # Go through all branches (attributes of a node) taht contain child nodes. 
+        # Go through all branches (attributes of a node) that contain child nodes. 
         for branch_name in self.branches[type(self.parent)]:
             # Get attribute (branch)
             branch = getattr(self.parent, branch_name)
@@ -423,6 +423,37 @@ def find_subblock(ast, block, wildcard=None):
         p.endndx = p.ndx+len(block)
 
         return p, h
+
+def find_subblocks(ast, block, wildcard=None):
+    """
+    Find all occurrences of *block* within *ast.
+    Uses *wildcard* string for pattern matching.  
+    """
+    # Treat list as a sequence of blocks that needs to be found
+    if not isinstance(block, list):
+        # Search for whole block
+        for n, p, h in Hierarchy(ast).matches(lambda node: compare_nodes(node, block, wildcard)): 
+            yield p, h
+    else:
+        for n, p, h in Hierarchy(ast).matches(lambda node: compare_nodes(node, block[0], wildcard)): 
+            if (
+                n is not None and 
+                p.ndx is not None
+            ):
+                # Check if number of subentities in found block is enough to accomodate whole block
+                br = p.branch()
+                if p.ndx+len(block)<=len(br):
+                    # Check remaining statements
+                    all_match = True
+                    for ndx in range(1, len(block)):
+                        if not compare_nodes(br[p.ndx+ndx], block[ndx], wildcard):
+                            all_match = False
+                            break
+
+                    # We found a subblock
+                    if all_match:
+                        p.endndx = p.ndx+len(block)
+                        yield p, h
 
 class NodeVisitor:
     """ 

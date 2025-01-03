@@ -6,12 +6,15 @@ from .compiler import *
 from . import transform, compiler, evaluate
 
 class SetupMixin:
-    def process_setup(self):
+    def process_setup(self, tag="setup"):
+        """
+        *tag* .. tag given to device setup file at load.  
+        """
         if self.debug>0:
             print("Processing device setup")
 
         # Setup function
-        ast = self.data["ast"]["devsetup"]
+        ast = self.data["ast"][tag]
         setup_func = func_def(ast, self.cfg["setup_func"])
         in_model_var = setup_func.decl.type.args.params[1].name
         in_ckt_var = setup_func.decl.type.args.params[2].name
@@ -21,7 +24,7 @@ class SetupMixin:
         transform.fold_ifs(setup_func, self.cfg["initial_if_folding"], None)
 
         # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"]["devsetup"], setup_func)
+        self._apply_tree_patches(self.data["tpatches"][tag], setup_func)
 
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(setup_func, in_model_var)
@@ -38,11 +41,14 @@ class SetupMixin:
         transform.ignored_reduction(setup_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
 
         # Translate cp_getvar
-        self._translate_getvar(setup_func)
+        self._translate_getvar(setup_func, "const")
 
         # Process local declarations
         self._process_local_declarations(setup_func, "setup")
 
+        # Translate ckt members to $simparam
+        self._translate_ckt_simparam(setup_func, in_ckt_var, "const")
+        
         # Eliminate sensitivity stuff
         for (node, placement, _) in Hierarchy(setup_func).matches(
             lambda node: isinstance(node, c_ast.If) and 
@@ -75,6 +81,12 @@ class SetupMixin:
                 placement.replace(c_ast.EmptyStatement())
                 if self.debug>0:
                     print("  Found matrix entry", mptr, ":", n1, n2)
+        
+        # Graft matrix entries
+        if "graft_matrix_entries" in self.cfg:
+            for e, (n1, n2) in self.cfg["graft_matrix_entries"].items():
+                print("  Grafting matrix entry", e, ":", n1, n2)
+            matrix_map.update(self.cfg["graft_matrix_entries"])
         
         self.data["matrix_map"] = matrix_map
 
@@ -190,7 +202,142 @@ class SetupMixin:
 
             # Remove error variable
             self._va_remove(error_name)
+        
+        # Find all calls to CKTmkVolt
+        # This code creates internal nodes when needed. 
+        # Verilog-A always creates internal nodes and then collapses them 
+        # if they are not needed. We set up node collapsing code here. 
+        local_node_fields = []
+        for (ass, ass_p, ass_h) in Hierarchy(setup_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and
+                isinstance(node.rvalue, c_ast.FuncCall) and 
+                node.rvalue.name.name=="CKTmkVolt"
+        ):
+            # Get CKTmkVolt() call
+            call = ass.rvalue
+            
+            # Extract error, tmp, and node name (*name)
+            error_name = ass.lvalue.name
+            tmp_name = call.args.exprs[1].expr.name
+            node_name = evaluate.eval_expr(call.args.exprs[3])
+            
+            # Find enclosing compound statement in call's history
+            blk, blk_p, _ = ReverseSearcher(
+                lambda node: isinstance(node, c_ast.Compound)
+            )(ass_h)
+            
+            # Remove CKTmkVolt() call
+            ass_p.replace(c_ast.EmptyStatement())
 
+            # Remove if (error) ... block
+            for (node, placement, _) in Hierarchy(blk).matches(
+                lambda node: isinstance(node, c_ast.If) and
+                isinstance(node.cond, c_ast.ID) and 
+                node.cond.name == error_name
+            ):
+                placement.replace(c_ast.EmptyStatement())
+            
+            # Find node assignment 
+            #   instanceVar->nodeMember = tmp->number
+            # Extract node field name, remove assignment. 
+            (node, placement, _) = Hierarchy(blk).first(
+                lambda node: isinstance(node, c_ast.Assignment) and
+                isinstance(node.lvalue, c_ast.StructRef) and 
+                node.lvalue.name.name == instance_var and
+                isinstance(node.rvalue, c_ast.StructRef) and
+                node.rvalue.name.name == tmp_name and
+                node.rvalue.field.name == "number"
+            )
+            fldname = node.lvalue.field.name
+            # Add node field to local_node_fields
+            local_node_fields.append(fldname)
+
+            # Translate SPICE3 internal node name into a Verilog-A node name if a translation exists. 
+            # Otherwise the node name equals Verilog-A node name. 
+            # Add to node_field_to_va dictionary that translates node field name 
+            # into Verilog-A node name. 
+            vaname = self.cfg["internals_xlat"].get(node_name, node_name)
+            self.data["node_field_to_va"][fldname] = vaname
+
+            # Remove instance structure field
+            self._va_remove(self.cname["inst"][fldname]["vaname"])
+            
+            if self.debug>0:
+                print("  Adding internal node", node_name, ":", fldname, ": VA node", vaname)
+
+            # Remove node assignment
+            placement.replace(c_ast.EmptyStatement())
+
+            # Local variables are all translated by now. 
+            # Their names equal Verilog-A namespace names. 
+            # Remove error variable from C namespace and from Verilog-A namespace. 
+            cname, name = self.vanames[error_name]
+            self._va_remove(error_name)
+            self._c_remove(cname, name)
+
+        # Graft internal nodes that are not created via CKTmkVolt()
+        if "graft_internals" in self.cfg:
+            for vaname, fldname in self.cfg["graft_internals"]:
+                if self.debug>0:
+                    print("  Grafting internal node", vaname, ":", fldname)
+                # Add to node field to Verilog-A node name translator
+                self.data["node_field_to_va"][fldname] = vaname
+                # Add to local node field names
+                local_node_fields.append(fldname)
+        
+        # Change local_node_fields list to a set
+        local_node_fields = set(local_node_fields)
+        # Union with terminal_fields to get node_fields
+        node_fields = local_node_fields.union(self.data["terminal_fields"])
+        
+        # Find node collapses of the form
+        #   instanceVar->nodeMember1 = ... = instanceVar->nodeMember2
+        #   instanceVar->nodeMember1 = ... = 0
+        # Replace with 
+        #   V(node1, node2) <+ 0
+        #   V(node1) <+ 0
+        # We abuse the C AST here and create an Assignment node with the <+ 
+        # assignment operator. We also abuse ID nodes to create IDs of the form 
+        # V(a) and V(a, b). 
+        for node, placement, _ in Hierarchy(setup_func).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and
+            isinstance(node.lvalue, c_ast.StructRef) and 
+            node.lvalue.name.name == instance_var and
+            node.lvalue.field.name in node_fields
+        ):
+            if (
+                isinstance(node.rvalue, c_ast.StructRef) and 
+                node.rvalue.name.name == instance_var and
+                node.rvalue.field.name in node_fields
+            ):  
+                if self.debug>0:
+                    print("  Node collapse found:", node.lvalue.field.name, node.rvalue.field.name)
+                placement.replace(
+                    c_ast.Assignment("<+", 
+                        c_ast.ID(
+                            "V("+self.data["node_field_to_va"][node.lvalue.field.name]+", "+
+                            self.data["node_field_to_va"][node.rvalue.field.name]+")"
+                        ), 
+                        c_ast.Constant("int", "0")
+                    )
+                )
+                
+            elif (
+                isinstance(node.rvalue, c_ast.Constant) and 
+                node.type == "int" and
+                evaluate.eval_const(node) == 0
+            ):
+                if self.debug>0:
+                    print("  Node-ground collapse found:", node.lvalue.field.name)
+                placement.replace(
+                    c_ast.Assignment("<+", 
+                        c_ast.ID(
+                            "V("+self.data["node_field_to_va"][node.lvalue.field.name]+")"
+                        ), 
+                        c_ast.Constant("int", "0")
+                    )
+                )
+        
         # In if statements look for conditions of the form 
         #   instanceVar->internalNodeMember == 0
         # Such ifs check if an internal node is already created 
@@ -208,6 +355,7 @@ class SetupMixin:
                 isinstance(comp.left, c_ast.StructRef) and
                 comp.left.name.name == instance_var and 
                 (
+                    comp.left.field.name in local_node_fields or 
                     comp.left.field.name in local_flow_node_fields
                 ) and
                 isinstance(comp.right, c_ast.Constant) and 
@@ -230,17 +378,39 @@ class SetupMixin:
         ):
             for (comp, comp_p, _) in Hierarchy(Placement(node, "cond")).matches(
                 lambda node: isinstance(node, c_ast.BinaryOp) and
+                (
+                    (
                         node.op == "==" and 
                         isinstance(node.left, c_ast.StructRef) and
                         node.left.name.name == instance_var and 
-                node.left.field.name in local_node_fields and
+                        node.left.field.name in self.data["terminal_fields"] and
+                        isinstance(node.right, c_ast.Constant) and 
+                        evaluate.eval_const(node.right) == -1
+                    ) or (
+                        node.op == "<" and 
+                        isinstance(node.left, c_ast.StructRef) and
+                        node.left.name.name == instance_var and 
+                        node.left.field.name in self.data["terminal_fields"] and
                         isinstance(node.right, c_ast.Constant) and 
                         evaluate.eval_const(node.right) == 0
-            ):  
+                    )
+                )
+            ):
                 if self.debug>0:
-                    print("  Replacing internal node existence check for", node.left.field.name)
-                comp_p.replace(c_ast.Constant("int", "1"))
+                    print("  Replacing terminal connected check for", node.left.field.name)
+                comp_p.replace(c_ast.ID("(!$port_connected("+self.data["node_field_to_va"][node.left.field.name]+"))"))
 
+        # Register internal nodes, remove instance internal node field from namespace 
+        # Add internal nodes to C namespace and Verilog-A namespace
+        # Check for conflict, panic on conflict. 
+        for p in local_node_fields:
+            vanode = self.data["node_field_to_va"][p]
+            if self._c_add("node", vanode, { "type": "node" }) is None:
+                raise Exception("Internal node "+vanode+" conflicts with an existing node.")
+            self._va_add("node", vanode)
+            # Remove instance field belonging to node
+            self._c_remove("inst", p)
+        
         # Translate variables 
         xlat = self._variable_translator()
         transform.StructRefTranslator(

@@ -1,5 +1,11 @@
 # Common configuration
 
+# Set to True to skip conversion and go straight to validation
+skip_conversion = False
+
+# Converter debug level
+converter_debug = 1
+
 # Set to True if you want to pickle the distiller object 
 # with parsed files and reuse it on all subsequent calls. 
 # This speeds up the development of converters called in 
@@ -8,18 +14,46 @@
 # delete the pickle file to force parsing of input files. 
 # Setting this to False always parses the input files and 
 # skips pickling of the distiller object. 
-develop = False
+develop = True
 
 # Set to True if you want to skip validation. 
 skip_validation = False
 
+# Validator debug level
+validator_debug = 2
+
+# List of devices to process (i.e. suffixes for xlat_<suffix>.py)
+what = [
+    "r", 
+    "c", 
+    "l", 
+    "dio", 
+]
+
 # Converter configuration
 config = {
+    #
+    # Toplevel conversion driver settings
+    #
+    # Add opvars that may create implicit equations in OpenVAF. 
+    # Set to True if you want all opvars. 
+    "opvars_intnodes": True, 
+    # Use simplified noise model (valid only for small-signal noise analysis)
+    # Full noise model (one that includes capacitive currents) may create 
+    # implicit equations in OpenVAF. 
+    # If you intend to use the model in any other noise analysis 
+    # (e.g. transient noise) set this to False. 
+    "simplified_noise": False, 
+    
+    #
+    # General settings (used by the converter)
+    #
     "style": "ngspice", 
     "sources": "/home/arpadb/ngspice/ngspice-pre-44", 
     "devices_directory": "src/spicelib/devices", 
     "output_directories": [ "models", "/home/arpadb/sim/VACASK/devices/spice" ], 
     # "version": "2.0" # autodetect with "git describe --tags"
+    "version_origin": "https://sourceforge.net/u/arpadbuermen/ngspice/ci/vad-simparam/tree/", 
     "fake_libc": "/usr/share/python3-pycparser/fake_libc_include", 
     "header_path": [
         "src/include", 
@@ -56,10 +90,10 @@ config = {
     }, 
     # SPICE cp_ variable name to $simparam name translation
     "cp_var_translate": {
-        "scale": "scale", 
-        "DIOgradingCoeffMax": "DIOgradingCoeffMax", 
-        "ng_nomodcheck": "nomodcheck", 
-        "gclimit": "gclimit"
+        "scale":              ("cpscale", None), 
+        "DIOgradingCoeffMax": ("DIOgradingCoeffMax", None), 
+        "ng_nomodcheck":      ("nomodcheck", None), 
+        "gclimit":            ("gclimit", None), 
     }, 
     # Translation of ckt structure members into $simparam expressions. 
     "ckt_member_translate": {
@@ -67,25 +101,29 @@ config = {
         # VACASK sets $simparam("gmin") to gmin+gdev and
         #             $simparam("gdev") to gdev
         # so $simparam("gmin") will be fine
-        "CKTgmin":    '$simparam("gmin", 1e-12)',       # Default value is provided for the case parameter is not available
-        "CKTnomTemp": '($simparam("tnom", 27)+273.15)', # CKTnomTemp is in K, Verlog-A tnom is in oC
-                                                        # Default value is provided for the case Verilog-A tnom is not available
-        "CKTtemp":    '$temperature', 					# CKTtemp is in K, Verilog-A $temperature is in K, always available
-        "CKTepsmin":  '$simparam("epsmin", 1e-28)', 	# Default value is provided for the case parameter is not available
-        "CKTreltol":  '$simparam("reltol", 1e-9)', 		# Default value is provided for the case parameter is not available
-        "CKTvoltTol": '$simparam("vntol", 1e-6)', 
-        "CKTabstol":  '$simparam("abstol", 1e-12)', 
+        "CKTgmin":    ("gmin", '$simparam("gmin", 1e-12)'),       
+        "CKTnomTemp": ("tnom", '($simparam("tnom", 27)+273.15)'), # CKTnomTemp is in K, Verlog-A tnom is in oC
+        "CKTtemp":    (None, '$temperature'),                     # CKTtemp is in K, Verilog-A $temperature is in K, always available
+        "CKTepsmin":  ("epsmin", '$simparam("epsmin", 1e-28)'),   
+        "CKTreltol":  ("reltol", '$simparam("reltol", 1e-3)'),    
+        "CKTvoltTol": ("vntol", '$simparam("vntol", 1e-6)'), 
+        "CKTabstol":  ("abstol", '$simparam("abstol", 1e-12)'), 
+        "CKTtime":    (None, '$abstime'), 
     }, 
+    # Tag reactive part of the model by default
+    "tag_react_model": True, 
 }
 
 # Validation configuration
 validation = {
     # Path to OpenVAF
     "compiler": "/home/arpadb/sim/build.VACASK/Release/simulator/openvaf-r", 
-    # Overwrite existing workdir (makes sense when workdir is not None)
-    "cleanup": True, 
+    # Remove workdir after validation
+    "cleanup": False, 
     # Path to VACASK for dumping model information
     "vacask": "/home/arpadb/sim/build.VACASK/Release/simulator/vacask", 
     # Path to Ngspice simulator (will replace $(NGSPICE) in validation command lines)
     "ngspice": "/usr/local/bin/ngspice", 
+    # Directory where validation subdirectories will be created
+    "directory": "models", 
 }

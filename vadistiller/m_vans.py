@@ -19,6 +19,35 @@ class VANamespaceMixin:
         for name, data in self.cname["mpar"].items():
             self._va_add("mpar", name)
 
+        # Map ckt structure members
+        for member, cname in self.cfg["va_uses_ckt_member"]:
+            # Get descriptor
+            if member not in self.cfg["ckt_member_translate"]:
+                continue
+            const_name, xl = self.cfg["ckt_member_translate"][member]
+
+            # If no const_name, skip it
+            if const_name is None:
+                continue
+                
+            # Check for redefinition
+            if const_name in self.cname[cname]:
+                if self.cname[cname][const_name]["verbatim"] != xl:
+                    raise Exception("Redefinition of constant "+const_name)
+            
+            # Register in C namespace
+            tag = self._c_add(cname, const_name, { "type": "double", "verbatim": xl })
+            if tag is None:
+                raise Exception("Failed to register ckt member "+member+" in "+cname)
+
+            # Register vaname
+            vaname = self._va_add(cname, tag)
+
+            # Make sure it is dumped (mark it as encountered)
+            self.data["ckt_members"].add((member,cname))
+
+        # Map cp_getvar() variables TODO
+
         # Map state vector entries
         for name, data in self.cname["state"].items():
             self._va_add("state", name)
@@ -36,7 +65,24 @@ class VANamespaceMixin:
 
         # Parameter given flags are not added. We use $param_given() instead. 
 
-    def _c_add(self, cname, name, data):
+    def _c_assign_index(self, cname, name):
+        """
+        Assign an occurrence index to a name in namespace cname. 
+        
+        Indices start at 0. 
+        
+        Used for assigning indices to local variables with the same 
+        name declared in different blocks of C code.  
+        """
+        key =(cname, name)
+        if key not in self.oindex:
+            self.oindex[key] = 0
+        else:
+            self.oindex[key] += 1
+        
+        return self.oindex[key]
+
+    def _c_add(self, cname, name, data, with_index=False):
         """
         Add *name* to *cname* C namespace. 
 
@@ -44,27 +90,39 @@ class VANamespaceMixin:
         with a mandatory member named type. Possible values of type 
         are int, double, and node. 
 
-        Return True if added successfully, False on conflict. 
+        If *with_index* is True and index is assigned to name to 
+        disambiguate multiple entries in the namespace. 
+
+        Return *name* if *with_index* is False or (*name*, index).
+        Return None on failure. 
+        
         The caller is the one that is supposed to panic on conflict. 
 
-        Also return False if type is not present or has an unsupported 
+        Also return None if type is not present or has an unsupported 
         value. 
         """
-        if name in self.cname[cname]:
-            return False
+        if with_index:
+            ndx = self._c_assign_index(cname, name)
+            key = (name, ndx)
+        elif name in self.cname[cname]:
+            return None
+        else:
+            key = name
 
         if "type" not in data:
-            return False
+            return None
         
         if data["type"] not in ["int", "double", "node"]:
-            return False
+            return None
 
-        self.cname[cname][name] = data
-        return True
+        self.cname[cname][key] = data
+        return key
 
     def _c_remove(self, cname, name):
         """
         Remove *name* from *cname* C namespace. 
+
+        *name* can also be a tuple (*name*, index). 
         """
         if name in self.cname[cname]:
             del self.cname[cname][name]
@@ -74,12 +132,16 @@ class VANamespaceMixin:
         Add value named *name* with description *data* from C namespace 
         *cname* to Verilog-A namespace. 
 
+        *name* can also be a tuple (*name*, index) for namespaces where 
+        multiple occurrences of same name are allowed (local variables). 
+
         *name* is a string, except for local variables where it is a tuple 
-        (name, block index). 
+        (name, index). 
 
         In case of conflict, add prefix if available in self.prefix to form 
         a new Verilog-A name <prefix>_<name>. In case of local variables 
-        the prefixed form is <prefix><block index>_<name>. 
+        the prefixed form is <prefix>_<name> if there is only one variable 
+        with such name in the namespace. Otherwise, it is <prefix><index>_<name>. 
 
         For each Verilog-A name a tuple (*cname*, *name*) is stored. 
 
@@ -91,17 +153,24 @@ class VANamespaceMixin:
         Returns Verilog-A name. 
         """
         if isinstance(name, tuple):
-            vaname, block_ndx = name
+            vaname, ndx = name
         else:
             vaname = name
-            block_ndx = None
-
+            ndx = None
+        
         prefix = self.prefix[cname] if cname in self.prefix else None
+        # Do we need disambiguation? 
         if vaname in self.vanames:
+            # Can we disambiguate? 
             if prefix is not None:
                 # Add prefix
-                if block_ndx is not None:
-                    vaname = prefix+str(block_ndx)+"_"+vaname
+                if ndx is not None:
+                    # Do we need index in VA name 
+                    # (i.e. are there multiple variants of name in namespace)
+                    if self.oindex[(cname,vaname)]==0:
+                        vaname = prefix+"_"+vaname
+                    else:
+                        vaname = prefix+str(ndx)+"_"+vaname
                 else:
                     vaname = prefix+"_"+vaname
 
@@ -168,11 +237,11 @@ class VANamespaceMixin:
                     if type_name not in [ "int", "double" ]:
                         continue
                     
-                    # Add to namespace
-                    self.cname[cname][(name, blk_ndx)] = { "type": type_name }
+                    # Add to namespace, disambiguate with index
+                    key = self._c_add(cname, name, { "type": type_name, "block": blk_ndx }, with_index=True)
                     
                     # Now add to Verilog-A namespace
-                    vaname = self._va_add(cname, (name, blk_ndx))
+                    vaname = self._va_add(cname, key)
                     
                     # Remove declaration, replace with initialization
                     if stmt.init is not None:

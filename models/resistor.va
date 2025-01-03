@@ -3,21 +3,29 @@
 // 
 // SPICE flavour: ngspice
 // Version      : ngspice-42-329-gf00d9f7b4
-// Date         : 2024-12-17 13:52:57
+// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vad-simparam/tree/
+// Date         : 2025-01-03 18:53:22 UTC
 // Module name  : sp_resistor
 // 
 // Notes:
-//   Parameter m was replaced with builtin Verilog-A parameter $mfactor. 
-//   
-//   All parameters and opvars refer to a single parallel instance, 
-//   even if $mfactor>1. 
-//   
+//   Parameter m was replaced with builtin Verilog-A parameter $mfactor.
+//
+//   All parameters and opvars refer to a single parallel instance,
+//   even if $mfactor>1.
+//
 //   Model parameters tc1, tc2, tce, w, l, bv_max, and r were renamed to 
 //   model_tc1, model_tc2, model_tce, model_w, model_l, model_bv_max, and model_r 
 //   due to name conflicts with instance parameters.
 //
+//   This model exposes opvars that can lead to creation of
+//   implicit equations by OpenVAF.
+//
+//   Simplified noise model used (ignores capacitive current).
+//   Appropriate only for small-signal noise analysis.
+//
 // CKTcircuit member mapping
-//   CKTtemp -> $temperature
+//      CKTtemp -> (None, '$temperature')
+//   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //
 // Source files and copyright information:
 //   res/resdefs.h
@@ -76,7 +84,7 @@ module sp_resistor(pos, neg);
   (* desc = "Resistance", type = "instance" *) parameter real resistance = 0;
   aliasparam r = resistance;
   (* desc = "Instance operating temperature", type = "instance" *) parameter real temp = 0;
-  (* desc = "Instance temperature difference with the rest of the circuit", type = "instance" *) parameter real dtemp = 0;
+  (* desc = "Instance temperature difference with the rest of the circuit", type = "instance" *) parameter real dtemp = 0.0;
   (* desc = "Length", type = "instance" *) parameter real l = 0;
   (* desc = "Width", type = "instance" *) parameter real w = 0;
   (* desc = "First order temp. coefficient", type = "instance" *) parameter real tc = 0;
@@ -85,32 +93,32 @@ module sp_resistor(pos, neg);
   (* desc = "exponential temp. coefficient", type = "instance" *) parameter real tce = 0;
   (* desc = "maximum voltage over resistor", type = "instance" *) parameter real bv_max = 0;
   (* desc = "Scale factor", type = "instance" *) parameter real scale = 0;
-  (* desc = "Resistor generate noise", type = "instance" *) parameter integer noisy = 0;
+  (* desc = "Resistor generate noise", type = "instance" *) parameter integer noisy = 1;
   aliasparam noise = noisy;
 
   // Model parameters
-  (* desc = "Sheet resistance" *) parameter real rsh = 0;
-  (* desc = "Narrowing of resistor" *) parameter real narrow = 0;
+  (* desc = "Sheet resistance" *) parameter real rsh = 0.0;
+  (* desc = "Narrowing of resistor" *) parameter real narrow = 0.0;
   aliasparam dw = narrow;
-  (* desc = "Shortening of resistor" *) parameter real short = 0;
+  (* desc = "Shortening of resistor" *) parameter real short = 0.0;
   aliasparam dlr = short;
-  (* desc = "First order temp. coefficient" *) parameter real model_tc1 = 0;
+  (* desc = "First order temp. coefficient" *) parameter real model_tc1 = 0.0;
   aliasparam tc1r = model_tc1;
-  (* desc = "Second order temp. coefficient" *) parameter real model_tc2 = 0;
+  (* desc = "Second order temp. coefficient" *) parameter real model_tc2 = 0.0;
   aliasparam tc2r = model_tc2;
-  (* desc = "exponential temp. coefficient" *) parameter real model_tce = 0;
-  (* desc = "Default device width" *) parameter real defw = 0;
+  (* desc = "exponential temp. coefficient" *) parameter real model_tce = 0.0;
+  (* desc = "Default device width" *) parameter real defw = 1e-05;
   aliasparam model_w = defw;
-  (* desc = "Default device length" *) parameter real model_l = 0;
-  (* desc = "Flicker noise coefficient" *) parameter real kf = 0;
-  (* desc = "Flicker noise exponent" *) parameter real af = 0;
+  (* desc = "Default device length" *) parameter real model_l = 1e-05;
+  (* desc = "Flicker noise coefficient" *) parameter real kf = 0.0;
+  (* desc = "Flicker noise exponent" *) parameter real af = 1.0;
   (* desc = "Parameter measurement temperature" *) parameter real tnom = 0;
   (* desc = "Resistor model default value" *) parameter real model_r = 0;
   aliasparam res = model_r;
-  (* desc = "maximum voltage over resistor" *) parameter real model_bv_max = 0;
-  (* desc = "noise area length exponent" *) parameter real lf = 0;
-  (* desc = "noise area width exponent" *) parameter real wf = 0;
-  (* desc = "noise frequency exponent" *) parameter real ef = 0;
+  (* desc = "maximum voltage over resistor" *) parameter real model_bv_max = 1e+99;
+  (* desc = "noise area length exponent" *) parameter real lf = 1.0;
+  (* desc = "noise area width exponent" *) parameter real wf = 1.0;
+  (* desc = "noise frequency exponent" *) parameter real ef = 1.0;
 
   // Instance opvars
   (* desc = "Current" *) real i;
@@ -128,57 +136,18 @@ module sp_resistor(pos, neg);
   real RESwidth;
   real RESlength;
   real RESscale;
-  real REStc1;
-  real REStc2;
-  real REStce;
   real RESbv_max;
-  integer RESnoisy;
   real RESeffNoiseArea;
   integer RESresGiven = 0;
   integer REStempGiven = 0;
-  integer RESdtempGiven = 0;
   integer RESlengthGiven = 0;
   integer RESwidthGiven = 0;
-  integer REStc1Given = 0;
-  integer REStc2Given = 0;
-  integer REStceGiven = 0;
-  integer RESbv_maxGiven = 0;
-  integer RESscaleGiven = 0;
-  integer RESnoisyGiven = 0;
 
   // Model fields
   real REStnom;
-  real REStempCoeff1;
-  real REStempCoeff2;
-  real REStempCoeffe;
-  real RESsheetRes;
-  real RESdefWidth;
-  real RESdefLength;
-  real RESnarrow;
-  real RESshort;
-  real RESfNcoef;
-  real RESfNexp;
   real RESres;
-  real m_RESbv_max;
-  real RESlf;
-  real RESwf;
-  real RESef;
-  integer RESsheetResGiven = 0;
-  integer RESnarrowGiven = 0;
-  integer RESshortGiven = 0;
-  integer m_REStc1Given = 0;
-  integer m_REStc2Given = 0;
-  integer m_REStceGiven = 0;
-  integer RESdefWidthGiven = 0;
-  integer RESdefLengthGiven = 0;
-  integer RESfNcoefGiven = 0;
-  integer RESfNexpGiven = 0;
   integer REStnomGiven = 0;
   integer m_RESresGiven = 0;
-  integer m_RESbv_maxGiven = 0;
-  integer RESlfGiven = 0;
-  integer RESwfGiven = 0;
-  integer RESefGiven = 0;
 
   // States
 
@@ -187,9 +156,9 @@ module sp_resistor(pos, neg);
   // Device temperature dependence locals
   real factor;
   real difference;
-  real temp7_tc1;
-  real temp7_tc2;
-  real temp7_tce;
+  real temp_tc1;
+  real temp_tc2;
+  real temp_tce;
 
   // Device load locals
   integer limited;
@@ -197,18 +166,21 @@ module sp_resistor(pos, neg);
   // Device noise locals
   real tempOutNoise;
   real tempInNoise;
-  integer noise1_i;
-  real noise1_dtemp;
+  integer noise_i;
+  real noise_dtemp;
 
-  // Constants
+  // Global constants
   real CONSTroot2 = sqrt(2.0);
   real CONSTvt0 = 1.38064852e-23*(27+273.15)/1.6021766208e-19;
   real CONSTKoverQ = 1.38064852e-23/1.6021766208e-19;
   real CONSTe = exp(1.0);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
+  real VACONST_tnom = ($simparam("tnom", 27)+273.15);
 
-  // Function definitions
+  // Evaluation constants
+
+  // Translated function definitions
 
   // Analog block
   analog begin
@@ -234,10 +206,6 @@ module sp_resistor(pos, neg);
       end
       REStempGiven = 1;
     end
-    if ($param_given(dtemp)) begin
-      RESdtemp = dtemp;
-      RESdtempGiven = 1;
-    end
     if ($param_given(l)) begin
       RESlength = l*scale;
       RESlengthGiven = 1;
@@ -246,72 +214,14 @@ module sp_resistor(pos, neg);
       RESwidth = w*scale;
       RESwidthGiven = 1;
     end
-    if ($param_given(tc)) begin
-      REStc1 = tc;
-      REStc1Given = 1;
-    end
-    if ($param_given(tc2)) begin
-      REStc2 = tc2;
-      REStc2Given = 1;
-    end
-    if ($param_given(tce)) begin
-      REStce = tce;
-      REStceGiven = 1;
-    end
     if ($param_given(bv_max)) begin
       RESbv_max = bv_max;
-      RESbv_maxGiven = 1;
     end
     if ($param_given(scale)) begin
       RESscale = scale;
-      RESscaleGiven = 1;
-    end
-    if ($param_given(noisy)) begin
-      RESnoisy = noisy;
-      RESnoisyGiven = 1;
     end
 
     // Model field assignments
-    if ($param_given(rsh)) begin
-      RESsheetRes = rsh;
-      RESsheetResGiven = 1;
-    end
-    if ($param_given(narrow)) begin
-      RESnarrow = narrow;
-      RESnarrowGiven = 1;
-    end
-    if ($param_given(short)) begin
-      RESshort = short;
-      RESshortGiven = 1;
-    end
-    if ($param_given(model_tc1)) begin
-      REStempCoeff1 = model_tc1;
-      m_REStc1Given = 1;
-    end
-    if ($param_given(model_tc2)) begin
-      REStempCoeff2 = model_tc2;
-      m_REStc2Given = 1;
-    end
-    if ($param_given(model_tce)) begin
-      REStempCoeffe = model_tce;
-      m_REStceGiven = 1;
-    end
-    if ($param_given(defw)) begin
-      RESdefWidth = defw;
-      RESdefWidthGiven = 1;
-    end
-    if ($param_given(model_l)) begin
-      RESdefLength = model_l;
-      RESdefLengthGiven = 1;
-    end
-    if ($param_given(kf)) begin
-      RESfNcoef = kf;
-      RESfNcoefGiven = 1;
-    end
-    if ($param_given(af)) begin
-      RESfNexp = af;
-      RESfNexpGiven = 1;
-    end
     if ($param_given(tnom)) begin
       REStnom = tnom+273.15;
       REStnomGiven = 1;
@@ -322,105 +232,46 @@ module sp_resistor(pos, neg);
         m_RESresGiven = 1;
       end
     end
-    if ($param_given(model_bv_max)) begin
-      m_RESbv_max = model_bv_max;
-      m_RESbv_maxGiven = 1;
-    end
-    if ($param_given(lf)) begin
-      RESlf = lf;
-      RESlfGiven = 1;
-    end
-    if ($param_given(wf)) begin
-      RESwf = wf;
-      RESwfGiven = 1;
-    end
-    if ($param_given(ef)) begin
-      RESef = ef;
-      RESefGiven = 1;
-    end
 
-    // Device setup
+    // Evaluation constants
+
+    // Tag: setup, function: RESsetup
     if (!REStnomGiven) begin
-      REStnom = ($simparam("tnom")+273.15);
-    end
-    if (!RESsheetResGiven) begin
-      RESsheetRes = 0.0;
-    end
-    if (!RESdefWidthGiven) begin
-      RESdefWidth = 10e-6;
-    end
-    if (!RESdefLengthGiven) begin
-      RESdefLength = 10e-6;
-    end
-    if (!m_REStc1Given) begin
-      REStempCoeff1 = 0.0;
-    end
-    if (!m_REStc2Given) begin
-      REStempCoeff2 = 0.0;
-    end
-    if (!m_REStceGiven) begin
-      REStempCoeffe = 0.0;
-    end
-    if (!RESnarrowGiven) begin
-      RESnarrow = 0.0;
-    end
-    if (!RESshortGiven) begin
-      RESshort = 0.0;
-    end
-    if (!RESfNcoefGiven) begin
-      RESfNcoef = 0.0;
-    end
-    if (!RESfNexpGiven) begin
-      RESfNexp = 1.0;
-    end
-    if (!RESlfGiven) begin
-      RESlf = 1.0;
-    end
-    if (!RESwfGiven) begin
-      RESwf = 1.0;
-    end
-    if (!RESefGiven) begin
-      RESef = 1.0;
-    end
-    if (!m_RESbv_maxGiven) begin
-      m_RESbv_max = 1e99;
+      REStnom = VACONST_tnom;
     end
     if (!RESwidthGiven) begin
-      RESwidth = RESdefWidth;
+      RESwidth = defw;
     end
     if (!RESlengthGiven) begin
-      RESlength = RESdefLength;
+      RESlength = model_l;
     end
-    if (!RESscaleGiven) begin
+    if (!$param_given(scale)) begin
       RESscale = 1.0;
     end
-    if (!RESnoisyGiven) begin
-      RESnoisy = 1;
-    end
-    if (!RESbv_maxGiven) begin
-      RESbv_max = m_RESbv_max;
+    if (!$param_given(bv_max)) begin
+      RESbv_max = model_bv_max;
     end
     if (RESwidthGiven||RESlengthGiven) begin
-      RESeffNoiseArea = pow(RESlength-2*RESshort, RESlf)*pow(RESwidth-2*RESnarrow, RESwf);
+      RESeffNoiseArea = pow(RESlength-2*short, lf)*pow(RESwidth-2*narrow, wf);
     end else begin
       RESeffNoiseArea = 1.0;
     end
 
-    // Device temperature dependence
+    // Tag: temp, function: REStemp
     if (!REStempGiven) begin
       REStemp = $temperature;
-      if (!RESdtempGiven) begin
+      if (!$param_given(dtemp)) begin
         RESdtemp = 0.0;
       end
     end else begin
       RESdtemp = 0.0;
-      if (RESdtempGiven) begin
+      if ($param_given(dtemp)) begin
         $warning("Instance temperature specified, dtemp ignored");
       end
     end
     if (!RESresGiven) begin
-      if (RESlength*RESwidth*RESsheetRes>0.0) begin
-        RESresist = (RESlength-2*RESshort)/(RESwidth-2*RESnarrow)*RESsheetRes;
+      if (RESlength*RESwidth*rsh>0.0) begin
+        RESresist = (RESlength-2*short)/(RESwidth-2*narrow)*rsh;
       end else begin
         if (m_RESresGiven) begin
           RESresist = RESres;
@@ -431,48 +282,48 @@ module sp_resistor(pos, neg);
       end
     end
     difference = REStemp+RESdtemp-REStnom;
-    if (REStc1Given) begin
-      temp7_tc1 = REStc1;
+    if ($param_given(tc)) begin
+      temp_tc1 = tc;
     end else begin
-      temp7_tc1 = REStempCoeff1;
+      temp_tc1 = model_tc1;
     end
-    if (REStc2Given) begin
-      temp7_tc2 = REStc2;
+    if ($param_given(tc2)) begin
+      temp_tc2 = tc2;
     end else begin
-      temp7_tc2 = REStempCoeff2;
+      temp_tc2 = model_tc2;
     end
-    if (REStceGiven) begin
-      temp7_tce = REStce;
+    if ($param_given(tce)) begin
+      temp_tce = tce;
     end else begin
-      temp7_tce = REStempCoeffe;
+      temp_tce = model_tce;
     end
-    if (REStceGiven||m_REStceGiven) begin
-      factor = pow(1.01, temp7_tce*difference);
+    if ($param_given(tce)||$param_given(model_tce)) begin
+      factor = pow(1.01, temp_tce*difference);
     end else begin
-      factor = (temp7_tc2*difference+temp7_tc1)*difference+1.0;
+      factor = (temp_tc2*difference+temp_tc1)*difference+1.0;
     end
-    if (!RESscaleGiven) begin
+    if (!$param_given(scale)) begin
       RESscale = 1;
     end
     RESconduct = 1.0/(RESresist*factor*RESscale);
     RESacConduct = RESconduct;
 
-    // Device evaluation
+    // Tag: load, function: RESload
     REScurrent = V(pos, neg)*RESconduct;
     
     // Residuals
     I(pos) <+ RESconduct*V(pos, neg);
     I(neg) <+ RESconduct*V(neg, pos);
 
-    // Device noise evaluation
-    if (RESnoisy) begin
+    // Tag: noise, function: RESnoise
+    if (noisy) begin
       if (REStempGiven) begin
-        noise1_dtemp = REStemp-$temperature+(REStnom-273.15);
+        noise_dtemp = REStemp-$temperature+(REStnom-273.15);
       end else begin
-        noise1_dtemp = RESdtemp;
+        noise_dtemp = RESdtemp;
       end
-      I(pos, neg) <+ white_noise(4*(VACONSTboltz*(($temperature+noise1_dtemp)*RESconduct)), "thermal");
-      I(pos, neg) <+ flicker_noise(RESfNcoef*pow(abs(REScurrent), RESfNexp)/RESeffNoiseArea, RESef, "flicker");
+      I(pos, neg) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*RESconduct)), "thermal");
+      I(pos, neg) <+ flicker_noise(kf*pow(abs(REScurrent), af)/RESeffNoiseArea, ef, "flicker");
     end
 
     // Instance opvar computation

@@ -183,12 +183,11 @@ class LoadingMixin:
         A tree patch is a pair (old_ast, new_ast). 
         """
         for orig, new in patches:
-            while True:
-                p, _ = find_subblock(ast, orig)
-                if p is None:
-                    break
+            # Do it in reverse because otherwise all subsequent placements are invalidated by replace
+            matches = [ p for p, _ in find_subblocks(ast, orig)]
+            for p in reversed(matches):
                 p.replace(new)
-
+        
     def _process_enums(self, ast):
         """
         Collect enums in an AST. 

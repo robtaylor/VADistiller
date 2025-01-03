@@ -73,12 +73,15 @@ class LoadMixin:
         
         return pairs
 
-    def process_load(self):
+    def process_load(self, tag="load"):
+        """
+        *tag* .. tag given to device load file at load.  
+        """
         if self.debug>0:
             print("Processing device evaluation and loading")
 
         # Load function
-        ast = self.data["ast"]["devload"]
+        ast = self.data["ast"][tag]
         load_func = astlib.func_def(ast, self.cfg["load_func"])
         in_model_var = load_func.decl.type.args.params[0].name
         in_ckt_var = load_func.decl.type.args.params[1].name
@@ -87,7 +90,7 @@ class LoadMixin:
         transform.fold_ifs(load_func, self.cfg["initial_if_folding"], None)
 
         # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"]["devload"], load_func)
+        self._apply_tree_patches(self.data["tpatches"][tag], load_func)
         
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(load_func, in_model_var)
@@ -119,6 +122,10 @@ class LoadMixin:
         }
         transform.fold_ifs(load_func, xlat, svars)
 
+        # Add local variable indicating limiting was applied
+        key = self._c_add("load", "limited", { "type": "int" }, with_index=True)
+        limited_var = self._va_add("load", key)
+
         # Limiting initialization code
         xlat[("circuit", "CKTmode")] = self.code2pflag["MODEINITJCT"]
         # If off paraneter is present, set it to False
@@ -130,12 +137,86 @@ class LoadMixin:
             field = self.iptab[ndx]["memberName"]
             xlat[("instance", field)] = 0
         
+        lim_init_code = None
+        for node, placement, _ in Hierarchy(load_func).matches(
+            lambda node: isinstance(node, c_ast.If)
+        ):  
+            p = transform.find_if_chain_active_branch(placement, xlat, svars)
+            if p is not None:
+                code = p.node()
+                lim_init_code = code
+                break
+        
+        print("  --------- limiting initialization code")
+        print("  "+compiler.dump_c(lim_init_code, 2))
+        print("  ---------")
+            
+        # Model input code
+        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"]
+        input_code = None
+        for node, placement, _ in Hierarchy(load_func).matches(
+            lambda node: isinstance(node, c_ast.If)
+        ):  
+            p = transform.find_if_chain_active_branch(placement, xlat, svars)
+            if code is not None:
+                code = p.node()
+                input_code = code
+                placement.replace(
+                    c_ast.Compound([
+                        c_ast.Assignment("=", c_ast.ID(limited_var), c_ast.Constant("int", "0")), 
+                        c_ast.ID("PLACEHOLDER_INPUT_BEFORE"), 
+                        input_code, 
+                        c_ast.ID("PLACEHOLDER_INPUT_AFTER"), 
+                    ])
+                )
+                break
+        
+        print("  --------- model input code")
+        print("  "+compiler.dump_c(input_code, 2))
+        print("  ---------")
+
         # Change limit functions, collect check flags
         check_flags = []
 
-        # Add local variable indicating limiting was applied
-        self._c_add("load", ("limited", 0), { "type": "int" })
-        limited_var = self._va_add("load", ("limited", 0))
+        # DEVpnjlim and DEVlimitlog - last argument will be inout to signal
+        # that limiting was applied. The informatiom will be stored in 
+        # limited_var. All traces of previously used variable will be removed. 
+        for node, _, _ in Hierarchy(load_func).matches(
+            lambda node: isinstance(node, c_ast.FuncCall) and 
+            isinstance(node.name, c_ast.ID) and 
+            node.name.name in [ "DEVpnjlim", "DEVlimitlog" ]
+        ):
+            check_flags.append(node.args.exprs[-1].expr.name)
+            node.args.exprs[-1] = c_ast.ID(limited_var)
+        
+        # DEVfetlim - add last argument to signal that limiting was applied.
+        # The informatiom will be stored in limited_var.
+        for node, _, _ in Hierarchy(load_func).matches(
+            lambda node: isinstance(node, c_ast.FuncCall) and 
+            isinstance(node.name, c_ast.ID) and 
+            node.name.name in [ "DEVfetlim" ]
+        ):
+            node.args.exprs.append(c_ast.ID(limited_var))
+        
+        # Remove any sign of Check flags
+        for name in set(check_flags):
+            transform.eliminate_declarations(load_func, name)
+            transform.eliminate_assignments(load_func, name)
+
+            # Local variable name not translated to Verilog-A namespace 
+            # because _process_local_declarations() has not been called yet. 
+            # Therefore we have nothing to remove from C or Verilog-A namespaces. 
+            
+            # Look for a node with a cond attribute that uses a check flag for its value
+            # This must be a while loop or and if. Remove it. 
+            for node, placement, _ in Hierarchy(load_func).matches(
+                lambda node: isinstance(node, c_ast.If) and 
+                Hierarchy(Placement(node, "cond")).exists(
+                    lambda node: isinstance(node, c_ast.ID) and 
+                    node.name == name
+                )
+            ):
+                placement.replace(c_ast.EmptyStatement())
 
         # Eliminate SenCond local variable
         transform.eliminate_declarations(load_func, "SenCond")
@@ -143,9 +224,50 @@ class LoadMixin:
         # Process local declarations
         self._process_local_declarations(load_func, "load")
 
+        # Isolate capacitance computation
+        if self.cfg["tag_react_model"]:
+            # Assume no capacitance computation
+            capblk = None
+            capblk_placement = None
+            # Find first NIintegrate
+            n1, p1, h1 = Hierarchy(load_func).first(
+                node=compiler.ccex("_ = NIintegrate(_, _, _, _, _)"),
+                wildcard="_"
+            )
+            if n1 is not None:
+                # Go backward in history until you reach the last if statement 
+                # that evaluates to true when mode is MODETRAN
+                xlat1 = {
+                    ("circuit", "CKTmode"): self.code2pflag["MODETRAN"]
+                }
+                for ph in reversed(h1):
+                    nh = ph.node()
+                    if isinstance(nh, c_ast.If):
+                        cond = evaluate.eval_expr(nh.cond, xlat1, svars)
+                        if cond is not None and cond:
+                            # Found a candidate
+                            capblk = nh
+                            capblk_placement = ph
+                        elif capblk is not None and cond is False:
+                            # Have candidate, condition is false, done
+                            break
+            
+            if capblk is not None:
+                print("  --------- capacitance computation code")
+                print("  "+compiler.dump_c(capblk, 2))
+                print("  ---------")
+
+                if capblk.iffalse is not None:
+                    raise Exception("Capacitance computation code has an else block. Fix manually.")
+
+                # Add placeholders before and after
+                capblk_placement.replace(c_ast.Compound([
+                    c_ast.ID("PLACEHOLDER_REACT_BEFORE"), 
+                    capblk.iftrue, 
+                    c_ast.ID("PLACEHOLDER_REACT_AFTER"), 
+                ]))
+        
         # Keep only ordinary transient analysis code
-        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"]
-        xlat[("circuit", "CKTbypass")] = 0
         transform.fold_ifs(load_func, xlat, svars)
         
         # Find error = NIIntegrate(ckt, &geq, &ceq, cap, qcap_index)
@@ -196,7 +318,7 @@ class LoadMixin:
 
             # Remove NIintegrate()
             placement.replace(blk)
-        
+
         # Remove 
         # - declaration of error variables 
         # - assignments to them
@@ -220,7 +342,7 @@ class LoadMixin:
                 placement.replace(c_ast.EmptyStatement())
         
         # Translate ckt members to $simparam
-        self._translate_ckt_simparam(load_func, in_ckt_var)
+        self._translate_ckt_simparam(load_func, in_ckt_var, "lconst")
         
         # Translate variables
         xlat = self._variable_translator()
@@ -263,7 +385,7 @@ class LoadMixin:
             # node is the += or -= AST node that updates the matrix entry
             # Jacobian contribution coordinates (a pair of RHS index fields names)
             pos = self.data["matrix_map"][node.lvalue.expr.field.name]
-            
+
             # Get rvalue
             rvalue = node.rvalue
             
@@ -352,7 +474,7 @@ class LoadMixin:
             print("  Jacobian contributions")
             for pos, e in jac_contrib.items():
                 print("    ", pos, compiler.dump_c(e))
-
+        
         # Check flow nodes
         if self.debug>0:
             print("  Flow nodes:")
@@ -717,7 +839,7 @@ class LoadMixin:
                     # Add linear branch flow term
                     vterm = self._column_accessor(node, fact=term)
                     expr = self._extend_expr(expr, vterm)
-            
+
             # Add nonlinear part
             if resnode in self.data["node_field_to_va"]:
                 # Voltage node residual

@@ -45,6 +45,8 @@ paramFlagExtractorCode = """
     unsigned int codeMacroMODEINITPRED      = MODEINITPRED;
     unsigned int codeMacroMODEINITJCT       = MODEINITJCT;
     unsigned int codeMacroMODETRAN          = MODETRAN;
+    unsigned int codeMacroMODETRANOP        = MODETRANOP;
+    unsigned int codeMacroMODEUIC           = MODEUIC;
 
     unsigned int codeMacroERR_WARNING       = ERR_WARNING;
     unsigned int codeMacroERR_FATAL         = ERR_FATAL; 
@@ -115,6 +117,17 @@ class BasicsMixin:
         # Get main body
         blk = astlib.func_def(ast, "main").body
         self.data["constants_code"] = blk
+
+        # Register global constants
+        for c in [
+            "CONSTroot2", 
+            "CONSTvt0", 
+            "CONSTKoverQ", 
+            "CONSTe", 
+            "VACONSTcharge", 
+            "VACONSTboltz"
+        ]:
+            self._c_add("const", c, { "type": "double", "verbatim": None })
         
         if self.debug>0:
             print("Constants initialization code")
