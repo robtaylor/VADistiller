@@ -19,10 +19,10 @@ This creates directory ngspice-pre-44 and downloads the sources of the vad-simpa
 ./autogen.sh
 mkdir build
 cd build
-../configure --with-x --with-readline=yes --enable-osdi --disable-debug
+../configure --with-x --with-readline=yes --enable-osdi --disable-debug --enable-nobypass --disable-openmp
 ```
 
-If you want to validate the converted models you will need Ngspice pre-44 or newer. Therefore build it
+`--enable-nobypass` disables element bypassing so that comparison of built-in and converted models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is applied to all OSDI devices. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. If you want to validate the converted models you will need Ngspice pre-44 or newer. Therefore build it
 ```
 make
 ```
