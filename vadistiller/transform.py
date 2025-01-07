@@ -9,7 +9,7 @@ __all__ = [
     "split_chain_assignments", "fold_ifs", 
     "compact_compound", "compact", 
     "eliminate_model_loop", "eliminate_instance_loop", 
-    "ignored_reduction",  
+    "ignored_parameter_reduction", "nonexistent_field_reduction", 
     "VariableTranslator", "StructRefTranslator", 
     "remove_non_va_declarations", "inline_function", 
     "indent_text", "eliminate_declarations", 
@@ -338,7 +338,7 @@ def eliminate_instance_loop(func, model_var):
     # Return instance variable
     return node.next.lvalue.name
 
-def ignored_reduction(ast, iptab, mptab, instance_var, model_var):
+def ignored_parameter_reduction(ast, iptab, mptab, instance_var, model_var):
     """
     Removes from *ast* all assignments to ignored instance 
     and model parameters. 
@@ -385,6 +385,7 @@ def ignored_reduction(ast, iptab, mptab, instance_var, model_var):
     fold_ifs(ast, xlat, varxlat)
 
     # Remove all assignments to ignored parameter members
+    # Also remove instance and model fields that are not listed in the namespace
     for node, placement, _ in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.Assignment) and
         isinstance(node.lvalue, c_ast.StructRef) and 
@@ -392,10 +393,36 @@ def ignored_reduction(ast, iptab, mptab, instance_var, model_var):
         isinstance(node.lvalue.field, c_ast.ID) and (
             (
                 node.lvalue.name.name == instance_var and 
-                node.lvalue.field.name in ignored_instance
+                node.lvalue.field.name in ignored_instance 
             ) or (
                 node.lvalue.name.name == model_var and 
-                node.lvalue.field.name in ignored_model
+                node.lvalue.field.name in ignored_model 
+            )
+        )
+    ):
+        placement.replace(c_ast.EmptyStatement())
+
+def nonexistent_field_reduction(ast, icname, mcname, instance_var, model_var):
+    """
+    Remove from *ast* all assignments to instance and model fields that are 
+    not listed in the corresponding C namespace, i.e. removes ignored fields. 
+
+    *icname* and *mcname* are the instance and models structure C namespaces. 
+
+    *instance_var* and *model_var* are the names of pointers to 
+    instance and model data structures. 
+    """
+    for node, placement, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.Assignment) and
+        isinstance(node.lvalue, c_ast.StructRef) and 
+        isinstance(node.lvalue.name, c_ast.ID) and 
+        isinstance(node.lvalue.field, c_ast.ID) and (
+            (
+                node.lvalue.name.name == instance_var and 
+                node.lvalue.field.name not in icname
+            ) or (
+                node.lvalue.name.name == model_var and 
+                node.lvalue.field.name not in mcname
             )
         )
     ):

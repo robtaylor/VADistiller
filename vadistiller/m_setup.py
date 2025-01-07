@@ -38,7 +38,7 @@ class SetupMixin:
         self._mfactor_reduction(instance_var, setup_func)
 
         # Assume ignored parameters are not given, remove assignments to them
-        transform.ignored_reduction(setup_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
+        transform.ignored_parameter_reduction(setup_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
 
         # Translate cp_getvar
         self._translate_getvar(setup_func, "const")
@@ -411,6 +411,9 @@ class SetupMixin:
             # Remove instance field belonging to node
             self._c_remove("inst", p)
         
+        # Remove assignments to non-existent fields
+        transform.nonexistent_field_reduction(setup_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
+
         # Translate variables 
         xlat = self._variable_translator()
         transform.StructRefTranslator(

@@ -59,7 +59,9 @@ due to name conflicts with instance parameters.
     "multiplier_parameter": "m", 
     # Structure fields to ignore (list of compiled regexps)
     # Ignore model type field (not removed automatically because it is of type int)
-    "instance_fields_ignore": [], 
+    "instance_fields_ignore": [
+        re.compile("^RESacConduct$")
+    ], 
     "model_fields_ignore": [ re.compile("^model$") ], 
     # Graft model and instance structure fields (replaces a field that exists)
     "graft_model_fields": [], 
@@ -280,7 +282,7 @@ def convert(dstl, config):
     transform.inline_function(tupd, tfunc)
     # Process
     dstl.process_temp()
-
+    
     # Load function
     dstl.process_load()
 

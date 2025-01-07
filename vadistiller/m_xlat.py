@@ -69,7 +69,7 @@ class TranslationMixin:
         # Compact blocks
         transform.compact(ast)
 
-    def _translate_getvar(self, ast, cname):
+    def _translate_getvar(self, ast, cname, var_rename=False):
         """
         Translate calls to cp_getvar()
 
@@ -80,6 +80,12 @@ class TranslationMixin:
 
         *cname* is the C namespace where the corresponding constant 
         will be created. 
+
+        If *var_rename* is True and the cp_getvar call is translated into 
+        a global constant the C variable to which the cp_getvar is assigned 
+        is renamed to the global constant name in the whole *ast*. This 
+        feature is used when translating cp_getvar calls in parameter 
+        getters and setters. The cp_getvar call is removed. 
         
         Record all observed cp_ variables and the corresponding 
         C namespace in data["cp_vars"]. 
@@ -121,18 +127,17 @@ class TranslationMixin:
                 ty = "double"
             cstr = dfl.value
 
-            # Get translation
+            # Get translation (by default use manually specified translation)
             const_name, xl = self.cfg["cp_var_translate"][varname]
 
             if xl is None:
-                # Default translation, abuse C AST ID
+                # No manually specified translation, use default translation 
+                # Abuse C AST ID
                 xl = "$simparam(\""+varname+"\", "+cstr+")"
-            else:
-                # Manually specified translation
-                pass
-
+            
             if const_name is None:
-                # Translate immediately
+                # Translate immediately into
+                # var_name = translation
                 rhs = xl
             else:
                 # Translate into constant
@@ -152,10 +157,20 @@ class TranslationMixin:
 
                 rhs = vaname
 
-            # Abuse C AST for translation
-            placement.replace(
-                c_ast.Assignment("=", var, c_ast.ID(rhs))
-            )
+            if const_name is not None and var_rename:
+                # Remove cp_getvar call
+                placement.replace(c_ast.EmptyStatement())
+                # Rename variable from cp_getvar call into global constant name
+                for node, placement, _ in Hierarchy(ast).matches(
+                    lambda node: isinstance(node, c_ast.ID) and 
+                    node.name == varname
+                ):
+                    placement.replace(c_ast.ID(vaname))
+            else:
+                # Abuse C AST for translation
+                placement.replace(
+                    c_ast.Assignment("=", var, c_ast.ID(rhs))
+                )
 
             # Add to dictionary of observed cp_ variables 
             if (

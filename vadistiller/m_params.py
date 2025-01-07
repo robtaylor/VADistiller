@@ -71,6 +71,8 @@ class ParametersMixin:
         self._apply_tree_patches(self.data["tpatches"][tag_set], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["instance_param_write_func"])
+		# Translate cp_getvar
+        self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
         self._param_setter(func, self.cfg["instance_struct"], iptab, icode2index)
         
@@ -80,6 +82,8 @@ class ParametersMixin:
         self._apply_tree_patches(self.data["tpatches"][tag_mset], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["model_param_write_func"])
+		# Translate cp_getvar
+        self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
         self._param_setter(func,  self.cfg["model_struct"], mptab, mcode2index)
         

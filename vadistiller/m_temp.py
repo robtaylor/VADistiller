@@ -31,19 +31,22 @@ class TempMixin:
 
         # Eliminate multiplier
         self._mfactor_reduction(instance_var, temp_func)
-
+        
         # Assume ignored parameters are not given, remove assignments to them
-        transform.ignored_reduction(temp_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
+        transform.ignored_parameter_reduction(temp_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
 
         # Translate cp_getvar
         self._translate_getvar(temp_func, "const")
-
+        
         # Process local declarations
         self._process_local_declarations(temp_func, "temp")
         
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(temp_func, in_ckt_var, "const")
-            
+
+        # Remove assignments to non-existent fields
+        transform.nonexistent_field_reduction(temp_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
+
         # Translate variables
         xlat = self._variable_translator()
         transform.StructRefTranslator(

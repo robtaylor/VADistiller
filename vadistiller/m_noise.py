@@ -62,7 +62,7 @@ class NoiseMixin:
         self._mfactor_reduction(instance_var, noise_func)
 
         # Assume ignored parameters are not given, remove assignments to them
-        transform.ignored_reduction(noise_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
+        transform.ignored_parameter_reduction(noise_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
 
         # Process local declarations
         self._process_local_declarations(noise_func, "noise")
@@ -353,7 +353,10 @@ class NoiseMixin:
 
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(noise_func, in_ckt_var, "lconst")
-            
+        
+		# Remove assignments to non-existent fields
+        transform.nonexistent_field_reduction(noise_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
+
         # Translate variables
         xlat = self._variable_translator()
         transform.StructRefTranslator(
