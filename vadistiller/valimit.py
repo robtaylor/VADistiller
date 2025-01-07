@@ -51,7 +51,7 @@
 # Detection, whether the state variables needs initialization is done by calling 
 #   initialize_limiting()
 # The return value is True if limiting is being initialized (INIT_LIM OSDI flag is set). 
-# For this to work the simulator must expose $simparam("initalizeLimiting") that reflects the 
+# For this to work the simulator must expose $simparam("iniLim") that reflects the 
 # the presence of INIT_LIM OSDI flag with 1 and its absence with 0.  
 # If this simulator parameter is not available, the following heuristic is used
 #   If iteration==1 and
@@ -77,7 +77,7 @@
 # 
 # In SPICE the state initialization is performed by the models themselves 
 # so the proposed approach is not that far from the original SPICE3 approach. 
-# To make it work optimally the simulator must expose the initializeLimiting 
+# To make it work optimally the simulator must expose the iniLim
 # parameter. Without it the state variable is always initialized, even when 
 # the NR solver is run in continuation mode and we want to keep the old state 
 # variable value from the previous run. This can break nodesets in some 
@@ -89,15 +89,16 @@ DEVlimitInit = """
 analog function integer initialize_limiting;
   integer il;
   begin
-    il = $simparam("initializeLimiting", -1);
-    initialize_limiting = 
-      (il>0) || 
-      (
-        il<0 &&
-      $simparam("iteration", 10)==1 && 
-      (analysis("dc") || analysis("static")) && 
-        analysis("nodeset")
-      );
+    il = $simparam("iniLim", -1);
+    if (il<0) begin
+      // iniLim not available, use heuristics
+      initialize_limiting = 
+        $simparam("iteration", 10)==1 && 
+        (analysis("dc") || analysis("static")) && 
+        analysis("nodeset");
+    end else begin
+      initialize_limiting = il;
+    end
   end
 endfunction
 """

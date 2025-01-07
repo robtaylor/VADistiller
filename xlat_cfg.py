@@ -37,13 +37,13 @@ config = {
     #
     # Add opvars that may create implicit equations in OpenVAF. 
     # Set to True if you want all opvars. 
-    "opvars_intnodes": True, 
+    "opvars_intnodes": False, 
     # Use simplified noise model (valid only for small-signal noise analysis)
     # Full noise model (one that includes capacitive currents) may create 
     # implicit equations in OpenVAF. 
     # If you intend to use the model in any other noise analysis 
     # (e.g. transient noise) set this to False. 
-    "simplified_noise": False, 
+    "simplified_noise": True, 
     
     #
     # General settings (used by the converter)

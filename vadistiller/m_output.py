@@ -474,12 +474,12 @@ class VAOutputMixin:
 
             if self.cfg["simplified_noise"]:
                 txt += "//\n"
-                txt += "//   Full noise model used (appropriate for all noise analyses).\n"
-                txt += "//   OpenVAF may create implicit equations.\n"
-            else:
-                txt += "//\n"
                 txt += "//   Simplified noise model used (ignores capacitive current).\n"
                 txt += "//   Appropriate only for small-signal noise analysis.\n"
+            else:
+                txt += "//\n"
+                txt += "//   Full noise model used (appropriate for all noise analyses).\n"
+                txt += "//   OpenVAF may create implicit equations.\n"
             txt += "//\n"
         
         if len(self.data["cp_vars"]) > 0:

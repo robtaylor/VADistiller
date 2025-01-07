@@ -3,5 +3,5 @@ __pycache__
 *.pck
 validate_*
 *~
-
+benchmark/
  
