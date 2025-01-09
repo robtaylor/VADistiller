@@ -53,9 +53,11 @@ Opvar alias c was removed due to a conflict with a terminal name.
 	# Ignore C namespace entries
     "ignore" : {
 		"state": [
-			re.compile("^DIOsens$"), 
+			re.compile("^DIOsen.*$"), 
 			re.compile("^DIOqth$"), # no self-heating model 
 			re.compile("^DIOcqth$"), # no self-heating model 
+			re.compile("^DIOdeltemp$"), # no self-heating model 
+			re.compile("^DIOdIdio_dT$"), # no self-heating model 
 		], 
 		"mpar": [
 			re.compile("^d$"), 
@@ -78,6 +80,26 @@ Opvar alias c was removed due to a conflict with a terminal name.
 		] if common.config["opvars_intnodes"]==False else []), 
 		"inst": [
 			re.compile("^DIOthermal$"), 
+			re.compile(".*_dT$"), 
+			re.compile("^DIOdIth_dVrs$"), 
+  			re.compile("^DIOdIth_dVdio$"), 
+		], 
+		"temp": [
+			re.compile(".*_dT$"), 
+		], 
+		"load": [
+			re.compile(".*_dT$"), 
+			re.compile("^Check_th$"), 
+			re.compile("^deldelTemp$"), 
+			re.compile("^cdhat$"), 
+		],
+		"noise": [
+			re.compile("^tempOnoise$"), 
+			re.compile("^tempInoise$"), 
+			re.compile("^i$"), 
+			re.compile("^Check_th$"), 
+			re.compile("^dIth_dVdio$"), 
+			re.compile("^dIth_dVrs$"), 
 		]
 	}, 
     # Parameter renaming
