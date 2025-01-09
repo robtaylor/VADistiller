@@ -50,12 +50,36 @@ Opvar alias c was removed due to a conflict with a terminal name.
     # Model and instance parameters table
     "model_params_table": "DIOmPTable", 
     "instance_params_table": "DIOpTable", 
-    # Compiled regexps matching state fields of states that should be ignored
-    "states_ignore": [
-        re.compile("^DIOsens$"), 
-        re.compile("^DIOqth$"), # no self-heating model 
-        re.compile("^DIOcqth$"), # no self-heating model 
-    ], 
+	# Ignore C namespace entries
+    "ignore" : {
+		"state": [
+			re.compile("^DIOsens$"), 
+			re.compile("^DIOqth$"), # no self-heating model 
+			re.compile("^DIOcqth$"), # no self-heating model 
+		], 
+		"mpar": [
+			re.compile("^d$"), 
+			re.compile("^rth0$"), # no self-heating model
+			re.compile("^cth0$"), # no self-heating model
+			# Comment out if you want to have an opvar for series conductance
+			# re.compile("^cond$"), 
+		], 
+		"ipar": [ 
+			re.compile("^sens_.+"), 
+			re.compile("^thermal$"), # no self-heating model
+			re.compile("^m$"), re.compile("^off$"), 
+			re.compile("^ic$"), # No initial condition
+			re.compile("^c$"), # No aliases for opvars (alias for id)
+		]+([
+			# Opvars that might add implicit equations
+			re.compile("^id$"), 
+			re.compile("^capcur$"), 
+			re.compile("^p$"), 
+		] if common.config["opvars_intnodes"]==False else []), 
+		"inst": [
+			re.compile("^DIOthermal$"), 
+		]
+	}, 
     # Parameter renaming
     "instance_params_rename": {}, 
     "model_params_rename": {
@@ -66,34 +90,8 @@ Opvar alias c was removed due to a conflict with a terminal name.
         "wm": "model_wm", 
         "wp": "model_wp", 
     }, 
-    # Ignore some parameters - compiled regexp list
-    "instance_params_ignore": [ 
-        re.compile("^sens_.+"), 
-        re.compile("^thermal$"), # no self-heating model
-        re.compile("^m$"), re.compile("^off$"), 
-        re.compile("^ic$"), # No initial condition
-        re.compile("^c$"), # No aliases for opvars (alias for id)
-    ]+([
-        # Opvars that might add implicit equations
-        re.compile("^id$"), 
-        re.compile("^capcur$"), 
-        re.compile("^p$"), 
-    ] if common.config["opvars_intnodes"]==False else []), 
-    "model_params_ignore": [
-        re.compile("^d$"), 
-        re.compile("^rth0$"), # no self-heating model
-        re.compile("^cth0$"), # no self-heating model
-        # Comment out if you want to have an opvar for series conductance
-        # re.compile("^cond$"), 
-    ], 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Structure fields to ignore (list of compiled regexps)
-    # Drop all self-heating fields
-    "instance_fields_ignore": [
-        re.compile("^DIOthermal$"), 
-    ], 
-    "model_fields_ignore": [], 
     # Graft model and instance structure fields (replaces a field that exists)
     "graft_model_fields": [], 
     "graft_instance_fields": [

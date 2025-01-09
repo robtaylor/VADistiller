@@ -43,10 +43,23 @@ the model.
     # Model and instance parameters table
     "model_params_table": "CAPmPTable", 
     "instance_params_table": "CAPpTable", 
-    # Compiled regexps matching state fields of states that should be ignored
-    "states_ignore": [
-        re.compile("^CAPsensxp$"), 
-    ], 
+	# Ignore C namespace entries
+    "ignore" : {
+		"state": [
+			re.compile("^CAPsensxp$"), 
+		], 
+		"mpar": [
+			re.compile("^c$"), 
+		], 
+		"ipar": [
+			re.compile("^sens_.+"), 
+			re.compile("^m$"), re.compile("^off$"), 
+			re.compile("^ic$"), # No initial condition
+			# Comment out if you want opvars for capacitor current and power
+			# Adds an extra internal node to the capacitor
+			re.compile("^i$"), re.compile("^p$")
+		], 
+	}, 
     # Parameter renaming
     "instance_params_rename": {}, 
     "model_params_rename": {
@@ -57,24 +70,8 @@ the model.
         "bv_max": "model_bv_max", 
         "cap": "model_cap", 
     }, 
-    # Ignore some parameters - compiled regexp list
-    "instance_params_ignore": [ 
-        re.compile("^sens_.+"), 
-        re.compile("^m$"), re.compile("^off$"), 
-        re.compile("^ic$"), # No initial condition
-        # Comment out if you want opvars for capacitor current and power
-        # Adds an extra internal node to the capacitor
-        re.compile("^i$"), re.compile("^p$")
-    ], 
-    "model_params_ignore": [
-        re.compile("^c$"), 
-    ], 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Structure fields to ignore (list of compiled regexps)
-    # Ignore model type field (not removed automatically because it is of type int)
-    "instance_fields_ignore": [], 
-    "model_fields_ignore": [], 
     # Graft model and instance structure fields (replaces a field that exists)
     "graft_model_fields": [], 
     "graft_instance_fields": [], 

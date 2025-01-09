@@ -92,8 +92,8 @@ class ParametersMixin:
         self._check_param_types("model", mptab)
         
         # Set ignore flag for ignored parameters
-        self._ignore_params("instance", iptab, self.cfg["instance_params_ignore"])
-        self._ignore_params("model", mptab, self.cfg["model_params_ignore"])
+        self._ignore_params("instance", iptab, self.cfg["ignore"].get("ipar", []))
+        self._ignore_params("model", mptab, self.cfg["ignore"].get("mpar", []))
         
         # Scan for aliases (parameters with no memberName)
         self._process_aliases(mptab, mcode2index, "model")
@@ -158,14 +158,14 @@ class ParametersMixin:
         # so there is noting to remove from there. 
         fnames = list(self.cname["mod"].keys())
         for f in fnames:
-            if (any([regexp.match(f) is not None for regexp in self.cfg["model_fields_ignore"]])):
+            if (any([regexp.match(f) is not None for regexp in self.cfg["ignore"].get("mod", [])])):
                 if self.debug>0:
                     print("  Removing ignored model struct field", f)
                 self._c_remove("mod", f)
         
         fnames = list(self.cname["inst"].keys())
         for f in fnames:
-            if (any([regexp.match(f) is not None for regexp in self.cfg["instance_fields_ignore"]])):
+            if (any([regexp.match(f) is not None for regexp in self.cfg["ignore"].get("inst", [])])):
                 if self.debug>0:
                     print("  Removing ignored instance struct field", f)
                 self._c_remove("inst", f)

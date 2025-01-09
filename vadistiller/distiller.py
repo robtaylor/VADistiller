@@ -76,16 +76,17 @@ class VADistiller(
     * instance_struct .. instance structure name
     * model_params_table .. model parameter table name
     * instance_params_table .. instance parameter table name
-    * states_ignore .. list of compiled regexps that match state names of states to ignore
+	* ignore .. dictionary of C namespace entries to ignore.
+	  Each value is a list of regular expressions. 
+	  The following keys are supported
+	  * state .. states to ignore
+	  * mpar .. model parameters to ignore
+	  * ipar .. instance parameters to ignore
+	  * mod .. model structure fields to ignore
+	  * inst .. instance structure fields to ignore
     * instance_params_rename .. dictionary specifying new names for instance parameters
     * model_params_rename .. dictionary specifying new names for model parameters 
-    * instance_params_ignore .. list of compiled regexps matching names
-      of instance parameters to ignore
-    * model_params_ignore .. same as previous, this time for instance params
     * multiplier_parameter .. multiplier instance parameter name
-    * instance_fields_ignore .. list of compiled regexps matching names 
-      of instance struct fields to ignore
-    * model_fields_ignore .. same as previous, this time for model params
     * graft_model_fields .. list of model struct fields to graft
       A list of tuples with members
       * type name (int, double)

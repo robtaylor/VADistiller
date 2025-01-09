@@ -35,8 +35,20 @@ due to name conflicts with instance parameters.
     # Model and instance parameters table
     "model_params_table": "RESmPTable", 
     "instance_params_table": "RESpTable", 
-    # Compiled regexps matching state fields of states that should be ignored
-    "states_ignore": [], 
+    # Ignore C namespace entries
+    "ignore" : {
+        "ipar": [
+            re.compile("^sens_.+"), 
+            re.compile("^ac$"), # Ignore ac resistance value (not supported by Verilog-A)
+            re.compile("^m$"), re.compile("^off$"), 
+        ], 
+        "mod": [
+            re.compile("^model$")
+        ], 
+        "inst": [
+            re.compile("^RESacConduct$")
+        ]
+    },
     # Parameter renaming
     "instance_params_rename": {}, 
     "model_params_rename": {
@@ -48,21 +60,8 @@ due to name conflicts with instance parameters.
         "bv_max": "model_bv_max", 
         "r": "model_r", 
     }, 
-    # Ignore some parameters - compiled regexp list
-    "instance_params_ignore": [ 
-        re.compile("^sens_.+"), 
-        re.compile("^ac$"), # Ignore ac resistance value (not supported by Verilog-A)
-        re.compile("^m$"), re.compile("^off$"), 
-    ], 
-    "model_params_ignore": [], 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Structure fields to ignore (list of compiled regexps)
-    # Ignore model type field (not removed automatically because it is of type int)
-    "instance_fields_ignore": [
-        re.compile("^RESacConduct$")
-    ], 
-    "model_fields_ignore": [ re.compile("^model$") ], 
     # Graft model and instance structure fields (replaces a field that exists)
     "graft_model_fields": [], 
     "graft_instance_fields": [], 

@@ -153,7 +153,7 @@ class StructsMixin:
         for ndx in keys:
             (name, _) = state_defs[ndx]
             ignore = False
-            for pat in self.cfg["states_ignore"]:
+            for pat in self.cfg["ignore"].get("state", []):
                 if pat.match(name) is not None:
                     print("  Ignoring state field", name)
                     ignore = True
