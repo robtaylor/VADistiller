@@ -353,8 +353,11 @@ class NoiseMixin:
 
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(noise_func, in_ckt_var, "lconst")
+
+        # Process ignored local variables
+        self._ignore_locals("noise", noise_func)
         
-		# Remove assignments to non-existent fields
+        # Remove assignments to non-existent fields
         transform.nonexistent_field_reduction(noise_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
 
         # Translate variables

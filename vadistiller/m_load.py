@@ -343,8 +343,8 @@ class LoadMixin:
         
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(load_func, in_ckt_var, "lconst")
-        
-		# Remove assignments to non-existent fields
+
+        # Remove assignments to non-existent fields
         transform.nonexistent_field_reduction(load_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
 
         # Translate variables
@@ -356,7 +356,14 @@ class LoadMixin:
 
         # Translate states from state vector
         self._translate_states(load_func, in_ckt_var, instance_var)
-        
+
+        # Process ignored local variables
+        self._ignore_locals("load", load_func)
+
+        # Process ignored states (in same way as ignored local varables)
+        # Assignments to states take place only in the load function 
+        self._ignore_states(load_func)
+
         # Collect Jacobian contributions and terms (linear and nonlinear)
         # List of all terms (identifiers) that occur on the RHS of += and -= matrix expressions
         # ASSUMPTION: we assume all RHS expressions are sums of identifiers or constants

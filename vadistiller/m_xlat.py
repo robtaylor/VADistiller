@@ -595,3 +595,48 @@ class TranslationMixin:
         # Add to list
         self.data["func_defs"].append((funcdef, decls))
         
+    def _ignore_locals(self, cname, ast):
+        """
+        Ignores local variables matching patterns in cfg["ignore"][*cname*] 
+        in *ast*. All assignments to matching local variables are removed. 
+        """
+        if self.debug:
+            print("  Removing ignored local variables in namespace", cname)
+        patterns = self.cfg["ignore"].get(cname, [])
+        removed = set()
+        for (vname, ndx), data in self.cname[cname].items():
+            if any([ p.match(vname) if not isinstance(p, tuple) else p[0].match(vname) and p[1]==ndx for p in patterns ]):
+                removed.add(data["vaname"])
+        for n, p, _ in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and 
+            node.op == "=" and 
+            isinstance(node.lvalue, c_ast.ID) and 
+            node.lvalue.name in removed
+        ):
+            p.replace(c_ast.EmptyStatement())
+
+        for vaname in removed:
+            self._va_remove(vaname)
+
+    def _ignore_states(self, ast):
+        """
+        Ignores states matching patterns in cfg["ignore"]["state"] 
+        in *ast*. All assignments to matching states are removed. 
+        """
+        if self.debug:
+            print("  Removing ignored states")
+        patterns = self.cfg["ignore"].get("state", [])
+        removed = set()
+        for vname, data in self.cname["state"].items():
+            if any([ p.match(vname) if not isinstance(p, tuple) else p[0].match(vname) and p[1]==ndx for p in patterns ]):
+                removed.add(data["vaname"])
+        for n, p, _ in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Assignment) and 
+            node.op == "=" and 
+            isinstance(node.lvalue, c_ast.ID) and 
+            node.lvalue.name in removed
+        ):
+            p.replace(c_ast.EmptyStatement())
+
+        for vaname in removed:
+            self._va_remove(vaname)

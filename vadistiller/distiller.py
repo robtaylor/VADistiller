@@ -80,10 +80,15 @@ class VADistiller(
 	  Each value is a list of regular expressions. 
 	  The following keys are supported
 	  * state .. states to ignore
-	  * mpar .. model parameters to ignore
-	  * ipar .. instance parameters to ignore
-	  * mod .. model structure fields to ignore
-	  * inst .. instance structure fields to ignore
+	    All assignments to ignored states are removed. 
+	  * mpar, ipar .. model and instance parameters to ignore
+	  * mod, inst .. model and instance structure fields to ignore
+	    All assignments to ignored fields are removed. 
+	  * setup, temp, load, noise .. local variables to ignore
+	    in respective C namespaces. Each pattern is either
+		* a regexp matching local variables in all blocks
+		* (regexp, index) matching a local variable in a particular block
+		All assignments to ignored local variables are removed. 
     * instance_params_rename .. dictionary specifying new names for instance parameters
     * model_params_rename .. dictionary specifying new names for model parameters 
     * multiplier_parameter .. multiplier instance parameter name

@@ -47,6 +47,9 @@ class TempMixin:
         # Remove assignments to non-existent fields
         transform.nonexistent_field_reduction(temp_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
 
+        # Process ignored local variables
+        self._ignore_locals("temp", temp_func)
+
         # Translate variables
         xlat = self._variable_translator()
         transform.StructRefTranslator(

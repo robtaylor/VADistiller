@@ -152,14 +152,6 @@ class StructsMixin:
         keys.sort()
         for ndx in keys:
             (name, _) = state_defs[ndx]
-            ignore = False
-            for pat in self.cfg["ignore"].get("state", []):
-                if pat.match(name) is not None:
-                    print("  Ignoring state field", name)
-                    ignore = True
-                    break
-            if ignore:
-                continue
             self.cname["state"][name] = { "index": ndx, "type": "double" }
             
         # Find device model structure declaration
