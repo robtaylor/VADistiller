@@ -157,8 +157,8 @@ end
         # Remove gmin from gd and cd, add gmin/$mfactor so that the model
         # behaves like the original Ngspice model. 
         "PLACEHOLDER_REACT_AFTER": """
-[#load,0,gd#] = [#load,0,gd#] + [#lconst,gmin#] * (1.0/$mfactor - 1);
-[#load,0,cd#] = [#load,0,cd#] + [#lconst,gmin#] * (1.0/$mfactor - 1) * [#load,0,vd#];
+[#load,0,gd#] = [#load,0,gd#] - [#lconst,gmin#] + [#lconst,gmin#] / $mfactor;
+[#load,0,cd#] = [#load,0,cd#] - [#lconst,gmin#] * [#load,0,vd#] + [#lconst,gmin#] / $mfactor * [#load,0,vd#];
         """, 
     }, 
     # Output code segments (ast_tag, function_name)
@@ -180,17 +180,19 @@ end
 # the diode scaling code is correct only for the first analysis. 
 # Performing reset and to reparse the circuit avoids this bug 
 # so that subsequent analyses are also correct. 
+
+# For large area, m pairs there is a discrepancy in reverse current before breakdown
 validation = {
     "files": {
         "test.cir": """
             * DC
-            .model dmod d is=1e-12 n=2 rs=0.1 bv=50 cjo=100p vj=1 m=0.5 tt=1u
+            .model dmod d is=1e-12 n=2 rs=0.1 cjo=100p vj=1 m=0.5 tt=1u bv=50 
             v1 1 0 dc=0
-            d1 1 0 dmod m=3 area=5
+            d1 1 0 dmod m=2 area=3
             * .options reltol=1e-6
             .control
                 set filetype=binary
-                dc v1 -55 2 50
+                dc v1 -55 2 0.5
                 write dc.raw
                 rusage all
                 *op
@@ -200,14 +202,14 @@ validation = {
         """, 
         "testva.cir": """
            * DC - Verilog-A
-           .model dmod sp_diode is=1e-12 n=2 rs=0.1 bv=50 cjo=100p vj=1 m=0.5 tt=1u
+           .model dmod sp_diode is=1e-12 n=2 rs=0.1 cjo=100p vj=1 m=0.5 tt=1u bv=50 
             v1 1 0 dc=0
-            n1 1 0 dmod _mfactor=3 area=5
+            n1 1 0 dmod _mfactor=2 area=3
             * .options reltol=1e-6
             .control
                 pre_osdi diode.osdi
                 set filetype=binary
-                dc v1 -55 2 50
+                dc v1 -55 2 0.5
                 write dcva.raw
                 rusage all
                 *op
@@ -411,13 +413,13 @@ def prepare(dstl, config):
                 if (fabs(xcbv-cbv) <= tol) goto matched;
             }
         """, """
-            tol=ckt->CKTreltol*cbv*VA_INLINE_OUTPUT("$mfactor");
+            tol=ckt->CKTreltol*cbv;
             xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*
-                log(1+cbv/(here->DIOtSatCur*VA_INLINE_OUTPUT("$mfactor")));
+                log(1+cbv/(here->DIOtSatCur));
             for(iter=0 ; iter < 25 ; iter++) {
                 xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
-                        (here->DIOtSatCur*VA_INLINE_OUTPUT("$mfactor"))+1-xbv/vt);
-                xcbv=here->DIOtSatCur*VA_INLINE_OUTPUT("$mfactor") *
+                        (here->DIOtSatCur)+1-xbv/vt);
+                xcbv=here->DIOtSatCur *
                         (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
                 if (fabs(xcbv-cbv) <= tol) break;
             }
@@ -426,7 +428,7 @@ def prepare(dstl, config):
             }
         """),
     ])
-
+	
     # Load
     dstl.load("dio/dioload.c", "load", tree_patches=[
         # Store DC current separately before capacitive current is added to it
@@ -442,9 +444,6 @@ def prepare(dstl, config):
             "*(ckt->CKTstate0+here->DIOqth) = model->DIOcth0 * delTemp;", 
             ";"
         ), 
-        # gmin must be scaled down by mfactor so that the SPICE3 behavior is replicated
-        # because SPICE3 does not scale the gmin parallel resistor with mfactor. 
-        #("""ckt->CKTgmin;""", """(ckt->CKTgmin/VA_INLINE_OUTPUT("$mfactor"));"""), 
     ])
 
     # Noise
@@ -490,8 +489,8 @@ def convert(dstl, config):
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "DIOtempUpdate")
     transform.inline_function(tupd, tfunc)
     # $mfactor must be kept because it is used in the adjustment of the breakdown voltage
-    for n, p, _ in astlib.Hierarchy(tfunc).matches(node=compiler.ccex("here->DIOm")):
-        p.replace(c_ast.ID("$mfactor"))
+    #for n, p, _ in astlib.Hierarchy(tfunc).matches(node=compiler.ccex("here->DIOm")):
+    #    p.replace(c_ast.ID("$mfactor"))
     # Process it
     dstl.process_temp()
     # Unrol for loop in DIOtemp

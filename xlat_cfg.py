@@ -49,11 +49,11 @@ config = {
     # General settings (used by the converter)
     #
     "style": "ngspice", 
-    "sources": "/home/arpadb/ngspice/ngspice-pre-44", 
+    "sources": "/home/arpadb/ngspice/ngspice-pre-45", 
     "devices_directory": "src/spicelib/devices", 
     "output_directories": [ "models", "/home/arpadb/sim/VACASK/devices/spice" ], 
     # "version": "2.0" # autodetect with "git describe --tags"
-    "version_origin": "https://sourceforge.net/u/arpadbuermen/ngspice/ci/vad-simparam/tree/", 
+    "version_origin": "https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/", 
     "fake_libc": "/usr/share/python3-pycparser/fake_libc_include", 
     "header_path": [
         "src/include", 
