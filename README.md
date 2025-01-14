@@ -9,12 +9,12 @@ VADistiller uses the [pycparser library](https://pypi.org/project/pycparser/) fo
 
 # Obtaining Ngspice sources
 
-VADistiller works best on the device models in the Ngspice pre-master-44 branch. Because pre-master-44 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vad-simparam branch is the one to use. This branch also contains some changes needed by VADistiller-generated models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
+VADistiller works best on the device models in the Ngspice pre-master-45 branch. Because pre-master-45 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vadng-pre-45 branch is the one to use. This branch also contains some changes needed by VADistiller-generated models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
 ```
-git clone -b vad-simparam https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-44
+git clone -b vadng-pre-45 https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-45
 ```
 
-This creates directory ngspice-pre-44 and downloads the sources of the vad-simparam branch which is based on the pre-master-44 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates directory ngspice-pre-45 and downloads the sources of the vadng-pre-45 branch which is based on the pre-master-45 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
@@ -22,7 +22,7 @@ cd build
 ../configure --with-x --with-readline=yes --enable-osdi --disable-debug --enable-nobypass --disable-openmp
 ```
 
-`--enable-nobypass` disables element bypassing so that comparison of built-in and converted models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is applied to all OSDI devices. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. If you want to validate the converted models you will need Ngspice pre-44 or newer. Therefore build it
+`--enable-nobypass` disables element bypassing so that comparison of built-in and converted models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is applied to all OSDI devices. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. If you want to validate the converted models you will need Ngspice pre-45 or newer. Therefore build it
 ```
 make
 ```
@@ -55,7 +55,7 @@ To start the conversion run
 python3 xlat.py
 ```
 
-VADistiller will read the SPICE3 models, parse them, process them, and then dump the Verilog-A code in the models directory. After conversion each model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-44 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
+VADistiller will read the SPICE3 models, parse them, process them, and then dump the Verilog-A code in the models directory. After conversion each model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
 
 Loading the SPICE3 model sources is slow. To speed up development of VADistiller the loaded models and converter configuration can be dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources will be loaded from the corresponding .pck file which is much faster. If you change the configuration the SPICE3 source files must be reloaded. To force source loading delete the .pck file before running the conversion. By default dumping to .pck files and loading the preset converter from an existing .pck file is disabled. You can enable if by setting the `develop` variable in xlat_cfg.py to True. 
 
