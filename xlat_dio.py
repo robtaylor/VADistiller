@@ -428,7 +428,7 @@ def prepare(dstl, config):
             }
         """),
     ])
-	
+
     # Load
     dstl.load("dio/dioload.c", "load", tree_patches=[
         # Store DC current separately before capacitive current is added to it
@@ -488,12 +488,9 @@ def convert(dstl, config):
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "DIOtempUpdate")
     transform.inline_function(tupd, tfunc)
-    # $mfactor must be kept because it is used in the adjustment of the breakdown voltage
-    #for n, p, _ in astlib.Hierarchy(tfunc).matches(node=compiler.ccex("here->DIOm")):
-    #    p.replace(c_ast.ID("$mfactor"))
     # Process it
     dstl.process_temp()
-    # Unrol for loop in DIOtemp
+    # Unroll for loop in DIOtemp
     transform.unroll_for(tfunc)
     
     # Load function
