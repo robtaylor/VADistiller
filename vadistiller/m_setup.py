@@ -271,9 +271,10 @@ class SetupMixin:
             # Local variables are all translated by now. 
             # Their names equal Verilog-A namespace names. 
             # Remove error variable from C namespace and from Verilog-A namespace. 
-            cname, name = self.vanames[error_name]
-            self._va_remove(error_name)
-            self._c_remove(cname, name)
+            if error_name in self.vanames:
+                cname, name = self.vanames[error_name]
+                self._va_remove(error_name)
+                self._c_remove(cname, name)
 
         # Graft internal nodes that are not created via CKTmkVolt()
         if "graft_internals" in self.cfg:

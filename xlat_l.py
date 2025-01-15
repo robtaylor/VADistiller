@@ -77,8 +77,8 @@ the model.
     "graft_model_fields": [], 
     "graft_instance_fields": [], 
     # Graft model and instance parameters (replaces a parameter that exists)
-    "graft_model_params": [],
-    "graft_instance_params": [], 
+    "graft_model_params": {},
+    "graft_instance_params": {}, 
     # Graft parameter aliases
     "graft_model_param_aliases": {}, 
     "graft_instance_param_aliases": {

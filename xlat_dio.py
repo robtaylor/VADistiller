@@ -120,8 +120,8 @@ Opvar alias c was removed due to a conflict with a terminal name.
         ("double", "DIOdcCurrent"), 
     ], 
     # Graft model and instance parameters (replaces a parameter that exists)
-    "graft_model_params": [],
-    "graft_instance_params": [], 
+    "graft_model_params": {},
+    "graft_instance_params": {}, 
     # Function names
     "instance_param_write_func": "DIOparam",
     "model_param_write_func": "DIOmParam", 

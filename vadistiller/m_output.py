@@ -176,6 +176,9 @@ class VAOutputMixin:
         if "vascript" in p:
             return
 
+        # Get value variable, object variable, and script
+        value_var, object_var, script = p["script"]
+
         # Get parameter name and structure member name
         pname = p["name"]
         member = p["memberName"]
@@ -183,9 +186,6 @@ class VAOutputMixin:
         # Get the Verilog-A name of the structure field
         nsname = self.cname["inst" if isinst else "mod"][member]["vaname"]
         
-        # Get value variable, object variable, and script
-        value_var, object_var, script = p["script"]
-
         # Handle message output
         self._process_messages(script)
 

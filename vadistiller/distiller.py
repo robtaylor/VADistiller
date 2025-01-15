@@ -97,16 +97,22 @@ class VADistiller(
       * type name (int, double)
       * field name
     * graft_instance_fields" .. same as previous, this time for instance struct fields
-    * graft_model_params .. a list of instance parameters to graft
-      A list of tuples with the following members:
-      * name
-      * description
-      * c type (int, double)
-      * field name
-      * given_flag field name
-      * value_var name
-      * object_var name
-      * compiled parameter assignment script
+    * graft_model_params .. a dictionary of instance parameters to graft with 
+	  parameter name for key. Each entry is a dictionary with the following keys: 
+      * descr .. parameter description
+      * type .. parameter type (int, double)
+	  * opvar .. True for opvars (gettable parameters)
+      * member_name .. name of the field where the parameter is stored in 
+	    the instance/model structure
+	  * given_flag_name .. given flag field name
+      * value_var .. name of the value variable
+	  * object_var .. name of the instance/model object variable
+	  * ckt_var .. name of the circuit structure variable
+	  * script .. compiled C script for reading/writing the parameter
+	  * vascript .. Verilog-A script for reading/writing the parameter. 
+	    If given, value_var, object_var, ckt_var, and script are ignored. 
+	    If None no getter/setter is assumed. 
+	  If a parameter already exists its descriptor is updated. 
     * graft_instance_params .. same as previous, this time for instance parameters
     * instance_param_write_func .. name of instance parameter setter function
     * model_param_write_func .. name of model parameter setter function

@@ -71,7 +71,7 @@ class ParametersMixin:
         self._apply_tree_patches(self.data["tpatches"][tag_set], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["instance_param_write_func"])
-		# Translate cp_getvar
+        # Translate cp_getvar
         self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
         self._param_setter(func, self.cfg["instance_struct"], iptab, icode2index)
@@ -82,7 +82,7 @@ class ParametersMixin:
         self._apply_tree_patches(self.data["tpatches"][tag_mset], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["model_param_write_func"])
-		# Translate cp_getvar
+        # Translate cp_getvar
         self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
         self._param_setter(func,  self.cfg["model_struct"], mptab, mcode2index)
@@ -169,6 +169,14 @@ class ParametersMixin:
                 if self.debug>0:
                     print("  Removing ignored instance struct field", f)
                 self._c_remove("inst", f)
+        
+        # Graft instance and model fields
+        # Need to do this now because some fields might have been removed due to ignored parameters
+        # They can be grafted manually so we need to do this now. 
+        if "graft_model_fields" in self.cfg:
+            self._graft_fields(self.cfg["graft_model_fields"], "mod", warn=False)
+        if "graft_instance_fields" in self.cfg:
+            self._graft_fields(self.cfg["graft_instance_fields"], "inst", warn=False)
         
         # Graft parameters
         if "graft_model_params" in self.cfg:
@@ -293,6 +301,7 @@ class ParametersMixin:
         * memberName .. name of the structure member where the parameter is stored
         * givenFlag  .. name of the structure member holding the parameter given flag
         * script     .. (value_variable_nam, structure_variable_name, AST block)
+        * vascript   .. Verilog-A setter, overrides script
         * settable   .. sets it to True because this parameter is settable
         """
         (sw, _, _) = Hierarchy(func.body).first(
@@ -504,6 +513,7 @@ class ParametersMixin:
         Adds the following entries to parameter table entries of opvars:
         * gettable .. sets it to True
         * script   .. (circuit_variable_name, structure_variable_name, value_variable_name, AST block)
+        * vascript .. Verilog-A getter, overrides script
         """
         (sw, _, _) = Hierarchy(func).first(
             lambda node: isinstance(node, c_ast.Switch)
@@ -649,49 +659,91 @@ class ParametersMixin:
         *cls_name* is used in the output messages to indicate type of 
         the parameter. 
 
-        Grafts list is a list of tuples with the following members:
-        * name
-        * description
-        * c type (int, double)
-        * field name
-        * given_flag field name
-        * value_var name
-        * object_var name
-        * compiled parameter assignment script
+        Grafts is a dictionary of parameters to graft (see graft_model_params 
+        and graft_instance_params in config). 
         """
-        for gp in self.cfg["graft_model_params"]:
-            gname, gdescr, gtype, gmember, ggiven, gvaluevar, gobjectvar, gscript = gp
-            if gtype=="int":
-                flg = self.code2pflag["IF_INTEGER"]
-            else:
-                flg = self.code2pflag["IF_REAL"]
-            p = {
-                'name': gname, 
-                'code': None, 
-                'flags': flg | self.code2pflag["IF_SET"] | self.code2pflag["IF_ASK"], 
-                'descr': gdescr, 
-                'settable': True, 
-                'gettable': False, 
-                'ignore': False, 
-                'memberName': gmember, 
-                'givenFlag': ggiven, 
-                'script' : (gvaluevar, gobjectvar, gscript)
-            }
-            # Find parameter with same name
-            if gname in n2i:
-                # Replace
+        for gname, gp in grafts.items():
+            # Is it an existing parameter
+            existing = gname in n2i
+            principalflg = 0
+            if existing:
+                # Get principal parameter flag
+                ndx = n2i[gname]
+                if tab[ndx]["flags"] & self.code2pflag["IF_PRINCIPAL"]:
+                    principalflg = self.code2pflag["IF_PRINCIPAL"]
+
+            # Empty descriptor update
+            p={}
+
+            # Is it an opvar
+            is_opvar =  gp.get("opvar", False) is False
+
+            # Handle type if given
+            if "type" in gp:
+                if gp["type"]=="int":
+                    flg = self.code2pflag["IF_INTEGER"]
+                else:
+                    flg = self.code2pflag["IF_REAL"]
+                flg |= self.code2pflag["IF_ASK"]
+                if is_opvar:
+                    flg |= self.code2pflag["IF_SET"]
+                    p["settable"] = True
+                    p["gettable"] = False
+                else:
+                    p["settable"] = False
+                    p["gettable"] = True
+                p["flags"] = flg | principalflg
+            
+            # Description
+            if "descr" in gp:
+                p["descr"] = gp["descr"]
+
+            # Not ignored
+            p["ignore"] = False
+
+            # Value and given flag field name
+            if "member_name" in gp:
+                p["memberName"] = gp["member_name"]
+            
+            if "given_flag_name" in gp:
+                p["givenFlag"] = gp["given_flag_name"]
+
+            # Getter/setter script
+            if "vascript" in gp:
+                # Verilog-A
+                p["vascript"] = gp["vascript"]
+            elif "script" in gp:
+                # Compiled C
+                if not is_opvar:
+                    p["script"] = (gp["value_var"], gp["object_var"], gp["script"])
+                else:
+                    p["script"] = (gp["ckt_var"], gp["object_var"], gp["value_var"], gp["script"])
+                
+            # Find parameter 
+            if existing:
+                # Update existing parameter
                 ndx = n2i[gname]
                 tab[ndx].update(p)
             else:
                 # Add
                 ndx = len(tab)
                 n2i[gname] = ndx
+                # No parameter code (it is a grafted parameter)
+                p["code"] = None
                 tab.append(p)
+                # Add to C namespace, add to VA namespace
+                cname = "ipar" if cls_name=="instance" else "mpar"
+                if self._c_add(cname, gname, {"type": gp["type"]}) is None:
+                    raise Exception("Cannot graft "+cls_name+" parameter "+gname+"due to name conflict")
+                self._va_add(cname, gname)
 
             # Fields need to be grafted manually
             
             if self.debug>0:
-                print("  Grafted", cls_name, "parameter", gname)
+                if not existing:
+                    print("  Grafted", cls_name, "parameter", gname)
+                else:
+                    print("  Updated", cls_name, "parameter", gname)
 
     def _get_principal_parameter(self, tab):
         for ii, p in enumerate(tab):

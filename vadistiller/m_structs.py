@@ -209,17 +209,19 @@ class StructsMixin:
                         print("  Adding", c_namespace, "field", name, "of type", type_name)
                     self._c_add(c_namespace, name, { "type": type_name })
 
-    def _graft_fields(self, grafts, cname):
+    def _graft_fields(self, grafts, cname, warn=True):
         """
         Graft structure fields specified in *grafts* into namespace *cname*. 
 
         *grafts* is a list of tuples with members:
           * type name (int, double)
           * field name
+        
+        If *warn* is False does not warn when replacing an existing field. 
         """
         for type_name, name in grafts:
             if name in self.cname[cname]:
-                if self.debug>0:
+                if self.debug>0 and warn:
                     print("  Warning: replacing an existing field", name, "in", cname)
             if self.debug>0:
                 print("  Grafting field", name, "of type", type_name, "into", cname)

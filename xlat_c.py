@@ -76,8 +76,8 @@ the model.
     "graft_model_fields": [], 
     "graft_instance_fields": [], 
     # Graft model and instance parameters (replaces a parameter that exists)
-    "graft_model_params": [],
-    "graft_instance_params": [], 
+    "graft_model_params": {},
+    "graft_instance_params": {}, 
     # Function names
     "instance_param_write_func": "CAPparam",
     "model_param_write_func": "CAPmParam", 

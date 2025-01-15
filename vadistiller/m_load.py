@@ -268,6 +268,7 @@ class LoadMixin:
                 ]))
         
         # Keep only ordinary transient analysis code
+        xlat[("circuit", "CKTbypass")] = 0
         transform.fold_ifs(load_func, xlat, svars)
         
         # Find error = NIIntegrate(ckt, &geq, &ceq, cap, qcap_index)
