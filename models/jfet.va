@@ -4,7 +4,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-11-g9693e304e
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-01-15 14:28:50 UTC
+// Date         : 2025-01-16 07:55:47 UTC
 // Module name  : sp_jfet
 // 
 // Notes:
@@ -715,7 +715,7 @@ module sp_jfet(d, g, s);
       noise_beta = JFETtBeta*area;
       I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+dtemp)*(2.0/3.0*noise_beta*noise_vgst*(1+alpha+alpha*alpha)/(1+alpha)*gdsnoi))), "id");
     end
-    I(d_int, s_int) <+ flicker_noise(kf*exp(af*ln(((abs(JFETcd)>1E-38) ? (abs(JFETcd)) : (1E-38)))), 1, "flicker");
+    I(d_int, s_int) <+ flicker_noise(kf*exp(af*ln(((abs(JFETdcCurrent)>1E-38) ? (abs(JFETdcCurrent)) : (1E-38)))), 1, "flicker");
 
     // Instance opvar computation
     vgs = JFETvgs;
@@ -726,8 +726,8 @@ module sp_jfet(d, g, s);
     ggd = JFETggd;
     qgs = JFETqgs;
     qgd = JFETqgd;
-    cqgs = JFETcqgs;
-    cqgd = JFETcqgd;
+    cqgs = capgs;
+    cqgd = capgd;
 
     // Model opvar computation
 

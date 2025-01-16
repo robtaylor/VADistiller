@@ -237,7 +237,7 @@ class VAOutputMixin:
             # If a vascript member is available it is a Verilog-A script that 
             # does the parameter assignment. This script is specified for 
             # grafted parameters. 
-            txt = indent_text(ind, self._translate_to_ns(p["vascript"], "const"))+"\n"
+            txt = transform.indent_text(ind, self._translate_to_ns(p["vascript"]))+"\n"
         elif p["script"] is not None:
             # Otherwise, if script member is not None the value variable 
             # and the object variable are obtained
@@ -334,7 +334,7 @@ class VAOutputMixin:
             # If a vascript member is available it is a Verilog-A script that 
             # does the parameter assignment. This script is specified for 
             # grafted parameters. 
-            txt = indent_text(ind, self._translate_to_ns(p["vascript"], "lconst"))+"\n"
+            txt = transform.indent_text(ind, self._translate_to_ns(p["vascript"]))+"\n"
         elif p["script"] is not None:
             # Otherwise, if script member is not None the circuit variable, 
             # the object variable, and the value variable are obtained
@@ -849,7 +849,7 @@ class VAOutputMixin:
 
             # Dump custom Verilog-A code
             if (tag, func_name) in self.cfg["va_code"]:
-                txt += indent_text(ind, self._translate_to_ns(self.cfg["va_code"][(tag, func_name)]))+"\n"
+                txt += transform.indent_text(ind, self._translate_to_ns(self.cfg["va_code"][(tag, func_name)]))+"\n"
 
         # Instance opvars
         if self.debug>0:

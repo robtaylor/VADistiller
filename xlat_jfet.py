@@ -111,7 +111,20 @@ should be set via the simulator's initial conditions mechanism.
             "vascript": None, 
         }, 
     },
-    "graft_instance_params": {}, 
+    "graft_instance_params": {
+        # There is an ugly kludge in jfetload.c 
+        # During small-signal analysis initialization the capacitances cgs and cgd 
+        # are stored in the state vector entries for qgs and qgd. 
+        # Some people really do not know when memory savings become liabilities. 
+        # We fix the instance parameter retrieval code here.
+        # It obtains the capacitances from load function's local variables. 
+        "cqgs": {
+        	"vascript": "cqgs = [#load,0,capgs#];"
+        }, 
+        "cqgd": {
+        	"vascript": "cqgd = [#load,0,capgd#];"
+        }, 
+    }, 
     # Function names
     "instance_param_write_func": "JFETparam",
     "model_param_write_func": "JFETmParam", 
@@ -129,6 +142,8 @@ should be set via the simulator's initial conditions mechanism.
         valimit.DEVpnjlim, 
         valimit.DEVfetlim
     ], 
+    # Do not tag reactive part of model
+    "tag_react_model": False, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         # Retrieves the previous state of V(a_int,c) for limiting
@@ -146,8 +161,6 @@ end
 [#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
 [#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
         """, 
-        "PLACEHOLDER_REACT_BEFORE": "", 
-        "PLACEHOLDER_REACT_AFTER": "", 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -163,31 +176,6 @@ end
         # ("CKTgmin", "lconst"), 
     }, 
 }
-
-
-# There is an ugly kludge in jfetload.c 
-# During small-signal analysis initialization the capacitances cgs and cgd 
-# are stored in the state vector entries for qgs and qgd. 
-# Some people really do not know when memory savings become liabilities. 
-# We graft two extra instance fields for capacitances, 
-# store the capacitances in them in jfetload.c, 
-# and fix the instance paranmeter retrieval code. 
-
-# TODO    
-# 		"instance_params_update": {
-# 			# There is an ugly kludge in jfetload.c 
-# 			# During small-signal analysis initialization the capacitances cgs and cgd 
-# 			# are stored in the state vector entries for qgs and qgd. 
-# 			# Some people really do not know when memory savings become liabilities. 
-# 			# We fix the instance parameter retrieval code here.
-# 			# It obtains the capacitances from load function's local variables. 
-# 			("final", "cqgs"): {
-# 				"vascript": "cqgs = [#l_load,1,capgs#];"
-# 			}, 
-# 			("final", "cqgd"): {
-# 				"vascript": "cqgd = [#l_load,1,capgd#];"
-# 			}, 
-# 		}, 
 
 
 def prepare(dstl, config):
@@ -233,11 +221,11 @@ def prepare(dstl, config):
 
     # Noise
     dstl.load("jfet/jfetnoi.c", "noise", tree_patches=[
-        # Use DIOdcCurrent grafted field instead of DIOcurrent state 
+        # Use JFETdcCurrent grafted field instead of DIOcurrent state 
         # to get the resistive part of the current 
         (
-            "*(ckt->CKTstate0 + inst->DIOcurrent);", 
-            "inst->DIOdcCurrent;"
+            "*(ckt->CKTstate0 + inst->JFETcd);", 
+            "inst->JFETdcCurrent;"
         ), 
     ] if common.config["simplified_noise"]==True else [])
 
