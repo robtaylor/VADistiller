@@ -79,8 +79,16 @@ should be set via the simulator's initial conditions mechanism.
         ], 
         "load": [
             re.compile("^m$"), 
+            re.compile("^delvgs$"), 
+            re.compile("^delvgd$"), 
+            re.compile("^delvds$"), 
+            re.compile("^cghat$"), 
+            re.compile("^cdhat$"), 
         ],
         "noise": [
+            re.compile("^tempOnoise$"), 
+            re.compile("^tempInoise$"), 
+            re.compile("^i$"), 
         ]
     }, 
     # Parameter renaming
