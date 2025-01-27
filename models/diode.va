@@ -2,9 +2,9 @@
 // (c)2024 Arpad Buermen. All rights reserved.
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-44-11-g9693e304e
+// Version      : ngspice-44-12-g4b41ed405
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-01-15 14:28:37 UTC
+// Date         : 2025-01-27 13:18:21 UTC
 // Module name  : sp_diode
 // 
 // Notes:
@@ -34,11 +34,11 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
-//    CKTepsmin -> ('epsmin', '$simparam("epsmin", 1e-28)')
 //   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
-//    CKTreltol -> ('reltol', '$simparam("reltol", 1e-3)')
-//      CKTtemp -> (None, '$temperature')
 //      CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
+//    CKTreltol -> ('reltol', '$simparam("reltol", 1e-3)')
+//    CKTepsmin -> ('epsmin', '$simparam("epsmin", 1e-28)')
+//      CKTtemp -> (None, '$temperature')
 //
 // Source files and copyright information:
 //   dio/diodefs.h
@@ -363,9 +363,9 @@ module sp_diode(a, c);
   real CONSTe = exp(1.0);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
+  real VACONST_tnom = ($simparam("tnom", 27)+273.15);
   real reltol = $simparam("reltol", 1e-3);
   real epsmin = $simparam("epsmin", 1e-28);
-  real VACONST_tnom = ($simparam("tnom", 27)+273.15);
   real cpscale = $simparam("scale", 1);
 
   // Evaluation constants

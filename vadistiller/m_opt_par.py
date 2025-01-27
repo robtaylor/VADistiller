@@ -368,8 +368,6 @@ class OptParMixin:
 
         # Do the translation in setters/getters, simplify code
         for kind in [ "mptab", "iptab" ]:
-            
-            
             for p in self.data[kind]:
                 if p["ignore"] or p["isAlias"] or "script" not in p or p["script"] is None or "vascript" in p:
                     continue 

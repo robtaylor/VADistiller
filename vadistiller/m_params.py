@@ -708,6 +708,10 @@ class ParametersMixin:
             if "given_flag_name" in gp:
                 p["givenFlag"] = gp["given_flag_name"]
 
+            # Default value
+            if "default" in gp:
+                p["default"] = gp["default"]
+
             # Getter/setter script
             if "vascript" in gp:
                 # Verilog-A

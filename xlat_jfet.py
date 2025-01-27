@@ -107,8 +107,9 @@ should be set via the simulator's initial conditions mechanism.
             "descr": "N-type (1) or P-type (-1)", 
             "type": "int", 
             "opvar": False, 
-            "default": "1", 
-            "vascript": None, 
+            "default": "1",
+            "member_name" : "JFETtype", 
+            "vascript": "JFETtype = type;", 
         }, 
     },
     "graft_instance_params": {
@@ -175,6 +176,72 @@ end
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
     }, 
+}
+
+validation = {
+    "files": {
+        "test.cir": """
+            * DC
+            .model nf njf vt0=-4 beta=1m lambda=0.05 cgs=10p cgd=20p
+            j1 d g 0 nf m=2 area=3
+            vgs g 0 dc=0
+            vds d 0 dc=0
+            .control
+                set filetype=binary
+                dc vgs -4 1 1 vds -1 5 0.1
+                write dc.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testva.cir": """
+           * DC - Verilog-A
+           .model nf sp_jfet type=1 vt0=-4 beta=1m lambda=0.05 cgs=10p cgd=20p
+            n1 d g 0 nf _mfactor=2 area=3 
+            vgs g 0 dc=0
+            vds d 0 dc=0
+            .control
+                pre_osdi jfet.osdi
+                set filetype=binary
+                dc vgs -4 1 1 vds -1 5 0.1
+                write dcva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testreac.cir": """
+            * AC, transient, noise
+            .model nf njf vt0=-4 beta=1m lambda=0.05 cgs=10p cgd=20p
+            j1 d g 0 nf m=2 area=3
+            vgs g 0 dc=0
+            vdd 1 0 dc=10
+            r1
+            .control
+                set filetype=binary
+                dc vgs -4 1 1 vds -1 5 0.1
+                write dc.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+    }, 
+    "run": [
+        ["$(NGSPICE)", "-b", "test.cir"], 
+        ["$(NGSPICE)", "-b", "testva.cir"], 
+    ], 
+    "reltol": 1e-3, 
+    "check": [
+        {	
+            # file, plot index, optional scale
+            "file1": ("dc.raw", 0), 
+            "file2": ("dcva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("i(vds)", "i(vds)", 1e-12), 
+                ("i(vgs)", "i(vgs)", 1e-12), 
+            ]
+        }, 
+    ]
 }
 
 

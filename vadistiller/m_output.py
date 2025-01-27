@@ -789,8 +789,6 @@ class VAOutputMixin:
             p = self.data["iptab"][ndx]
             if p["ignore"] or not p["settable"] or p["isAlias"] or "memberName" not in p:
                 continue
-            if "default" in p:
-                continue
             if self.debug>0:
                 print("    ", pname)
             txt += self._assign_param(ind, p, dumper, True)

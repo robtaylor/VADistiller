@@ -17,17 +17,17 @@ converter_debug = 1
 develop = True
 
 # Set to True if you want to skip validation. 
-skip_validation = True
+skip_validation = False
 
 # Validator debug level
 validator_debug = 2
 
 # List of devices to process (i.e. suffixes for xlat_<suffix>.py)
 what = [
-     "r", 
-     "c", 
-     "l", 
-     "dio", 
+    # "r", 
+    # "c", 
+    # "l", 
+    # "dio", 
 	"jfet", 
 ]
 
