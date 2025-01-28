@@ -34,12 +34,17 @@ class Validator:
       * file2 .. (second raw file name, plot index, optional scale)
       * interpolate .. optional flag indicating the first vector should be interpolated 
         to the scale of the second vector
+      * skip .. optional integer that drops the first skip points in all vectors. 
+        Useful for comparing UIC transients. 
       * trivial_allowed .. when False any trivial vector (constant zero vector) 
         causes a validation failure. If omitted, assumed False. 
       * vectors .. a list of tuples with the following entries: 
         * vector name (first file)
         * vector name (second file)
         * absolute tolerance used in comparison
+        * optional relative tolerance reference (string)
+          * point .. uses value at individual components as reference 
+          * global .. uses absolute maximum across whole vector as reference
     """
     def __init__(self, config, dstlcfg, debug=0):
         self.cfg = config
@@ -266,6 +271,10 @@ class Validator:
                 
             f2 = self.result[fn2].get(n2)
 
+            # Initial skip, apply to both scales
+            skip1 = pair.get("skip", 0)
+            skip2 = pair.get("skip", 0)
+            
             # Get scales, if available
             have_scale = False
             if len(pair["file1"])>2 and len(pair["file2"])>2:
@@ -297,19 +306,37 @@ class Validator:
                     os.chdir(cwd)
                     return False
 
+                # Check if first file's scale start lies outside second file's scale, adjust skip
+                if s1[skip1]<s2[skip2]:
+                    # Adjust skip1
+                    ndxs = np.where(s1>=s2[skip2])[0]
+                    if ndxs.shape[0]<1:
+                        if self.debug>0:
+                            print("  cannot adjust skip for first scale")
+                        os.chdir(cwd)
+                        return False    
+                
                 # Check if the first file's scale lies outside the second file's scale. 
                 # If yes, interpolation is not possible. 
-                if s1.min()<s2.min() or s1.max()>s2.max():
+                if s1.max()>s2.max():
                     if self.debug>0:
-                        print("  second file scale lies outside of the first file scale")
+                        print("  second file scale end lies outside of the first file scale end")
                     os.chdir(cwd)
                     return False
 
+                s1 = s1[skip1:]
+                s2 = s2[skip2:]
             else:
                 s1, s2 = None, None
             
             # Go through all vectors
-            for vn1, vn2, abstol in vecs:
+            for vspec in vecs:
+                if len(vspec)==3:
+                    vn1, vn2, abstol = vspec 
+                    refcomp = "point"
+                else:
+                    vn1, vn2, abstol, refcomp = vspec 
+
                 if self.debug>0:
                     print("    ", vn1, "..", vn2, ": ", end="")
                 if vn1 not in f1.names:
@@ -327,6 +354,9 @@ class Validator:
                     return False
                 
                 v2 = f2[vn2]
+
+                v1 = v1[skip1:]
+                v2 = v2[skip2:]
 
                 if have_scale and pair.get("interpolate", False):
                     # We have defined scales, interpolate from f2 to scale of f1
@@ -358,7 +388,11 @@ class Validator:
                 # Compare components
                 a1 = np.abs(v1)
                 a2 = np.abs(v2i)
-                a = np.where(a1>a2, a1, a2)*reltol
+                if refcomp=="point":
+                    a = np.where(a1>a2, a1, a2)
+                else:
+                    a = max(a1.max(), a2.max())
+                a = a * reltol
                 tol = np.where(a>abstol, a, abstol)
                 
                 delta = v1-v2i
@@ -394,8 +428,8 @@ class Validator:
                             # Default integer scale
                             s1 = np.arange(v1.shape[0])
                             s2 = np.arange(v2i.shape[0])
-                        fig1.axes[0].plot(s1, v1, label=vn1)
-                        fig1.axes[0].plot(s2i, v2i, label=vn2)
+                        fig1.axes[0].plot(s1, v1, label=vn1+" "+fn1)
+                        fig1.axes[0].plot(s2i, v2i, label=vn2+" "+fn2)
                         fig1.axes[0].legend(loc="upper right")
                         
                         fig1.axes[1].set_title("Difference vs tolerance")
