@@ -330,10 +330,12 @@ class Validator:
 
                 if have_scale and pair.get("interpolate", False):
                     # We have defined scales, interpolate from f2 to scale of f1
-                    v2 = np.interp(s1, s2, v2)
-                    s2 = s1
+                    v2i = np.interp(s1, s2, v2)
+                    s2i = s1
                 else:
                     # No interpolation, compare lengths
+                    v2i = v2
+                    s2i = s2
                     if not (v1.shape == v2.shape):
                         if self.debug>0:
                             print("vector sizes do not match.")
@@ -347,7 +349,7 @@ class Validator:
                             print("first vector", vn1, "is trivial")
                         os.chdir(cwd)
                         return False
-                    if (v2==0).all():
+                    if (v2i==0).all():
                         if self.debug>0:
                             print("second vector", vn2, "is trivial")
                         os.chdir(cwd)
@@ -355,11 +357,11 @@ class Validator:
 
                 # Compare components
                 a1 = np.abs(v1)
-                a2 = np.abs(v2)
+                a2 = np.abs(v2i)
                 a = np.where(a1>a2, a1, a2)*reltol
                 tol = np.where(a>abstol, a, abstol)
                 
-                delta = v1-v2
+                delta = v1-v2i
                 abs_delta = np.abs(delta)
                 abs_delta_tol = np.abs(delta/tol)
                 max_delta_tol = abs_delta_tol.max()
@@ -391,13 +393,13 @@ class Validator:
                         if s1 is None:
                             # Default integer scale
                             s1 = np.arange(v1.shape[0])
-                            s2 = np.arange(v2.shape[0])
+                            s2 = np.arange(v2i.shape[0])
                         fig1.axes[0].plot(s1, v1, label=vn1)
-                        fig1.axes[0].plot(s2, v2, label=vn2)
+                        fig1.axes[0].plot(s2i, v2i, label=vn2)
                         fig1.axes[0].legend(loc="upper right")
                         
                         fig1.axes[1].set_title("Difference vs tolerance")
-                        fig1.axes[1].semilogy(s1, abs(v2-v1), label="abs("+vn1+" - "+vn2+")")
+                        fig1.axes[1].semilogy(s1, abs(v2i-v1), label="abs("+vn1+" - "+vn2+")")
                         fig1.axes[1].semilogy(s1, tol, label="tolerance", color="red")
                         fig1.axes[1].legend(loc="upper right")
 
