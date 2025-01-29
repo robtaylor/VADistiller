@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Arpad Buermen
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import subprocess, os, re
 from pycparser import c_ast
 

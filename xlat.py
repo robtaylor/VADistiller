@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Arpad Buermen
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 # Main converter entry point
 # Iterates through devices in *common.what* and for each entry
 # * makes a copy of xlat_cfg.config

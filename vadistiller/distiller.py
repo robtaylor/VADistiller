@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Arpad Buermen
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 from . import m_loading, m_basics, m_structs, m_params, m_vans
 from . import m_setup, m_temp, m_load, m_noise, m_xlat, m_msgs
 from . import m_opt_par, m_output

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 Arpad Buermen
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 from pprint import pprint
 from pycparser import c_generator, c_ast
 
