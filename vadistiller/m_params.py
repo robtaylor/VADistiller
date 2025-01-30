@@ -406,8 +406,8 @@ class ParametersMixin:
         *pats* is a list whose members can be either compiled regexps 
         or pairs of the form (compiled regexp, flag checker function). 
 
-        A flag checker function takes two arguments: flag value and 
-        a VADistiller object (for accessing flag constants). 
+        A flag checker function takes two arguments: parameter descriptor
+        and a VADistiller object (for accessing flag constants). 
         
         Marks as ignored all parameters whose name satisfies any of 
         the following
@@ -432,7 +432,7 @@ class ParametersMixin:
                     (not isinstance(pat, tuple) and (pat.match(p['name']) is not None)) or 
                     (
                         isinstance(pat, tuple) and 
-                        (pat[0].match(p['name']) is not None and pat[1](p["flags"], self))
+                        (pat[0].match(p['name']) is not None and pat[1](p, self))
                     )
                     for pat in pats
                 ])
