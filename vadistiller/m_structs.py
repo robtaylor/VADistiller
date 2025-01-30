@@ -4,7 +4,8 @@
 
 import re
 from pycparser import c_ast
-from pprint import pprint
+from pprint import pformat
+from textwrap import indent
 
 from .astlib import *
 
@@ -122,7 +123,7 @@ class StructsMixin:
         if self.debug>0:
             print("  Terminal fields (unordered):", self.data["terminal_fields"])
             print("  Node fields to VA translator:")
-            pprint(self.data["node_field_to_va"], indent=4)
+            print(indent(pformat(self.data["node_field_to_va"]), " "*4))
 
         # Extract state defines from raw header with indices
         pat = re.compile(
@@ -131,9 +132,26 @@ class StructsMixin:
         )
         results = pat.findall(raw_devdefs)
         
+        # Need to catch ignored states here because Berkeley developers 
+        # tries to squeeze out a few bytes of storage and used the same 
+        # states slot for two different things (e.g. charge and sensitivity). 
+        # The state that is defined later overwrites the earlier state 
+        # definition. If we put the later state on ignore it will still 
+        # overwrite the earlier definition, unless we catch it here. 
+        ignore_state_patterns = self.cfg["ignore"].get("state", [])
         state_defs = {}
+        ignored_states = {}
         for name, pfx, ndx in results:
             ii = int(ndx)
+            if any([ 
+                p.match(name) if not isinstance(p, tuple) 
+                else p[0].match(name) and p[1]==ndx 
+                for p in ignore_state_patterns 
+            ]):
+                if self.debug>0:
+                    print("  Ignoring state", name, "with index", ndx)
+                ignored_states[ii] = (name.strip(), (pfx+ndx).strip())
+                continue
             state_defs[ii] = (name.strip(), (pfx+ndx).strip())
 
         # Extract state define without index (index is 0) from raw header
@@ -146,17 +164,31 @@ class StructsMixin:
         # Add to list of state defines
         if len(tmp)==1:
             name, pfx, _ = tmp[0]
-            state_defs[0] = (name.strip(), pfx.strip())
+            if any([ 
+                p.match(name) if not isinstance(p, tuple) 
+                else p[0].match(name) and p[1]==0 
+                for p in ignore_state_patterns 
+            ]):
+                if self.debug>0:
+                    print("  Ignoring state", name, "with index", 0)
+                ignored_states[0] = (name.strip(), pfx.strip())
+            else:
+                state_defs[0] = (name.strip(), pfx.strip())
         elif len(tmp)>1:
             print(tmp)
             raise Exception("Multiple states with zero index defined")
-            
-        # Register states
+
+        # Store ignored states so that we can remove assignments to them later
+        self.data["ignored_states"] = ignored_states
+
+        # Register states (the ones that were not ignored)
         keys = list(state_defs.keys())
         keys.sort()
         for ndx in keys:
             (name, _) = state_defs[ndx]
             self.cname["state"][name] = { "index": ndx, "type": "double" }
+            if self.debug>0:
+                print("  Adding state", name)
             
         # Find device model structure declaration
         model_struct, _ = find_struct_or_typedef_decl(ast, self.cfg["model_struct"])
@@ -181,7 +213,7 @@ class StructsMixin:
 
         if self.debug>0 and len(state_defs)>0:
             print("  State fields:")
-            pprint(state_defs, indent=4)
+            print(indent(pformat(state_defs), " "*4))
 
     def _process_struct_fields(self, struct, c_namespace):
         """

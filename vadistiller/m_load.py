@@ -367,7 +367,7 @@ class LoadMixin:
 
         # Process ignored states (in same way as ignored local varables)
         # Assignments to states take place only in the load function 
-        self._ignore_states(load_func)
+        self._ignore_states(load_func, in_ckt_var, instance_var)
 
         # Collect Jacobian contributions and terms (linear and nonlinear)
         # List of all terms (identifiers) that occur on the RHS of += and -= matrix expressions
@@ -789,7 +789,7 @@ class LoadMixin:
                 # If evaluation fails to produce a number, panic
                 if val is None:
                     print(contrib)
-                    raise Exception("Cannot evaluate "+compiler.dump_c(contrib)+" for "+xlat)
+                    raise Exception("Cannot evaluate "+compiler.dump_c(contrib)+" for "+str(xlat))
                 # Append computed factor to factors list
                 fac.append(val)
             # Store in facs dictionary

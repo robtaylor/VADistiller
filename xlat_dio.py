@@ -54,58 +54,58 @@ Opvar alias c was removed due to a conflict with a terminal name.
     # Model and instance parameters table
     "model_params_table": "DIOmPTable", 
     "instance_params_table": "DIOpTable", 
-	# Ignore C namespace entries
+    # Ignore C namespace entries
     "ignore" : {
-		"state": [
-			re.compile("^DIOsen.*$"), 
-			re.compile("^DIOqth$"), # no self-heating model 
-			re.compile("^DIOcqth$"), # no self-heating model 
-			re.compile("^DIOdeltemp$"), # no self-heating model 
-			re.compile("^DIOdIdio_dT$"), # no self-heating model 
-		], 
-		"mpar": [
-			re.compile("^d$"), 
-			re.compile("^rth0$"), # no self-heating model
-			re.compile("^cth0$"), # no self-heating model
-			# Comment out if you want to have an opvar for series conductance
-			# re.compile("^cond$"), 
-		], 
-		"ipar": [ 
-			re.compile("^sens_.+"), 
-			re.compile("^thermal$"), # no self-heating model
-			re.compile("^m$"), re.compile("^off$"), 
-			re.compile("^ic$"), # No initial condition
-			re.compile("^c$"), # No aliases for opvars (alias for id)
-		]+([
-			# Opvars that might add implicit equations
-			re.compile("^id$"), 
-			re.compile("^capcur$"), 
-			re.compile("^p$"), 
-		] if common.config["opvars_intnodes"]==False else []), 
-		"inst": [
-			re.compile("^DIOthermal$"), 
-			re.compile(".*_dT$"), 
-			re.compile("^DIOdIth_dVrs$"), 
-  			re.compile("^DIOdIth_dVdio$"), 
-		], 
-		"temp": [
-			re.compile(".*_dT$"), 
-		], 
-		"load": [
-			re.compile(".*_dT$"), 
-			re.compile("^Check_th$"), 
-			re.compile("^deldelTemp$"), 
-			re.compile("^cdhat$"), 
-		],
-		"noise": [
-			re.compile("^tempOnoise$"), 
-			re.compile("^tempInoise$"), 
-			re.compile("^i$"), 
-			re.compile("^Check_th$"), 
-			re.compile("^dIth_dVdio$"), 
-			re.compile("^dIth_dVrs$"), 
-		]
-	}, 
+        "state": [
+            re.compile("^DIOsen.*$"), 
+            re.compile("^DIOqth$"), # no self-heating model 
+            re.compile("^DIOcqth$"), # no self-heating model 
+            re.compile("^DIOdeltemp$"), # no self-heating model 
+            re.compile("^DIOdIdio_dT$"), # no self-heating model 
+        ], 
+        "mpar": [
+            re.compile("^d$"), 
+            re.compile("^rth0$"), # no self-heating model
+            re.compile("^cth0$"), # no self-heating model
+            # Comment out if you want to have an opvar for series conductance
+            # re.compile("^cond$"), 
+        ], 
+        "ipar": [ 
+            re.compile("^sens_.+"), 
+            re.compile("^thermal$"), # no self-heating model
+            re.compile("^m$"), re.compile("^off$"), 
+            re.compile("^ic$"), # No initial condition
+            re.compile("^c$"), # No aliases for opvars (alias for id)
+        ]+([
+            # Opvars that might add implicit equations
+            re.compile("^id$"), 
+            re.compile("^capcur$"), 
+            re.compile("^p$"), 
+        ] if common.config["opvars_intnodes"]==False else []), 
+        "inst": [
+            re.compile("^DIOthermal$"), 
+            re.compile(".*_dT$"), 
+            re.compile("^DIOdIth_dVrs$"), 
+              re.compile("^DIOdIth_dVdio$"), 
+        ], 
+        "temp": [
+            re.compile(".*_dT$"), 
+        ], 
+        "load": [
+            re.compile(".*_dT$"), 
+            re.compile("^Check_th$"), 
+            re.compile("^deldelTemp$"), 
+            re.compile("^cdhat$"), 
+        ],
+        "noise": [
+            re.compile("^tempOnoise$"), 
+            re.compile("^tempInoise$"), 
+            re.compile("^i$"), 
+            re.compile("^Check_th$"), 
+            re.compile("^dIth_dVdio$"), 
+            re.compile("^dIth_dVrs$"), 
+        ]
+    }, 
     # Parameter renaming
     "instance_params_rename": {}, 
     "model_params_rename": {
@@ -505,7 +505,7 @@ def convert(dstl, config):
     transform.fold_ifs(lfunc, { "selfheat": 0, }, None)
     # Process it
     dstl.process_load()
-
+    
     # Noise function
     nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
     dstl.process_noise()

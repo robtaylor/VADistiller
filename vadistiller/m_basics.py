@@ -4,7 +4,8 @@
 
 import pycparser
 from pycparser import c_ast
-from pprint import pprint
+from pprint import pformat
+from textwrap import indent
 
 from . import astlib, compiler, evaluate
 
@@ -113,7 +114,7 @@ class BasicsMixin:
 
         if self.debug>0:
             print("Parameter flag values")
-            pprint(self.code2pflag, indent=4)
+            print(indent(pformat(self.code2pflag), " "*4))
 
         # Extract constants definition code
         ppfile = self.preprocess(string=constants_code)

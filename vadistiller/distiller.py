@@ -80,19 +80,24 @@ class VADistiller(
     * instance_struct .. instance structure name
     * model_params_table .. model parameter table name
     * instance_params_table .. instance parameter table name
-	* ignore .. dictionary of C namespace entries to ignore.
-	  Each value is a list of regular expressions. 
-	  The following keys are supported
-	  * state .. states to ignore
-	    All assignments to ignored states are removed. 
-	  * mpar, ipar .. model and instance parameters to ignore
-	  * mod, inst .. model and instance structure fields to ignore
-	    All assignments to ignored fields are removed. 
-	  * setup, temp, load, noise .. local variables to ignore
-	    in respective C namespaces. Each pattern is either
-		* a regexp matching local variables in all blocks
-		* (regexp, index) matching a local variable in a particular block
-		All assignments to ignored local variables are removed. 
+    * ignore .. dictionary of C namespace entries to ignore.
+      Each value is a list of compiled regular expressions. 
+      The following keys are supported
+      * state .. states to ignore
+        This can be a compiled regexp or a tuple holding a regexp and an
+        index. In the latter case both conditions must be matched 
+        (name and index). All assignments to ignored states are removed. 
+      * mpar, ipar .. model and instance parameters to ignore
+        List entry can also be a tuple (compiled regexp, checker function). 
+        The checker function has two arguments: parameter descriptor and 
+        distiller object. On match it should return True. 
+      * mod, inst .. model and instance structure fields to ignore
+        All assignments to ignored fields are removed. 
+      * setup, temp, load, noise .. local variables to ignore
+        in respective C namespaces. Each pattern is either
+        * a regexp matching local variables in all blocks
+        * (regexp, index) matching a local variable in a particular block
+        All assignments to ignored local variables are removed. 
     * instance_params_rename .. dictionary specifying new names for instance parameters
     * model_params_rename .. dictionary specifying new names for model parameters 
     * multiplier_parameter .. multiplier instance parameter name
@@ -102,21 +107,21 @@ class VADistiller(
       * field name
     * graft_instance_fields" .. same as previous, this time for instance struct fields
     * graft_model_params .. a dictionary of instance parameters to graft with 
-	  parameter name for key. Each entry is a dictionary with the following keys: 
+      parameter name for key. Each entry is a dictionary with the following keys: 
       * descr .. parameter description
       * type .. parameter type (int, double)
-	  * opvar .. True for opvars (gettable parameters)
+      * opvar .. True for opvars (gettable parameters)
       * member_name .. name of the field where the parameter is stored in 
-	    the instance/model structure
-	  * given_flag_name .. given flag field name
+        the instance/model structure
+      * given_flag_name .. given flag field name
       * value_var .. name of the value variable
-	  * object_var .. name of the instance/model object variable
-	  * ckt_var .. name of the circuit structure variable
-	  * script .. compiled C script for reading/writing the parameter
-	  * vascript .. Verilog-A script for reading/writing the parameter. 
-	    If given, value_var, object_var, ckt_var, and script are ignored. 
-	    If None no getter/setter is assumed. 
-	  If a parameter already exists its descriptor is updated. 
+      * object_var .. name of the instance/model object variable
+      * ckt_var .. name of the circuit structure variable
+      * script .. compiled C script for reading/writing the parameter
+      * vascript .. Verilog-A script for reading/writing the parameter. 
+        If given, value_var, object_var, ckt_var, and script are ignored. 
+        If None no getter/setter is assumed. 
+      If a parameter already exists its descriptor is updated. 
     * graft_instance_params .. same as previous, this time for instance parameters
     * instance_param_write_func .. name of instance parameter setter function
     * model_param_write_func .. name of model parameter setter function
@@ -176,6 +181,14 @@ class VADistiller(
         self.data["raw"] = {}
         self.data["preproc"] = {}
         self.data["ast"] = {}
+
+        # State definitions, the ones that were not ignored
+        # State index for key, tuple (name, prefix) for value
+        self.data["state_defs"] = {}
+        
+        # Ignored states definitions
+        # State index for key, tuple (name, prefix) for value
+        self.data["ignored_states"] = {}
         
         # Name of state field in instance structure
         self.data["state_field_name"] = {}

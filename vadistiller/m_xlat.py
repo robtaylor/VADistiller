@@ -227,6 +227,26 @@ class TranslationMixin:
         for _, member in xl.encountered:
             self.data["ckt_members"].add((member, cname))
 
+    def _state_access_pattern(self, ckt_var, instance_var, ndx, state_def):
+        """
+        Constructs a pattern for finding read/write access to a state 
+        with index *ndx* and state definition *state_def* 
+        (see details on self.data["state_defs"]). 
+
+        *ckt_var* and *instance_var* are the circuit structure variable 
+        and the instance structure variable. 
+        """
+        if self.cfg["style"] == "ngspice":
+            return compiler.ccex(
+                "*("+ckt_var+"->CKTstates[0] + "+instance_var+"->gen.GENstate"+
+                ("+"+str(ndx) if ndx>0 else "")+
+                ")"
+            )
+        else:
+            _, raw_code = state_def
+            return compiler.ccex("*("+ckt_var+"->CKTstates[0] + "+instance_var+"->"+raw_code+")")
+        
+
     def _translate_states(self, ast, ckt_var, instance_var):
         """
         Translate named states to local variables. 
@@ -236,55 +256,17 @@ class TranslationMixin:
         The name of the instance structure variable is given by 
         *instance_var*. 
         """
-        ignored_patterns = []
-        if self.cfg["style"] == "ngspice":
-            # Ngspice style
-            for name, data in self.cname["state"].items():
-                ndx = data["index"]
-                _, raw_code = self.data["state_defs"][ndx]
-                # raw_code is ignored in case of Ngspice
-                # Build a pattern for finding all references to a state named *name*
-                pat = compiler.ccex(
-                    "*("+ckt_var+"->CKTstates[0] + "+instance_var+"->gen.GENstate"+
-                    ("+"+str(ndx) if ndx>0 else "")+
-                    ")"
-                )
-                if "vaname" not in self.cname["state"][name]:
-                    # If a state is not mapped to Verilog-A namespace it is ignored
-                    # Nothing to do, just add it to the ignored patterns list. 
-                    ignored_patterns.append(pat)
-                    continue
-                # Get Verilog-A namespace name
-                nsname = self.cname["state"][name]["vaname"]
-                # Replace all references to state with nsname
-                for _, placement, _ in Hierarchy(ast).matches(node=pat):
-                    placement.replace(c_ast.ID(nsname))
-        else:
-            # SPICE3 style
-            for name, data in self.cname["state"].items():
-                ndx = data["index"]
-                _, raw_code = self.data["state_defs"][ndx]
-                # Build pattern
-                pat = compiler.ccex("*("+ckt_var+"->CKTstates[0] + "+instance_var+"->"+raw_code+")")
-                if "vaname" not in self.cname["state"][name]:
-                    # Ignored state
-                    ignored_patterns.append(pat)
-                    continue
-                # Get Verilog-A namespace name
-                nsname = self.cname["state"][name]["vaname"]
-                # Replace all references to state with nsname 
-                for _, placement, _ in Hierarchy(ast).matches(node=pat):
-                    placement.replace(c_ast.ID(nsname))
+        # Go through all registered states, replace all references to a state
+        # with its VA name. 
+        for name, data in self.cname["state"].items():
+            nsname = self.cname["state"][name]["vaname"]
+            ndx = data["index"]
+            state_def = self.data["state_defs"][ndx]
+            pat = self._state_access_pattern(ckt_var, instance_var, ndx, state_def)
+            for _, placement, _ in Hierarchy(ast).matches(node=pat):
+                placement.replace(c_ast.ID(nsname))
 
-        # Remove assignments to ignored states
-        # Hopefully there are no references to ignored state
-        # If there are any left, an error will occur when Verilog-A code is dumped. 
-        for pat in ignored_patterns:
-            for node, placement, _ in Hierarchy(ast).matches(
-                lambda node: isinstance(node, c_ast.Assignment)
-            ):
-                if astlib.compare_nodes(node.lvalue, pat):
-                    placement.replace(c_ast.EmptyStatement())
+        return None
     
     def _translate_inputs(self, ast, ckt_var, instance_var):
         """
@@ -622,25 +604,22 @@ class TranslationMixin:
         for vaname in removed:
             self._va_remove(vaname)
 
-    def _ignore_states(self, ast):
+    def _ignore_states(self, ast, ckt_var, instance_var):
         """
         Ignores states matching patterns in cfg["ignore"]["state"] 
         in *ast*. All assignments to matching states are removed. 
-        """
-        if self.debug:
-            print("  Removing ignored states")
-        patterns = self.cfg["ignore"].get("state", [])
-        removed = set()
-        for vname, data in self.cname["state"].items():
-            if any([ p.match(vname) if not isinstance(p, tuple) else p[0].match(vname) and p[1]==ndx for p in patterns ]):
-                removed.add(data["vaname"])
-        for n, p, _ in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.Assignment) and 
-            node.op == "=" and 
-            isinstance(node.lvalue, c_ast.ID) and 
-            node.lvalue.name in removed
-        ):
-            p.replace(c_ast.EmptyStatement())
+        Their definitions are listed in self.data["ignored_states"]. 
+        
+        The name of the ckt structure variable is given by *ckt_var*. 
 
-        for vaname in removed:
-            self._va_remove(vaname)
+        The name of the instance structure variable is given by 
+        *instance_var*. 
+        """
+        # Go through all ignored states, replace all assignments to them
+        # with an empty statement. 
+        for ndx, state_def in self.data["ignored_states"].items():
+            pat = self._state_access_pattern(ckt_var, instance_var, ndx, state_def)
+            pat = c_ast.Assignment("=", pat, c_ast.ID("_"))
+            for _, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
+                placement.replace(c_ast.EmptyStatement())
+        
