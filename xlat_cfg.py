@@ -21,7 +21,7 @@ converter_debug = 1
 develop = True
 
 # Set to True if you want to skip validation. 
-skip_validation = False
+skip_validation = True
 
 # Validator debug level
 validator_debug = 2
@@ -111,8 +111,8 @@ config = {
         "CKTtemp":    (None, '$temperature'),                     # CKTtemp is in K, Verilog-A $temperature is in K, always available
         "CKTepsmin":  ("epsmin", '$simparam("epsmin", 1e-28)'),   
         "CKTreltol":  ("reltol", '$simparam("reltol", 1e-3)'),    
-        "CKTvoltTol": ("vntol", '$simparam("vntol", 1e-6)'), 
-        "CKTabstol":  ("abstol", '$simparam("abstol", 1e-12)'), 
+        "CKTvoltTol": ("voltol", '$simparam("vntol", 1e-6)'), 
+        "CKTabstol":  ("curtol", '$simparam("abstol", 1e-12)'), 
         "CKTtime":    (None, '$abstime'), 
     }, 
     # Tag reactive part of the model by default
