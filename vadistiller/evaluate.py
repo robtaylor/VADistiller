@@ -137,6 +137,8 @@ def eval_expr(node, xlat={}, struct_vars=None):
             return l >= r
         elif node.op=="<=":
             return l <= r
+        elif node.op=="+":
+            return l + r
         else:
             # Don't know how to handle that op
             return None
