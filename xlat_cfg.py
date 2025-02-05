@@ -12,9 +12,8 @@ converter_debug = 1
 
 # Set to True if you want to pickle the distiller object 
 # with parsed files and reuse it on all subsequent calls. 
-# This speeds up the development of converters called in 
-# mod.convert(). If any changes are made to converters 
-# called in mod.prepare() or the configuration is changed 
+# This speeds up the development of converters. 
+# If any changes are made to the configuration 
 # delete the pickle file to force parsing of input files. 
 # Setting this to False always parses the input files and 
 # skips pickling of the distiller object. 
@@ -33,7 +32,6 @@ what = [
     "l", 
     "dio", 
     "jfet", 
-	# "bjt"
 ]
 
 # Converter configuration

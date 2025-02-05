@@ -9,6 +9,7 @@ import re
 from vadistiller import astlib, transform
 
 config = {
+	# Input files
 	"input_files": {
         # tag: file
         "defs":   "res/resdefs.h", 
@@ -20,7 +21,9 @@ config = {
         "setup":  "res/ressetup.c",  
         "temp":   "res/restemp.c",  
         "load":   "res/resload.c", 
+		"noise":  "res/resnoise.c", 
     }, 
+	# Tree patches applied to loaded files
 	"tree_patches": {
 		"param": [
 			# Small resistance handling - do not allow writing into value->rValue because
@@ -47,7 +50,7 @@ config = {
 				}
 			""")
 		], 
-		"load": [
+		"temp": [
 			(
 				"here->RESdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
 				"here->RESdtempGiven;"
@@ -243,79 +246,8 @@ validation = {
     ]
 }
 
-def prepare(dstl, config):
-    # Struct definitions
-    dstl.load("res/resdefs.h", "defs")
-    
-    # Parameter definitions
-    dstl.load("res/res.c", "dev")
-
-    # Instance parameter set
-    dstl.load("res/resparam.c", "param", tree_patches=[
-        # Small resistance handling - do not allow writing into value->rValue because
-        # it gets converted into a Verilog-A parameter which cannot be written. 
-        ("""
-            if (value->rValue >= 0 && value->rValue < RESMIN) {
-                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
-                value->rValue = RESMIN;
-            }
-            else if (value->rValue < 0 && value->rValue > -RESMIN) {
-                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
-                value->rValue = -RESMIN;
-            }
-            here->RESresist = value->rValue;
-        """, """
-            here->RESresist = value->rValue;
-            if (here->RESresist >= 0 && here->RESresist < RESMIN) {
-                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
-                here->RESresist = RESMIN;
-            }
-            else if (here->RESresist < 0 && here->RESresist > -RESMIN) {
-                fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
-                here->RESresist = -RESMIN;
-            }
-        """)
-    ])
-
-    # Model parameter set
-    dstl.load("res/resmpar.c", "mparam")
-
-    # Instance parameter get
-    dstl.load("res/resask.c", "ask")
-
-    # Model parameter get
-    dstl.load("res/resmask.c", "mask")
-
-    # Setup 
-    dstl.load("res/ressetup.c", "setup")
-
-    # Temp
-    dstl.load("res/restemp.c", "temp", tree_patches=[
-        (
-            "here->RESdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
-            "here->RESdtempGiven;"
-        ), 
-        # Remove redundant scale defaulting
-        (
-            "if (!here->RESscaleGiven) here->RESscale = 1;", 
-            ";"
-        )
-    ])
-
-    # Load
-    dstl.load("res/resload.c", "load")
-
-    # Noise
-    dstl.load("res/resnoise.c", "noise")
-
-def convert(dstl, config):
-	# Process definitions
-    dstl.process_defs()
-
-    # Load structures
-    dstl.load_structs()
-
-    # Fold ifs in instance parameter get, assume
+def customize(dstl, config):
+	# Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
     # This will keep the correct code for reading opvars. 
@@ -326,26 +258,8 @@ def convert(dstl, config):
         }, None
     )
 
-    # Process parameters
-    dstl.process_parameters()
-
-    # Map nams to Verilog-A
-    dstl.map_names_to_verilog_a()
-
-    # Setup function
-    dstl.process_setup()
-
-    # Temp function
-    # Inline RESupdate_conduct()
+	# Inline RESupdate_conduct()
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "RESupdate_conduct")
     transform.inline_function(tupd, tfunc)
-    # Process
-    dstl.process_temp()
-    
-    # Load function
-    dstl.process_load()
-
-    # Noise function
-    dstl.process_noise()
     

@@ -7,8 +7,9 @@
 # * makes a copy of xlat_cfg.config
 # * updates it with xlat_<device>.config
 # * if a pickled distiller is available, loads it
-# * else calls xlat_<device>.prepare() and pickles the distiller object
-# * calls xlat_<device>.convert()
+# * else calls dstl.load_input_files() and pickles the distiller object
+# * calls xlat_<device>.customize()
+# * calls dstl.convert_model()
 # * if xlat_<device>.validation exists
 #   * makes a copy of xlat_cfg.validation
 #   * updates it with xlat_<device>.validation
@@ -41,6 +42,8 @@ for dev in common.what:
                 # Try loading pickled distiller
                 with open(pck, "rb") as f:
                     dstl = pickle.load(f)
+                # Replace config with our own - may cause inconsistencies
+                dstl.cfg = config
             except:
                 dstl = None
         else:
@@ -50,16 +53,24 @@ for dev in common.what:
             # Create a new one
             dstl = VADistiller(config, debug=common.converter_debug)
 
-            # Prepare distiller
-            mod.prepare(dstl, config)
-        
+            # Load files
+            dstl.load_input_files()
+
             if common.develop:
                 # Pickle it for later use (so we can skip parsing)
                 with open(pck, "wb") as f:
                     pickle.dump(dstl, f)
         
+        # Do customizations
+        if hasattr(mod, "customize"):
+            mod.customize(dstl, config)
+        
         # Do the conversion
-        mod.convert(dstl, config)
+        dstl.convert_model()
+
+        # Post-conversion customization
+        if hasattr(mod, "customize_post"):
+            mod.customize_post(dstl, config)
 
         # Output
         if dstl.debug>0:

@@ -12,6 +12,7 @@ from vadistiller import astlib, transform, compiler, valimit
 common = importlib.import_module("xlat_cfg")
 
 config = {
+    # Input files
     "input_files": {
         # tag: file
         "defs":   "dio/diodefs.h", 
@@ -23,7 +24,9 @@ config = {
         "setup":  "dio/diosetup.c",  
         "temp":   "dio/diotemp.c",  
         "load":   "dio/dioload.c", 
+        "noise":  "dio/dionoise.c", 
     }, 
+    # Tree patches applied to loaded files
 	"tree_patches": {
         "temp": [
             # Matching forward and reverse current, this loop will be unwrapped
@@ -449,93 +452,7 @@ validation = {
     ]
 }
 
-def prepare(dstl, config):
-    # Struct definitions
-    dstl.load("dio/diodefs.h", "defs")
-    
-    # Parameter definitions
-    dstl.load("dio/dio.c", "dev")
-
-    # Instance parameter set
-    dstl.load("dio/dioparam.c", "param")
-
-    # Model parameter set
-    dstl.load("dio/diompar.c", "mparam")
-
-    # Instance parameter get
-    dstl.load("dio/dioask.c", "ask")
-
-    # Model parameter get
-    dstl.load("dio/diomask.c", "mask")
-
-    # Setup 
-    dstl.load("dio/diosetup.c", "setup")
-
-    # Temp
-    dstl.load("dio/diotemp.c", "temp", tree_patches=[
-        # Matching forward and reverse current, this loop will be unwrapped
-        # Add a warning if matching fails. 
-        ("""
-            tol=ckt->CKTreltol*cbv;
-            xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(1+cbv/(here->DIOtSatCur));
-            for(iter=0 ; iter < 25 ; iter++) {
-                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
-                        (here->DIOtSatCur)+1-xbv/vt);
-                xcbv=here->DIOtSatCur *
-                        (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
-                if (fabs(xcbv-cbv) <= tol) goto matched;
-            }
-        """, """
-            tol=ckt->CKTreltol*cbv;
-            xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*
-                log(1+cbv/(here->DIOtSatCur));
-            for(iter=0 ; iter < 25 ; iter++) {
-                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
-                        (here->DIOtSatCur)+1-xbv/vt);
-                xcbv=here->DIOtSatCur *
-                        (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
-                if (fabs(xcbv-cbv) <= tol) break;
-            }
-            if (!(fabs(xcbv-cbv) < tol)) {
-                SPfrontEnd->IFerrorf(ERR_WARNING, "unable to match forward and reverse diode regions: bv = %g, ibv = %g", xbv, xcbv);
-            }
-        """),
-    ])
-
-    # Load
-    dstl.load("dio/dioload.c", "load", tree_patches=[
-        # Store DC current separately before capacitive current is added to it
-        # We need it for simple noise analyses where we ignore the dq/dt part 
-        # of the current (i.e. in small-signal noise analysis the current is 
-        # computed by an operating point analysis thus ignoring dq/dt). 
-        (
-            "cd=cd+*(ckt->CKTstate0 + here->DIOcapCurrent);", 
-            "here->DIOdcCurrent=cd; cd=cd+*(ckt->CKTstate0 + here->DIOcapCurrent);"
-        ), 
-        # Remove self-heating model input initialization
-        (
-            "*(ckt->CKTstate0+here->DIOqth) = model->DIOcth0 * delTemp;", 
-            ";"
-        ), 
-    ])
-
-    # Noise
-    dstl.load("dio/dionoise.c", "noise", tree_patches=[
-        # Use DIOdcCurrent grafted field instead of DIOcurrent state 
-        # to get the resistive part of the current 
-        (
-            "*(ckt->CKTstate0 + inst->DIOcurrent);", 
-            "inst->DIOdcCurrent;"
-        ), 
-    ] if common.config["simplified_noise"]==True else [])
-
-def convert(dstl, config):
-    # Process definitions
-    dstl.process_defs()
-
-    # Load structures
-    dstl.load_structs()
-
+def customize(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
@@ -546,31 +463,19 @@ def convert(dstl, config):
             ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
         }, None
     )
-
-    # Process parameters
-    dstl.process_parameters()
-
-    # Map nams to Verilog-A
-    dstl.map_names_to_verilog_a()
-
+    
     # Setup function
     # Remove self-heating references
     sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
     transform.eliminate_assignments(sfunc, "selfheat")
     transform.eliminate_declarations(sfunc, "selfheat")
     transform.fold_ifs(sfunc, { "selfheat": 0, }, None)
-    # Process it
-    dstl.process_setup()
-
+    
     # Temp function
     # Inline DIOtempUpdate
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "DIOtempUpdate")
     transform.inline_function(tupd, tfunc)
-    # Process it
-    dstl.process_temp()
-    # Unroll for loop in DIOtemp
-    transform.unroll_for(tfunc)
     
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
@@ -578,10 +483,8 @@ def convert(dstl, config):
     transform.eliminate_assignments(lfunc, "selfheat")
     transform.eliminate_declarations(lfunc, "selfheat")
     transform.fold_ifs(lfunc, { "selfheat": 0, }, None)
-    # Process it
-    dstl.process_load()
     
-    # Noise function
-    nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
-    dstl.process_noise()
-    
+def customize_post(dstl, config):
+    # Unroll for loop in DIOtemp
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+    transform.unroll_for(tfunc)

@@ -10,7 +10,8 @@ from pycparser import c_ast
 from vadistiller import astlib, transform, compiler
 
 config = {
-	"input_files": {
+    # Input files
+    "input_files": {
         # tag: file
         "defs":   "cap/capdefs.h", 
         "dev":    "cap/cap.c",  
@@ -22,20 +23,21 @@ config = {
         "temp":   "cap/captemp.c",  
         "load":   "cap/capload.c", 
     }, 
-	"tree_patches": {
-		"param": [
-			(
-				"if (!here->CAPmGiven) here->CAPm = 1.0;", 
-				";"
-			)
-		], 
-		"temp": [
-			(
-				"here->CAPdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
-				"here->CAPdtempGiven;"
-			)
-		]
-	}, 
+    # Tree patches applied to loaded files
+    "tree_patches": {
+        "param": [
+            (
+                "if (!here->CAPmGiven) here->CAPm = 1.0;", 
+                ";"
+            )
+        ], 
+        "temp": [
+            (
+                "here->CAPdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
+                "here->CAPdtempGiven;"
+            )
+        ]
+    }, 
     "comments": """
 Model parameters tc1, tc2, w, l, bv_max, and cap were renamed to 
 model_tc1, model_tc2, model_w, model_l, model_bv_max, and model_cap 
@@ -67,34 +69,34 @@ the model.
     "graft_matrix_entries": {}, 
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
-	# Data structures
-	"structures": {
+    # Data structures
+    "structures": {
         # cname: name, VA disambiguation prefix, tag, struct name
         "mod": [ "model", "m", "defs", "CAPmodel" ], 
         "inst": [ "instance", "i", "defs", "CAPinstance" ], 
     },
-	# Graft c namespace entries
+    # Graft c namespace entries
     "graft_cname": {}, 
     # Model and instance parameters table
     "model_params_table": "CAPmPTable", 
     "instance_params_table": "CAPpTable", 
-	# Ignore C namespace entries
+    # Ignore C namespace entries
     "ignore" : {
-		"state": [
-			re.compile("^CAPsensxp$"), 
-		], 
-		"mpar": [
-			re.compile("^c$"), 
-		], 
-		"ipar": [
-			re.compile("^sens_.+"), 
-			re.compile("^m$"), re.compile("^off$"), 
-			re.compile("^ic$"), # No initial condition
-			# Comment out if you want opvars for capacitor current and power
-			# Adds an extra internal node to the capacitor
-			re.compile("^i$"), re.compile("^p$")
-		], 
-	}, 
+        "state": [
+            re.compile("^CAPsensxp$"), 
+        ], 
+        "mpar": [
+            re.compile("^c$"), 
+        ], 
+        "ipar": [
+            re.compile("^sens_.+"), 
+            re.compile("^m$"), re.compile("^off$"), 
+            re.compile("^ic$"), # No initial condition
+            # Comment out if you want opvars for capacitor current and power
+            # Adds an extra internal node to the capacitor
+            re.compile("^i$"), re.compile("^p$")
+        ], 
+    }, 
     # Parameter renaming
     "instance_params_rename": {}, 
     "model_params_rename": {
@@ -205,51 +207,7 @@ validation = {
     ]
 }
 
-def prepare(dstl, config):
-    # Struct definitions
-    dstl.load("cap/capdefs.h", "defs")
-    
-    # Parameter definitions
-    dstl.load("cap/cap.c", "dev")
-
-    # Instance parameter set
-    dstl.load("cap/capparam.c", "param", tree_patches=[
-        (
-            "if (!here->CAPmGiven) here->CAPm = 1.0;", 
-            ";"
-        )
-    ])
-
-    # Model parameter set
-    dstl.load("cap/capmpar.c", "mparam")
-
-    # Instance parameter get
-    dstl.load("cap/capask.c", "ask")
-
-    # Model parameter get
-    dstl.load("cap/capmask.c", "mask")
-
-    # Setup 
-    dstl.load("cap/capsetup.c", "setup")
-
-    # Temp
-    dstl.load("cap/captemp.c", "temp", tree_patches=[
-        (
-            "here->CAPdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
-            "here->CAPdtempGiven;"
-        )
-    ])
-
-    # Load
-    dstl.load("cap/capload.c", "load")
-
-def convert(dstl, config):
-    # Process definitions
-    dstl.process_defs()
-
-    # Load structures
-    dstl.load_structs()
-
+def customize(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
@@ -260,19 +218,7 @@ def convert(dstl, config):
             ("ckt", "CKTcurrentAnalysis"): dstl.code2pflag["DOING_TRAN"],
         }, None
     )
-
-    # Process parameters
-    dstl.process_parameters()
-
-    # Map nams to Verilog-A
-    dstl.map_names_to_verilog_a()
-
-    # Setup function
-    dstl.process_setup()
-
-    # Temp function
-    dstl.process_temp()
-
+    
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
     
@@ -292,5 +238,3 @@ def convert(dstl, config):
     transform.eliminate_assignments(lfunc, "m")
     # Eliminate scaling with m (assume m is 1)
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
-    dstl.process_load()
-

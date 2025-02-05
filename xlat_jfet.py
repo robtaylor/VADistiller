@@ -12,18 +12,21 @@ from vadistiller import astlib, transform, compiler, valimit
 common = importlib.import_module("xlat_cfg")
 
 config = {
+	# Input files
 	"input_files": {
         # tag: file
         "defs":   "jfet/jfetdefs.h", 
         "dev":    "jfet/jfet.c",  
-        "param":  "jfet/jfetparam.c",  
+        "param":  "jfet/jfetpar.c",  
         "mparam": "jfet/jfetmpar.c",  
         "ask":    "jfet/jfetask.c", 
         "mask":   "jfet/jfetmask.c", 
-        "setup":  "jfet/jfetsetup.c",  
+        "setup":  "jfet/jfetset.c",  
         "temp":   "jfet/jfettemp.c",  
         "load":   "jfet/jfetload.c", 
+		"noise":  "jfet/jfetnoi.c", 
     }, 
+	# Tree patches applied to loaded files
 	"tree_patches": {
 		"load": [
 			# Probably a bug that survived 30+ years
@@ -580,87 +583,9 @@ validation = {
     ]
 }
 
-
-def prepare(dstl, config):
-    # Struct definitions
-    dstl.load("jfet/jfetdefs.h", "defs")
-    
-    # Parameter definitions
-    dstl.load("jfet/jfet.c", "dev")
-
-    # Instance parameter set
-    dstl.load("jfet/jfetpar.c", "param")
-
-    # Model parameter set
-    dstl.load("jfet/jfetmpar.c", "mparam")
-
-    # Instance parameter get
-    dstl.load("jfet/jfetask.c", "ask")
-
-    # Model parameter get
-    dstl.load("jfet/jfetmask.c", "mask")
-
-    # Setup 
-    dstl.load("jfet/jfetset.c", "setup")
-
-    # Temp
-    dstl.load("jfet/jfettemp.c", "temp")
-
-    # Load
-    dstl.load("jfet/jfetload.c", "load", tree_patches=[
-        # Probably a bug that survived 30+ years
-        (
-            "(!(ckt->CKTmode & MODEINITFIX)) | (!(ckt->CKTmode & MODEUIC));", 
-            "(!(ckt->CKTmode & MODEINITFIX)) || (!(ckt->CKTmode & MODEUIC));", 
-        ), 
-        # Store DC current separately before capacitive current is added to it
-        # We need it in noise analysis
-        (
-            "cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
-            "here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
-        ), 
-    ])
-
-    # Noise
-    dstl.load("jfet/jfetnoi.c", "noise", tree_patches=[
-        # Use JFETdcCurrent grafted field instead of DIOcurrent state 
-        # to get the resistive part of the current 
-        (
-            "*(ckt->CKTstate0 + inst->JFETcd);", 
-            "inst->JFETdcCurrent;"
-        ), 
-    ] if common.config["simplified_noise"]==True else [])
-
-
-def convert(dstl, config):
-    # Process definitions
-    dstl.process_defs()
-
-    # Load structures
-    dstl.load_structs()
-
-    # Process parameters
-    dstl.process_parameters()
-
-    # Map nams to Verilog-A
-    dstl.map_names_to_verilog_a()
-
-    # Setup function
-    # Remove self-heating references
-    sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
-    # Process it
-    dstl.process_setup()
-    
-    # Temp function
-    dstl.process_temp()
-    
+def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
-    # Process it
-    dstl.process_load()
-    
-    # Noise function
-    dstl.process_noise()
     

@@ -10,6 +10,7 @@ from pycparser import c_ast
 from vadistiller import astlib, transform, compiler
 
 config = {
+	# Input files
 	"input_files": {
         # tag: file
         "defs":   "ind/inddefs.h", 
@@ -22,6 +23,7 @@ config = {
         "temp":   "ind/indtemp.c",  
         "load":   "ind/indload.c", 
     }, 
+	# Tree patches applied to loaded files
 	"tree_patches": {
 		"temp": [
 			(
@@ -202,47 +204,8 @@ validation = {
     ]
 }
 
-def prepare(dstl, config):
-    # Struct definitions
-    dstl.load("ind/inddefs.h", "defs")
-    
-    # Parameter definitions
-    dstl.load("ind/ind.c", "dev")
-
-    # Instance parameter set
-    dstl.load("ind/indparam.c", "param")
-
-    # Model parameter set
-    dstl.load("ind/indmpar.c", "mparam")
-
-    # Instance parameter get
-    dstl.load("ind/indask.c", "ask")
-
-    # Model parameter get
-    dstl.load("ind/indmask.c", "mask")
-
-    # Setup 
-    dstl.load("ind/indsetup.c", "setup")
-
-    # Temp
-    dstl.load("ind/indtemp.c", "temp", tree_patches=[
-        (
-            "here->INDdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
-            "here->INDdtempGiven;"
-        )
-    ])
-
-    # Load
-    dstl.load("ind/indload.c", "load")
-
-def convert(dstl, config):
-	# Process definitions
-    dstl.process_defs()
-
-    # Load structures
-    dstl.load_structs()
-
-    # Fold ifs in instance parameter get, assume
+def customize(dstl, config):
+	# Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
     # This will keep the correct code for reading opvars. 
@@ -253,13 +216,7 @@ def convert(dstl, config):
         }, None
     )
 
-    # Process parameters
-    dstl.process_parameters()
-
-    # Map nams to Verilog-A
-    dstl.map_names_to_verilog_a()
-
-    # Setup function
+	# Setup function
     # Eliminate assignments to system and system_next_ind instance fields
     sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
     transform.eliminate_assignments(sfunc, compiler.ccex("here->system"), "_")
@@ -268,13 +225,8 @@ def convert(dstl, config):
     # that will be dumped in Verilog-A
     lunfunc = astlib.func_def(dstl.data["ast"]["setup"], "Lundin")
     dstl.add_funcdef(lunfunc)
-    
-    dstl.process_setup()
-    
-    # Temp function
-    dstl.process_temp()
 
-    # Load function
+	# Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
     # Remove mutual inductance loop
     transform.remove_loop(lfunc, "mutmodel", 0)
@@ -292,6 +244,3 @@ def convert(dstl, config):
     transform.eliminate_assignments(lfunc, "m")
     # Eliminate scaling with m (assume m is 1)
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
-    dstl.process_load()
-
-    
