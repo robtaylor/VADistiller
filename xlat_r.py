@@ -9,6 +9,56 @@ import re
 from vadistiller import astlib, transform
 
 config = {
+	"input_files": {
+        # tag: file
+        "defs":   "res/resdefs.h", 
+        "dev":    "res/res.c",  
+        "param":  "res/resparam.c",  
+        "mparam": "res/resmpar.c",  
+        "ask":    "res/resask.c", 
+        "mask":   "res/resmask.c", 
+        "setup":  "res/ressetup.c",  
+        "temp":   "res/restemp.c",  
+        "load":   "res/resload.c", 
+    }, 
+	"tree_patches": {
+		"param": [
+			# Small resistance handling - do not allow writing into value->rValue because
+			# it gets converted into a Verilog-A parameter which cannot be written. 
+			("""
+				if (value->rValue >= 0 && value->rValue < RESMIN) {
+					fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
+					value->rValue = RESMIN;
+				}
+				else if (value->rValue < 0 && value->rValue > -RESMIN) {
+					fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
+					value->rValue = -RESMIN;
+				}
+				here->RESresist = value->rValue;
+			""", """
+				here->RESresist = value->rValue;
+				if (here->RESresist >= 0 && here->RESresist < RESMIN) {
+					fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, RESMIN);
+					here->RESresist = RESMIN;
+				}
+				else if (here->RESresist < 0 && here->RESresist > -RESMIN) {
+					fprintf(stderr, "Warning: Value of resistor %s is too small, set to %e\\n", here->gen.GENname, -RESMIN);
+					here->RESresist = -RESMIN;
+				}
+			""")
+		], 
+		"load": [
+			(
+				"here->RESdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
+				"here->RESdtempGiven;"
+			), 
+			# Remove redundant scale defaulting
+			(
+				"if (!here->RESscaleGiven) here->RESscale = 1;", 
+				";"
+			)
+		]
+	}, 
     "comments": """
 Model parameters tc1, tc2, tce, w, l, bv_max, and r were renamed to 
 model_tc1, model_tc2, model_tce, model_w, model_l, model_bv_max, and model_r 
@@ -33,9 +83,14 @@ due to name conflicts with instance parameters.
     "graft_matrix_entries": {}, 
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
-    # Model and instance structure name
-    "model_struct": "RESmodel", 
-    "instance_struct": "RESinstance", 
+	# Data structures
+	"structures": {
+        # cname: name, VA disambiguation prefix, tag, struct name
+        "mod": [ "model", "m", "defs", "RESmodel" ], 
+        "inst": [ "instance", "i", "defs", "RESinstance" ], 
+    },
+	# Graft c namespace entries
+    "graft_cname": {}, 
     # Model and instance parameters table
     "model_params_table": "RESmPTable", 
     "instance_params_table": "RESpTable", 
@@ -66,9 +121,6 @@ due to name conflicts with instance parameters.
     }, 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Graft model and instance structure fields (replaces a field that exists)
-    "graft_model_fields": [], 
-    "graft_instance_fields": [], 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 
@@ -194,8 +246,7 @@ validation = {
 def prepare(dstl, config):
     # Struct definitions
     dstl.load("res/resdefs.h", "defs")
-    dstl.process_structs()
-
+    
     # Parameter definitions
     dstl.load("res/res.c", "dev")
 
@@ -258,6 +309,12 @@ def prepare(dstl, config):
     dstl.load("res/resnoise.c", "noise")
 
 def convert(dstl, config):
+	# Process definitions
+    dstl.process_defs()
+
+    # Load structures
+    dstl.load_structs()
+
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN

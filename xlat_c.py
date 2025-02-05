@@ -10,6 +10,32 @@ from pycparser import c_ast
 from vadistiller import astlib, transform, compiler
 
 config = {
+	"input_files": {
+        # tag: file
+        "defs":   "cap/capdefs.h", 
+        "dev":    "cap/cap.c",  
+        "param":  "cap/capparam.c",  
+        "mparam": "cap/capmpar.c",  
+        "ask":    "cap/capask.c", 
+        "mask":   "cap/capmask.c", 
+        "setup":  "cap/capsetup.c",  
+        "temp":   "cap/captemp.c",  
+        "load":   "cap/capload.c", 
+    }, 
+	"tree_patches": {
+		"param": [
+			(
+				"if (!here->CAPmGiven) here->CAPm = 1.0;", 
+				";"
+			)
+		], 
+		"temp": [
+			(
+				"here->CAPdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
+				"here->CAPdtempGiven;"
+			)
+		]
+	}, 
     "comments": """
 Model parameters tc1, tc2, w, l, bv_max, and cap were renamed to 
 model_tc1, model_tc2, model_w, model_l, model_bv_max, and model_cap 
@@ -41,9 +67,14 @@ the model.
     "graft_matrix_entries": {}, 
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
-    # Model and instance structure name
-    "model_struct": "CAPmodel", 
-    "instance_struct": "CAPinstance", 
+	# Data structures
+	"structures": {
+        # cname: name, VA disambiguation prefix, tag, struct name
+        "mod": [ "model", "m", "defs", "CAPmodel" ], 
+        "inst": [ "instance", "i", "defs", "CAPinstance" ], 
+    },
+	# Graft c namespace entries
+    "graft_cname": {}, 
     # Model and instance parameters table
     "model_params_table": "CAPmPTable", 
     "instance_params_table": "CAPpTable", 
@@ -76,9 +107,6 @@ the model.
     }, 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Graft model and instance structure fields (replaces a field that exists)
-    "graft_model_fields": [], 
-    "graft_instance_fields": [], 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 
@@ -180,8 +208,7 @@ validation = {
 def prepare(dstl, config):
     # Struct definitions
     dstl.load("cap/capdefs.h", "defs")
-    dstl.process_structs()
-
+    
     # Parameter definitions
     dstl.load("cap/cap.c", "dev")
 
@@ -217,6 +244,12 @@ def prepare(dstl, config):
     dstl.load("cap/capload.c", "load")
 
 def convert(dstl, config):
+    # Process definitions
+    dstl.process_defs()
+
+    # Load structures
+    dstl.load_structs()
+
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN

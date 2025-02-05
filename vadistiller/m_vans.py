@@ -50,19 +50,22 @@ class VANamespaceMixin:
             # Make sure it is dumped (mark it as encountered)
             self.data["ckt_members"].add((member,cname))
 
-        # Map cp_getvar() variables TODO
-
         # Map state vector entries
         for name, data in self.cname["state"].items():
             self._va_add("state", name)
 
+        # Map structure fields
+        for cname, _ in self.cfg["structures"].items():
+            for name, data in self.cname[cname].items():
+                self._va_add(cname, name)
+
         # Map instance structure fields
-        for name, data in self.cname["inst"].items():
-            self._va_add("inst", name)
+        #for name, data in self.cname["inst"].items():
+        #    self._va_add("inst", name)
 
         # Map model structure fields
-        for name, data in self.cname["mod"].items():
-            self._va_add("mod", name)
+        #for name, data in self.cname["mod"].items():
+        #    self._va_add("mod", name)
 
         # Internal nodes will be mapped by process_setup()
         # Local variables will be mapped by _process_local_declarations()

@@ -76,8 +76,18 @@ class VADistiller(
       * node2 field name
     * ground_unconnected_terminals .. Verilog-A names of terminals that 
       should be grounded if they are unconnected, a list of strings. 
-    * model_struct .. model structure name
-    * instance_struct .. instance structure name
+    * structures .. dictionary of structures to process. 
+      C namespace name is the key. Values are lists with members:
+      * descriptive name
+      * disambiguation prefix for mapping into VA namespace
+      * tag under which the AST holding the declaration is stored
+      * declaration name
+      C namespace names mod and inst are reserved for model and instance 
+      data structure. 
+    * graft_cname .. dictionary of grafted C namespace entries. 
+      C namespace name is the key. Values are lists of tuples with members
+      * C type
+      * C name
     * model_params_table .. model parameter table name
     * instance_params_table .. instance parameter table name
     * ignore .. dictionary of C namespace entries to ignore.
@@ -101,11 +111,6 @@ class VADistiller(
     * instance_params_rename .. dictionary specifying new names for instance parameters
     * model_params_rename .. dictionary specifying new names for model parameters 
     * multiplier_parameter .. multiplier instance parameter name
-    * graft_model_fields .. list of model struct fields to graft
-      A list of tuples with members
-      * type name (int, double)
-      * field name
-    * graft_instance_fields" .. same as previous, this time for instance struct fields
     * graft_model_params .. a dictionary of instance parameters to graft with 
       parameter name for key. Each entry is a dictionary with the following keys: 
       * descr .. parameter description
@@ -260,7 +265,7 @@ class VADistiller(
         # namespace, but they all have the 'type' member which can be 
         # 'int', 'double', 'node'. Mapped C namespace members also have the 
         # 'vaname' member that specifies the corresponding Verilog-A name. 
-        # C namespaces 
+        # Reserved C namespaces 
         #   const    .. global constants
         #   lconst   .. load function constants (updated before each load)
         #   node     .. instance nodes (terminals and internals)
@@ -293,6 +298,8 @@ class VADistiller(
         # declared as part of data["constants_code"]. 
 
         # Name disambiguation prefixes for C namespaces
+        # For inst and mod these are the defaults that can be overridden 
+        # in config under "structures". 
         self.prefix = {
             'const': 'VACONST', 
             'lconst': 'lc', 

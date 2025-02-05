@@ -10,7 +10,7 @@ from textwrap import indent
 from .astlib import *
 
 class StructsMixin:
-    def process_structs(self, tag="defs"):
+    def process_defs(self, tag="defs"):
         """
         *tag* is the tag given to device definitions file at load. 
         """
@@ -74,8 +74,10 @@ class StructsMixin:
         # Next field after GENstate is the first terminal (GENnode1 in SPICE3)
         first_node_field_index = placement.ndx+1
 
-        # Find device instance structure declaration
-        instance_struct, _ = find_struct_or_typedef_decl(ast, self.cfg["instance_struct"])
+        # Get instance structure declaration
+        _, _, tag, struct_name = self.cfg["structures"]["inst"]
+        tag_ast = self.data["ast"][tag]
+        instance_struct, _ = find_struct_or_typedef_decl(tag_ast, struct_name)
         
         # Get state field name
         if self.cfg["style"] == "ngspice":
@@ -190,30 +192,77 @@ class StructsMixin:
             if self.debug>0:
                 print("  Adding state", name)
             
-        # Find device model structure declaration
-        model_struct, _ = find_struct_or_typedef_decl(ast, self.cfg["model_struct"])
-        
         # Get model type field name
         self.data["model_type_field_name"] = instance_struct.decls[model_type_field_index].name
 
         # Get model name field name
         self.data["model_name_field_name"] = instance_struct.decls[model_name_field_index].name
 
-        # Collect model and instance structure fields (only int and double)
-        self._process_struct_fields(model_struct, "mod")
-        self._process_struct_fields(instance_struct, "inst")
-
-        # Graft instance and model fields
-        if "graft_model_fields" in self.cfg:
-            self._graft_fields(self.cfg["graft_model_fields"], "mod")
-        if "graft_instance_fields" in self.cfg:
-            self._graft_fields(self.cfg["graft_instance_fields"], "inst")
-                
         self.data["state_defs"] = state_defs
 
         if self.debug>0 and len(state_defs)>0:
             print("  State fields:")
             print(indent(pformat(state_defs), " "*4))
+
+    def load_structs(self):
+        """
+        Loads structs listed in cfg["structures"]. 
+        Ignores entries listed in cfg["ignore"]. 
+        Grafts C namespace entries listed in cfg["graft_cname"]. 
+        Catalogues collected entries in a C namespace. 
+        """
+        for cname, info in self.cfg["structures"].items():
+            descr_name, pfx, tag, struct_name = info
+            print("  Processing structure:", descr_name, "named", struct_name)
+            
+            # Add disambiguation prefix
+            if pfx in self.prefix:
+                # Already there
+                print("  Tag", tag, "disambiguation prefix changed from", self.prefix[tag], "to", pfx)
+            self.prefix[tag] = pfx
+
+            # Get tag AST
+            tag_ast = self.data["ast"][tag]
+
+            # Get struct AST
+            ast, _ = find_struct_or_typedef_decl(tag_ast, struct_name)
+
+            # Get ignore patterns
+            ignore_patterns = self.cfg["ignore"].get(cname, [])
+
+            # Collect entries
+            for ii, decl in enumerate(ast.decls):
+                # Flag fields are ignored by default
+                if (
+                    isinstance(decl.type, c_ast.TypeDecl) and
+                    isinstance(decl.type.type, c_ast.IdentifierType)
+                ):
+                    name = decl.name
+                    type_name = decl.type.type.names
+
+                    if not isinstance(type_name, list):
+                        print("    Ignoring", cname, "field", name, "due to unsupported type")
+                        continue
+                    
+                    # Unwrap
+                    type_name = type_name[0]
+                    if type_name not in [ "int", "double" ]:
+                        if self.debug>0:
+                            print("    Ignoring", cname, "field", name, "due to unsupported type")
+                        continue
+                    
+                    # Check for ignore
+                    if any([p.match(name) for p in ignore_patterns]):
+                        print("    Ignoring", cname, "field", name, "because it matches an ignore pattern")
+                        continue
+
+                    if self.debug>0:
+                        print("    Adding", cname, "field", name, "of type", type_name)
+                    self._c_add(cname, name, { "type": type_name })
+
+            # Graft entries
+            if cname in self.cfg["graft_cname"]:
+                self._graft_fields(self.cfg["graft_cname"][cname], cname)
 
     def _process_struct_fields(self, struct, c_namespace):
         """

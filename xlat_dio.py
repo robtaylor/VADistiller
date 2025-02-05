@@ -12,6 +12,72 @@ from vadistiller import astlib, transform, compiler, valimit
 common = importlib.import_module("xlat_cfg")
 
 config = {
+    "input_files": {
+        # tag: file
+        "defs":   "dio/diodefs.h", 
+        "dev":    "dio/dio.c",  
+        "param":  "dio/dioparam.c",  
+        "mparam": "dio/diompar.c",  
+        "ask":    "dio/dioask.c", 
+        "mask":   "dio/diomask.c", 
+        "setup":  "dio/diosetup.c",  
+        "temp":   "dio/diotemp.c",  
+        "load":   "dio/dioload.c", 
+    }, 
+	"tree_patches": {
+        "temp": [
+            # Matching forward and reverse current, this loop will be unwrapped
+            # Add a warning if matching fails. 
+            ("""
+                tol=ckt->CKTreltol*cbv;
+                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(1+cbv/(here->DIOtSatCur));
+                for(iter=0 ; iter < 25 ; iter++) {
+                    xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
+                            (here->DIOtSatCur)+1-xbv/vt);
+                    xcbv=here->DIOtSatCur *
+                            (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
+                    if (fabs(xcbv-cbv) <= tol) goto matched;
+                }
+            """, """
+                tol=ckt->CKTreltol*cbv;
+                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*
+                    log(1+cbv/(here->DIOtSatCur));
+                for(iter=0 ; iter < 25 ; iter++) {
+                    xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
+                            (here->DIOtSatCur)+1-xbv/vt);
+                    xcbv=here->DIOtSatCur *
+                            (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
+                    if (fabs(xcbv-cbv) <= tol) break;
+                }
+                if (!(fabs(xcbv-cbv) < tol)) {
+                    SPfrontEnd->IFerrorf(ERR_WARNING, "unable to match forward and reverse diode regions: bv = %g, ibv = %g", xbv, xcbv);
+                }
+            """),
+        ], 
+        "load": [
+            # Store DC current separately before capacitive current is added to it
+            # We need it for simple noise analyses where we ignore the dq/dt part 
+            # of the current (i.e. in small-signal noise analysis the current is 
+            # computed by an operating point analysis thus ignoring dq/dt). 
+            (
+                "cd=cd+*(ckt->CKTstate0 + here->DIOcapCurrent);", 
+                "here->DIOdcCurrent=cd; cd=cd+*(ckt->CKTstate0 + here->DIOcapCurrent);"
+            ), 
+            # Remove self-heating model input initialization
+            (
+                "*(ckt->CKTstate0+here->DIOqth) = model->DIOcth0 * delTemp;", 
+                ";"
+            ), 
+        ], 
+        "noise": [
+            # Use DIOdcCurrent grafted field instead of DIOcurrent state 
+            # to get the resistive part of the current 
+            (
+                "*(ckt->CKTstate0 + inst->DIOcurrent);", 
+                "inst->DIOdcCurrent;"
+            ), 
+        ] if common.config["simplified_noise"]==True else []
+    }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
@@ -48,9 +114,18 @@ Opvar alias c was removed due to a conflict with a terminal name.
     "graft_matrix_entries": {}, 
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
-    # Model and instance structure name
-    "model_struct": "DIOmodel", 
-    "instance_struct": "DIOinstance", 
+    # Data structures
+	"structures": {
+        # cname: name, VA disambiguation prefix, tag, struct name
+        "mod": [ "model", "m", "defs", "DIOmodel" ], 
+        "inst": [ "instance", "i", "defs", "DIOinstance" ], 
+    },
+	# Graft c namespace entries
+    "graft_cname": {
+        "inst": [
+            ("double", "DIOdcCurrent"), 
+        ]
+    }, 
     # Model and instance parameters table
     "model_params_table": "DIOmPTable", 
     "instance_params_table": "DIOpTable", 
@@ -118,11 +193,6 @@ Opvar alias c was removed due to a conflict with a terminal name.
     }, 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Graft model and instance structure fields (replaces a field that exists)
-    "graft_model_fields": [], 
-    "graft_instance_fields": [
-        ("double", "DIOdcCurrent"), 
-    ], 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 
@@ -382,8 +452,7 @@ validation = {
 def prepare(dstl, config):
     # Struct definitions
     dstl.load("dio/diodefs.h", "defs")
-    dstl.process_structs()
-
+    
     # Parameter definitions
     dstl.load("dio/dio.c", "dev")
 
@@ -461,6 +530,12 @@ def prepare(dstl, config):
     ] if common.config["simplified_noise"]==True else [])
 
 def convert(dstl, config):
+    # Process definitions
+    dstl.process_defs()
+
+    # Load structures
+    dstl.load_structs()
+
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN

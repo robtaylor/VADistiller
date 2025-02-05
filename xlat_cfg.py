@@ -21,7 +21,7 @@ converter_debug = 1
 develop = True
 
 # Set to True if you want to skip validation. 
-skip_validation = True
+skip_validation = False
 
 # Validator debug level
 validator_debug = 2
@@ -33,6 +33,7 @@ what = [
     "l", 
     "dio", 
     "jfet", 
+	# "bjt"
 ]
 
 # Converter configuration

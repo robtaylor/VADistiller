@@ -12,6 +12,41 @@ from vadistiller import astlib, transform, compiler, valimit
 common = importlib.import_module("xlat_cfg")
 
 config = {
+	"input_files": {
+        # tag: file
+        "defs":   "jfet/jfetdefs.h", 
+        "dev":    "jfet/jfet.c",  
+        "param":  "jfet/jfetparam.c",  
+        "mparam": "jfet/jfetmpar.c",  
+        "ask":    "jfet/jfetask.c", 
+        "mask":   "jfet/jfetmask.c", 
+        "setup":  "jfet/jfetsetup.c",  
+        "temp":   "jfet/jfettemp.c",  
+        "load":   "jfet/jfetload.c", 
+    }, 
+	"tree_patches": {
+		"load": [
+			# Probably a bug that survived 30+ years
+			(
+				"(!(ckt->CKTmode & MODEINITFIX)) | (!(ckt->CKTmode & MODEUIC));", 
+				"(!(ckt->CKTmode & MODEINITFIX)) || (!(ckt->CKTmode & MODEUIC));", 
+			), 
+			# Store DC current separately before capacitive current is added to it
+			# We need it in noise analysis
+			(
+				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
+				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
+			), 
+		], 
+		"noise": [
+			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
+			# to get the resistive part of the current 
+			(
+				"*(ckt->CKTstate0 + inst->JFETcd);", 
+				"inst->JFETdcCurrent;"
+			), 
+		] if common.config["simplified_noise"]==True else []
+	}, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
@@ -47,9 +82,22 @@ should be set via the simulator's initial conditions mechanism.
     "graft_matrix_entries": {}, 
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
-    # Model and instance structure name
-    "model_struct": "JFETmodel", 
-    "instance_struct": "JFETinstance", 
+    # Data structures
+	"structures": {
+        # cname: name, VA disambiguation prefix, tag, struct name
+        "mod": [ "model", "m", "defs", "JFETmodel" ], 
+        "inst": [ "instance", "i", "defs", "JFETinstance" ], 
+    },
+	# Graft c namespace entries
+    "graft_cname": {
+        "mod": [
+			# JFETtype was removed when we ignored njf and pjf parameters
+			("int", "JFETtype"), 
+		], 
+    	"inst": [
+			("double", "JFETdcCurrent"), 
+		], 
+    }, 
     # Model and instance parameters table
     "model_params_table": "JFETmPTable", 
     "instance_params_table": "JFETpTable", 
@@ -105,14 +153,6 @@ should be set via the simulator's initial conditions mechanism.
     "model_params_rename": {}, 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Graft model and instance structure fields (replaces a field that exists)
-    "graft_model_fields": [
-        # JFETtype was removed when we ignored njf and pjf parameters
-        ("int", "JFETtype"), 
-    ], 
-    "graft_instance_fields": [
-        ("double", "JFETdcCurrent"), 
-    ], 
     # Graft model and instance parameters (updates a parameter that exists)
     "graft_model_params": {
         "type": {
@@ -544,8 +584,7 @@ validation = {
 def prepare(dstl, config):
     # Struct definitions
     dstl.load("jfet/jfetdefs.h", "defs")
-    dstl.process_structs()
-
+    
     # Parameter definitions
     dstl.load("jfet/jfet.c", "dev")
 
@@ -594,6 +633,12 @@ def prepare(dstl, config):
 
 
 def convert(dstl, config):
+    # Process definitions
+    dstl.process_defs()
+
+    # Load structures
+    dstl.load_structs()
+
     # Process parameters
     dstl.process_parameters()
 

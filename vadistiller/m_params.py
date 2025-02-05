@@ -68,6 +68,10 @@ class ParametersMixin:
             ndx +=1
         self.data["mcode2index"] = mcode2index
         self.data["mname2index"] = mname2index
+
+        # Get instance and model structure name
+        _, _, _, instance_struct_name = self.cfg["structures"]["inst"]
+        _, _, _, model_struct_name = self.cfg["structures"]["mod"]
         
         # Process instance parameter setter function
         ast = self.data["ast"][tag_set]
@@ -78,7 +82,7 @@ class ParametersMixin:
         # Translate cp_getvar
         self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
-        self._param_setter(func, self.cfg["instance_struct"], iptab, icode2index)
+        self._param_setter(func, instance_struct_name, iptab, icode2index)
         
         # Model parameter setter
         ast = self.data["ast"][tag_mset]
@@ -89,7 +93,7 @@ class ParametersMixin:
         # Translate cp_getvar
         self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
-        self._param_setter(func,  self.cfg["model_struct"], mptab, mcode2index)
+        self._param_setter(func, model_struct_name, mptab, mcode2index)
         
         # Check parameter types (print warnings)
         self._check_param_types("instance", iptab)
@@ -110,7 +114,7 @@ class ParametersMixin:
         # Find getter function 
         func = func_def(ast, self.cfg["instance_param_read_func"])
         # Extract instance opvars
-        self._param_getter(func, self.cfg["instance_struct"], iptab, icode2index, True)
+        self._param_getter(func, instance_struct_name, iptab, icode2index, True)
         
         # Model parameter getters
         ast = self.data["ast"][tag_mask]
@@ -119,7 +123,7 @@ class ParametersMixin:
         # Find getter function 
         func = func_def(ast, self.cfg["model_param_read_func"])
         # Extract instance opvars
-        self._param_getter(func, self.cfg["model_struct"], mptab, mcode2index, False)
+        self._param_getter(func, model_struct_name, mptab, mcode2index, False)
         
         # Remove value and given fields of ignored parameters
         # At this point they are not mapped to Verilog-A namespace 
@@ -175,12 +179,12 @@ class ParametersMixin:
                 self._c_remove("inst", f)
         
         # Graft instance and model fields
-        # Need to do this now because some fields might have been removed due to ignored parameters
+        # Need to do this again now because some fields might have been removed due to ignored parameters
         # They can be grafted manually so we need to do this now. 
-        if "graft_model_fields" in self.cfg:
-            self._graft_fields(self.cfg["graft_model_fields"], "mod", warn=False)
-        if "graft_instance_fields" in self.cfg:
-            self._graft_fields(self.cfg["graft_instance_fields"], "inst", warn=False)
+        if "mod" in self.cfg["graft_cname"]:
+            self._graft_fields(self.cfg["graft_cname"]["mod"], "mod", warn=False)
+        if "inst" in self.cfg["graft_cname"]:
+            self._graft_fields(self.cfg["graft_cname"]["inst"], "inst", warn=False)
         
         # Graft parameters
         if "graft_model_params" in self.cfg:
@@ -266,7 +270,7 @@ class ParametersMixin:
                 # Settable parameters must have a given flag
                 if self.debug:
                     print("  Warning. Instance parameter", p["name"], "has no given flag.")
-
+        
     def _param_table(self, node, xlat={}):
         """
         Read parameter table from *node*. 

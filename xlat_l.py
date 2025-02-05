@@ -10,6 +10,26 @@ from pycparser import c_ast
 from vadistiller import astlib, transform, compiler
 
 config = {
+	"input_files": {
+        # tag: file
+        "defs":   "ind/inddefs.h", 
+        "dev":    "ind/ind.c",  
+        "param":  "ind/indparam.c",  
+        "mparam": "ind/indmpar.c",  
+        "ask":    "ind/indask.c", 
+        "mask":   "ind/indmask.c", 
+        "setup":  "ind/indsetup.c",  
+        "temp":   "ind/indtemp.c",  
+        "load":   "ind/indload.c", 
+    }, 
+	"tree_patches": {
+		"temp": [
+			(
+				"here->INDdtempGiven && ckt->CKTcurJob && ckt->CKTcurJob->JOBtype != 9;", 
+				"here->INDdtempGiven;"
+			)
+		]
+	}, 
     "comments": """
 Model parameters tc1, tc2, and nt were renamed to model_tc1, model_tc2, 
 and model_nt due to name conflicts with instance parameters. 
@@ -42,9 +62,14 @@ the model.
     "graft_matrix_entries": {}, 
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
-    # Model and instance structure name
-    "model_struct": "sINDmodel", 
-    "instance_struct": "sINDinstance", 
+    # Data structures
+	"structures": {
+        # cname: name, VA disambiguation prefix, tag, struct name
+        "mod": [ "model", "m", "defs", "sINDmodel" ], 
+        "inst": [ "instance", "i", "defs", "sINDinstance" ], 
+    },
+	# Graft c namespace entries
+    "graft_cname": {}, 
     # Model and instance parameters table
     "model_params_table": "INDmPTable", 
     "instance_params_table": "INDpTable", 
@@ -77,9 +102,6 @@ the model.
     }, 
     # Multiplier instance parameter name
     "multiplier_parameter": "m", 
-    # Graft model and instance structure fields (replaces a field that exists)
-    "graft_model_fields": [], 
-    "graft_instance_fields": [], 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 
@@ -183,8 +205,7 @@ validation = {
 def prepare(dstl, config):
     # Struct definitions
     dstl.load("ind/inddefs.h", "defs")
-    dstl.process_structs()
-
+    
     # Parameter definitions
     dstl.load("ind/ind.c", "dev")
 
@@ -215,6 +236,12 @@ def prepare(dstl, config):
     dstl.load("ind/indload.c", "load")
 
 def convert(dstl, config):
+	# Process definitions
+    dstl.process_defs()
+
+    # Load structures
+    dstl.load_structs()
+
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN

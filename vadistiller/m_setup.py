@@ -424,6 +424,7 @@ class SetupMixin:
 
         # Translate variables 
         xlat = self._variable_translator()
+
         transform.StructRefTranslator(
             { model_var: "model", instance_var: "instance", in_ckt_var: "circuit" }, 
             xlat
