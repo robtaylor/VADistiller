@@ -27,11 +27,12 @@ validator_debug = 2
 
 # List of devices to process (i.e. suffixes for xlat_<suffix>.py)
 what = [
-    "r", 
-    "c", 
-    "l", 
-    "dio", 
-    "jfet", 
+    # "r", 
+    # "c", 
+    # "l", 
+    # "dio", 
+    # "jfet", 
+	"bjt"
 ]
 
 # Converter configuration

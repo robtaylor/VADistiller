@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-12-g4b41ed405
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-02-05 11:47:21 UTC
+// Date         : 2025-02-05 13:30:24 UTC
 // Module name  : sp_diode
 // 
 // Notes:
@@ -35,10 +35,10 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
-//      CKTtemp -> (None, '$temperature')
 //    CKTreltol -> ('reltol', '$simparam("reltol", 1e-3)')
 //   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //    CKTepsmin -> ('epsmin', '$simparam("epsmin", 1e-28)')
+//      CKTtemp -> (None, '$temperature')
 //      CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
 //
 // Source files and copyright information:
@@ -364,8 +364,8 @@ module sp_diode(a, c);
   real CONSTe = exp(1.0);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
-  real epsmin = $simparam("epsmin", 1e-28);
   real reltol = $simparam("reltol", 1e-3);
+  real epsmin = $simparam("epsmin", 1e-28);
   real VACONST_tnom = ($simparam("tnom", 27)+273.15);
   real cpscale = $simparam("scale", 1);
 
