@@ -12,6 +12,18 @@ Verilog-A Distiller converts SPICE3 device models from C to Verilog-A. It is int
 
 VADistiller uses the [pycparser library](https://pypi.org/project/pycparser/) for parsing the C code and producing the abstract syntax tree (AST). A toolbox for manipulating C ASTs is included with VADistiller. You will also have to install gcc because VADistiller uses its preprocessor (cpp). The preprocessor must be in the system PATH. 
 
+# Which models does it convert and validate? 
+
+See directory [models](models) for the converted models. Older models may change/improve with newer versions of the converter. 
+
+|Verilog-A device (SPICE)  |Name        |Module       |
+|--------------------------|------------|-------------|
+|Linear resistor           |resistor.va |sp_resistor  |
+|Linear capacitor          |capacitor.va|sp_capacitor |
+|Linear inductor           |inductor.va |sp_inductor  |
+|Diode (levels 1 and 3)    |diode.va    |sp_diode     |
+|JFET level 1              |jfet.va     |sp_jfet      |
+<!--|Gummel-Poon BJT           |bjt.va      |sp_bjt       |-->
 
 # Obtaining Ngspice sources
 
@@ -43,7 +55,7 @@ Make sure /usr/local/bin is in the PATH.
 
 # Running the conversion
 
-A large part of the conversion tools is already in place. At this point VADistiller converts the resistor, the capacitor, the inductor, the diode, and the JFET level 1 model. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
+A large part of the conversion tools is already in place. To try it out edit configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
 * `sources` .. the path where the Ngspice sources are located, 
 * `fake_libc` .. the path where the pycparser's fake libc is located. 
 
