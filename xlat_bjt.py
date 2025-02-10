@@ -417,7 +417,8 @@ end
         "PLACEHOLDER_NQS": """
 //
 // Weil-McNamee model of excess phase
-// Impelemnted as suggested by McAndrew, Huszka, and Coram
+// Impelemnted as suggested by McAndrew, Huszka, and Coramž
+// Excess group delay [s]: BJTexcessPhaseFactor = TD0 = ptf*pi/180*tf
 //
 [#inst,xfinput#] = [#load,0,cbe#]/[#load,0,qb#];
 [#inst,tdscale#] = [#const,voltol#]/[#const,curtol#];
