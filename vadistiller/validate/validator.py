@@ -322,8 +322,9 @@ class Validator:
                         if self.debug>0:
                             print("  cannot adjust skip for first scale")
                         os.chdir(cwd)
-                        return False    
-                
+                        return False
+                    skip1 = ndxs[0]
+                    
                 # Check if the first file's scale lies outside the second file's scale. 
                 # If yes, interpolation is not possible. 
                 if s1.max()>s2.max():
