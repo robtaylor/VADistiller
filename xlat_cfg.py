@@ -19,6 +19,10 @@ converter_debug = 1
 # skips pickling of the distiller object. 
 develop = True
 
+# Set to True if you want to skip model creation
+# Can skip only if distiller was loaded from a pickle file
+skip_creation = True
+
 # Set to True if you want to skip validation. 
 skip_validation = False
 

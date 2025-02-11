@@ -34,6 +34,9 @@ for dev in common.what:
     # Convert
     if not common.skip_conversion:
         print("Converting:", dev)
+
+        # Can we skip model creation? 
+        can_skip_create = False
         
         # Create distiller
         if common.develop:
@@ -44,6 +47,8 @@ for dev in common.what:
                     dstl = pickle.load(f)
                 # Replace config with our own - may cause inconsistencies
                 dstl.cfg = config
+                can_skip_create = True
+                print("Loaded pickled distiller state from", pck)
             except:
                 dstl = None
         else:
@@ -51,6 +56,7 @@ for dev in common.what:
         
         if dstl is None:
             # Create a new one
+            print("Creating a new distiller")
             dstl = VADistiller(config, debug=common.converter_debug)
 
             # Load files
@@ -61,31 +67,41 @@ for dev in common.what:
                 with open(pck, "wb") as f:
                     pickle.dump(dstl, f)
         
-        # Do customizations
-        if hasattr(mod, "customize"):
-            mod.customize(dstl, config)
-        
-        # Do the conversion
-        dstl.convert_model()
+        if can_skip_create and common.skip_creation:
+            print("Skipping model creation")
+        else:
+            # Do customizations
+            if hasattr(mod, "customize"):
+                mod.customize(dstl, config)
+            
+            # Do the conversion
+            dstl.convert_model()
 
-        # Post-conversion customization
-        if hasattr(mod, "customize_post"):
-            mod.customize_post(dstl, config)
+            # Post-conversion customization
+            if hasattr(mod, "customize_post"):
+                mod.customize_post(dstl, config)
 
-        # Output
-        if dstl.debug>0:
-            txt = dstl.va_output()
-            print("\n")
-            print(txt)
+            # Output
+            if dstl.debug>0:
+                txt = dstl.va_output()
+                print("\n")
+                print(txt)
 
     # Validate, if validation information is available
-    if not common.skip_validation and hasattr(mod, "validation"):
-        validation = copy.deepcopy(common.validation)
-        validation.update(mod.validation)
-        validation["workdir"] = "validate_"+dev
-        val = Validator(validation, config, debug=common.validator_debug)
-        retval = val()
-        if retval:
-            print("Validation of", dev, "OK")
+    if common.skip_validation:
+        print("Validation skipped")
+    else:
+        if not hasattr(mod, "validation"):
+            print("Validation setup missing")
         else:
-            raise Exception("Validation of "+dev+" FAILED")
+            print("Validation started")
+            validation = copy.deepcopy(common.validation)
+            validation.update(mod.validation)
+            validation["workdir"] = "validate_"+dev
+            val = Validator(validation, config, debug=common.validator_debug)
+            retval = val()
+            if retval:
+                print("Validation of", dev, "OK")
+            else:
+                raise Exception("Validation of "+dev+" FAILED")
+    
