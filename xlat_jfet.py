@@ -557,7 +557,7 @@ validation = {
             ]
         },
         {	
-            # Mostly good match, buit some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
             # Uses global reference for reltol. 
             "file1": ("traninvn.raw", 0, "time"), 
             "file2": ("traninvnva.raw", 0, "time"), 
@@ -569,7 +569,7 @@ validation = {
             ]
         },
         {	
-            # Mostly good match, buit some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
             # Uses global reference for reltol. 
             "file1": ("traninvp.raw", 0, "time"), 
             "file2": ("traninvpva.raw", 0, "time"), 

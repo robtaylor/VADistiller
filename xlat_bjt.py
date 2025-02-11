@@ -474,28 +474,36 @@ validation = {
     "files": {
         "testn.cir": """
             * DC
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            j1 d g 0 nf m=2 area=3
-            vgs g 0 dc=0
-            vds d 0 dc=0
+            .model t2n2222 npn subs=1 
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
+            q1 c b 0 t2n2222 m=2 area=3
+            vbe b 0 0
+            vce c 0 0
             .control
                 set filetype=binary
-                dc vgs -4 1 1 vds -1 5 0.1
+                dc vbe 0.6 0.8 0.05 vce 0 2 0.01
                 write dcn.raw
                 *rusage all
             .endc
             .end
         """, 
         "testnva.cir": """
-           * DC - Verilog-A
-           .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            n1 d g 0 nf _mfactor=2 area=3 
-            vgs g 0 dc=0
-            vds d 0 dc=0
+            * DC - Verilog-A
+            .model t2n2222 sp_bjt type=1 subs=1 
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
+            n1 c b 0 t2n2222 m=2 area=3
+            vbe b 0 0
+            vce c 0 0
             .control
-                pre_osdi jfet.osdi
+                pre_osdi bjt.osdi
                 set filetype=binary
-                dc vgs -4 1 1 vds -1 5 0.1
+                dc vbe 0.6 0.8 0.05 vce 0 2 0.01
                 write dcnva.raw
                 *rusage all
             .endc
@@ -503,28 +511,38 @@ validation = {
         """, 
         "testp.cir": """
             * DC
-            .model nf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            j1 d g 0 nf m=2 area=3
-            vgs g 0 dc=0
-            vds d 0 dc=0
+            .model t2n2907a pnp subs=1 
+                + is=60.7f nf=1.00 bf=312 vaf=139 
+                + ikf=0.219 ise=26.0p ne=2.00 br=4.00 nr=1.00 
+                + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
+                + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
+                + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
+            q1 c b 0 t2n2907a m=2 area=3
+            vbe b 0 0
+            vce c 0 0
             .control
                 set filetype=binary
-                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                dc vbe -0.6 -0.8 -0.05 vce 0 -2 -0.01
                 write dcp.raw
                 *rusage all
             .endc
             .end
         """, 
         "testpva.cir": """
-           * DC - Verilog-A
-           .model nf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            n1 d g 0 nf _mfactor=2 area=3 
-            vgs g 0 dc=0
-            vds d 0 dc=0
+            * DC - Verilog-A
+            .model t2n2907a sp_bjt type=-1 subs=1 
+                + is=60.7f nf=1.00 bf=312 vaf=139 
+                + ikf=0.219 ise=26.0p ne=2.00 br=4.00 nr=1.00 
+                + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
+                + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
+                + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
+            n1 c b 0 t2n2907a m=2 area=3
+            vbe b 0 0
+            vce c 0 0
             .control
-                pre_osdi jfet.osdi
+                pre_osdi bjt.osdi
                 set filetype=binary
-                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                dc vbe -0.6 -0.8 -0.05 vce 0 -2 -0.01
                 write dcpva.raw
                 *rusage all
             .endc
@@ -532,22 +550,28 @@ validation = {
         """, 
         "testnamp.cir": """
             * Amp
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 1.4k
-            j1 d g s nf m=2 area=3
-            rs s 0 1k
-            rg g 0 1meg
-            c1 in g 1u
-            cblk s 0 100u
-            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .model t2n2222 npn subs=1
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
+            vcc 1 0 10
+            rc 1 c 5.6k
+            q1 c b e t2n2222 m=2 area=3
+            re e 0 1k
+            rb 1 b 1meg
+            c1 in b 1u
+            cblk e 0 100u
+            vin in 0 0 ac=1 sin 0 10m 1k
+            * Avoid trapezoidal ringing
+            .options method=gear
             .control
                 set filetype=binary
-                tran 0.01m 200m 1m uic
+                tran 1u 420m 400m 10u uic
                 write trann.raw
                 ac dec 50 0.1 1g
                 write acn.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(c) vin dec 50 1 1g 1
                 setplot noise1
                 write noisen.raw
                 *rusage all
@@ -556,23 +580,29 @@ validation = {
         """, 
         "testnampva.cir": """
             * Amp - Verilog-A
-            .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 1.4k
-            n1 d g s nf _mfactor=2 area=3 
-            rs s 0 1k
-            rg g 0 1meg
-            c1 in g 1u
-            cblk s 0 100u
-            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .model t2n2222 sp_bjt type=1 subs=1
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
+            vcc 1 0 10
+            rc 1 c 5.6k
+            n1 c b e t2n2222 m=2 area=3
+            re e 0 1k
+            rb 1 b 1meg
+            c1 in b 1u
+            cblk e 0 100u
+            vin in 0 0 ac=1 sin 0 10m 1k
+            * Avoid trapezoidal ringing
+            .options method=gear
             .control
-                pre_osdi jfet.osdi
+                pre_osdi bjt.osdi
                 set filetype=binary
-                tran 0.01m 200m 1m uic
+                tran 1u 420m 400m 10u uic
                 write trannva.raw
                 ac dec 50 0.1 1g
                 write acnva.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(c) vin dec 50 1 1g 1
                 setplot noise1
                 write noisenva.raw
                 *rusage all
@@ -581,22 +611,29 @@ validation = {
         """, 
         "testpamp.cir": """
             * Amp
-            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 1.4k
-            j1 d g s pf m=2 area=3
-            rs s 1 1k
-            rg g 1 1meg
-            c1 in g 1u
-            cblk s 1 100u
-            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .model t2n2907a pnp subs=1
+                + is=60.7f nf=1.00 bf=312 vaf=139 
+                + ikf=0.219 ise=26.0p ne=2.00 br=4.00 nr=1.00 
+                + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
+                + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
+                + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
+            vcc 1 0 10
+            rc 0 c 5.6k
+            q1 c b e t2n2907a m=2 area=3
+            re e 1 1k
+            rb 0 b 1meg
+            c1 in b 1u
+            cblk e 1 100u
+            vin in 0 0 ac=1 sin 0 10m 1k
+            * Avoid trapezoidal ringing
+            .options method=gear
             .control
                 set filetype=binary
-                tran 0.01m 200m 1m uic
+                tran 1u 420m 400m 10u uic
                 write tranp.raw
                 ac dec 50 0.1 1g
                 write acp.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(c) vin dec 50 1 1g 1
                 setplot noise1
                 write noisep.raw
                 *rusage all
@@ -605,23 +642,30 @@ validation = {
         """, 
         "testpampva.cir": """
             * Amp - Verilog-A
-            .model pf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 1.4k
-            n1 d g s pf _mfactor=2 area=3 
-            rs s 1 1k
-            rg g 1 1meg
-            c1 in g 1u
-            cblk s 1 100u
-            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .model t2n2907a sp_bjt type=-1 subs=1
+                + is=60.7f nf=1.00 bf=312 vaf=139 
+                + ikf=0.219 ise=26.0p ne=2.00 br=4.00 nr=1.00 
+                + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
+                + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
+                + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
+            vcc 1 0 10
+            rc 0 c 5.6k
+            n1 c b e t2n2907a m=2 area=3
+            re e 1 1k
+            rb 0 b 1meg
+            c1 in b 1u
+            cblk e 1 100u
+            vin in 0 0 ac=1 sin 0 10m 1k
+            * Avoid trapezoidal ringing
+            .options method=gear
             .control
-                pre_osdi jfet.osdi
+                pre_osdi bjt.osdi
                 set filetype=binary
-                tran 0.01m 200m 1m uic
+                tran 1u 420m 400m 10u uic
                 write tranpva.raw
                 ac dec 50 0.1 1g
                 write acpva.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(c) vin dec 50 1 1g 1
                 setplot noise1
                 write noisepva.raw
                 *rusage all
@@ -630,16 +674,20 @@ validation = {
         """, 
         "testninv.cir": """
             * Inverter
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 2k
-            j1 d g 0 nf m=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
+            .model t2n2222 npn subs=1
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
+            vcc 1 0 5
+            rc 1 c 1k
+            q1 c b 0 t2n2222 m=2 area=3
+            vin in 0 pulse 0 5 1n 0.1n 0.1n 2u 4u
+            rin in b 1k
             .options method=gear reltol=1e-5 itl4=50
             .control
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 0.1n 10u uic
                 write traninvn.raw
                 *rusage all
             .endc
@@ -647,17 +695,21 @@ validation = {
         """, 
         "testninvva.cir": """
             * Inverter - Verilog-A
-            .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 2k
-            n1 d g 0 nf _mfactor=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
+            .model t2n2222 sp_bjt type=1 subs=1
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
+            vcc 1 0 5
+            rc 1 c 1k
+            n1 c b 0 t2n2222 m=2 area=3
+            vin in 0 pulse 0 5 1n 0.1n 0.1n 2u 4u
+            rin in b 1k
             .options method=gear reltol=1e-5 itl4=50
             .control
-                pre_osdi jfet.osdi
+                pre_osdi bjt.osdi
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 0.1n 10u uic
                 write traninvnva.raw
                 *rusage all
             .endc
@@ -665,16 +717,22 @@ validation = {
         """, 
         "testpinv.cir": """
             * Inverter
-            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 2k
-            j1 d g 1 pf m=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
+            .model t2n2907a pnp subs=1
+                + is=60.7f nf=1.00 bf=312 vaf=139 
+                + ikf=0.219 ise=26.0p ne=2.00 br=4.00 nr=1.00 
+                + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
+                + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
+                + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
+            )
+            vcc 1 0 5
+            rc 0 c 1k
+            q1 c b 1 t2n2907a m=2 area=3
+            vin in 0 pulse 0 5 1n 0.1n 0.1n 2u 4u
+            rin in b 1k
             .options method=gear reltol=1e-5 itl4=50
             .control
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 0.1n 10u uic
                 write traninvp.raw
                 *rusage all
             .endc
@@ -682,17 +740,23 @@ validation = {
         """, 
         "testpinvva.cir": """
             * Inverter - Verilog-A
-            .model pf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 2k
-            n1 d g 1 pf _mfactor=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
+            .model t2n2907a sp_bjt type=-1 subs=1
+                + is=60.7f nf=1.00 bf=312 vaf=139 
+                + ikf=0.219 ise=26.0p ne=2.00 br=4.00 nr=1.00 
+                + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
+                + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
+                + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
+            )
+            vcc 1 0 5
+            rc 0 c 1k
+            n1 c b 1 t2n2907a m=2 area=3
+            vin in 0 pulse 0 5 1n 0.1n 0.1n 2u 4u
+            rin in b 1k
             .options method=gear reltol=1e-5 itl4=50
             .control
-                pre_osdi jfet.osdi
+                pre_osdi bjt.osdi
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 0.1n 10u uic
                 write traninvpva.raw
                 *rusage all
             .endc
@@ -721,34 +785,34 @@ validation = {
             "file2": ("dcnva.raw", 0), 
             "vectors": [ 
                 # (vector in file1, vector in file2, abstol)
-                ("i(vds)", "i(vds)", 1e-12), 
-                ("i(vgs)", "i(vgs)", 1e-12), 
+                ("i(vce)", "i(vce)", 1e-12), 
+                ("i(vbe)", "i(vbe)", 1e-12), 
             ]
         }, 
         {	
             "file1": ("dcp.raw", 0), 
             "file2": ("dcpva.raw", 0), 
             "vectors": [ 
-                ("i(vds)", "i(vds)", 1e-12), 
-                ("i(vgs)", "i(vgs)", 1e-12), 
+                ("i(vce)", "i(vce)", 1e-12), 
+                ("i(vbe)", "i(vbe)", 1e-12), 
             ]
         }, 
         {	
             "file1": ("trann.raw", 0, "time"), 
             "file2": ("trannva.raw", 0, "time"), 
             "interpolate": True, 
-            "skip": 1, 
+            "skip": 0, 
             "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
+                ("v(c)", "v(c)", 1e-6), 
+                ("i(vcc)", "i(vcc)", 1e-12), 
             ]
         },
         {	
             "file1": ("acn.raw", 0), 
             "file2": ("acnva.raw", 0), 
             "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
+                ("v(c)", "v(c)", 1e-6), 
+                ("i(vcc)", "i(vcc)", 1e-12), 
             ]
         },
         {	
@@ -756,29 +820,30 @@ validation = {
             "file2": ("noisenva.raw", 0), 
             "vectors": [ 
                 ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_j1", "onoise_n1", 1e-60), 
-                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_q1", "onoise_n1", 1e-60), 
+                ("onoise_q1_rc", "onoise_n1_rc", 1e-60), 
+                ("onoise_q1_rb", "onoise_n1_rb", 1e-60), 
+                ("onoise_q1_re", "onoise_n1_re", 1e-60), 
+                ("onoise_q1_ic", "onoise_n1_ic", 1e-60), 
+                ("onoise_q1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
         {	
             "file1": ("tranp.raw", 0, "time"), 
             "file2": ("tranpva.raw", 0, "time"), 
             "interpolate": True, 
-            "skip": 1, 
+            "skip": 0, 
             "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
+                ("v(c)", "v(c)", 1e-6), 
+                ("i(vcc)", "i(vcc)", 1e-12), 
             ]
         },
         {	
             "file1": ("acp.raw", 0), 
             "file2": ("acpva.raw", 0), 
             "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
+                ("v(c)", "v(c)", 1e-6), 
+                ("i(vcc)", "i(vcc)", 1e-12), 
             ]
         },
         {	
@@ -786,35 +851,36 @@ validation = {
             "file2": ("noisepva.raw", 0), 
             "vectors": [ 
                 ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_j1", "onoise_n1", 1e-60), 
-                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_q1", "onoise_n1", 1e-60), 
+                ("onoise_q1_rc", "onoise_n1_rc", 1e-60), 
+                ("onoise_q1_rb", "onoise_n1_rb", 1e-60), 
+                ("onoise_q1_re", "onoise_n1_re", 1e-60), 
+                ("onoise_q1_ic", "onoise_n1_ic", 1e-60), 
+                ("onoise_q1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
         {	
-            # Mostly good match, buit some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
             # Uses global reference for reltol. 
             "file1": ("traninvn.raw", 0, "time"), 
             "file2": ("traninvnva.raw", 0, "time"), 
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("v(d)", "v(d)", 1e-6, "global"), 
-                ("i(vdd)", "i(vdd)", 1e-12, "global"), 
+                ("v(c)", "v(c)", 1e-6, "global"), 
+                ("i(vcc)", "i(vcc)", 1e-12, "global"), 
             ]
         },
         {	
-            # Mostly good match, buit some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
             # Uses global reference for reltol. 
             "file1": ("traninvp.raw", 0, "time"), 
             "file2": ("traninvpva.raw", 0, "time"), 
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("v(d)", "v(d)", 1e-6, "global"), 
-                ("i(vdd)", "i(vdd)", 1e-12, "global"), 
+                ("v(c)", "v(c)", 1e-6, "global"), 
+                ("i(vcc)", "i(vcc)", 1e-12, "global"), 
             ]
         },
     ]
