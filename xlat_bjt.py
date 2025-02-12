@@ -274,6 +274,9 @@ xf2) when the excess phase parameter (ptf) is nonzero.
             re.compile("^cbhat$"), 
         ],
         "noise": [
+            re.compile("^tempOnoise$"), 
+            re.compile("^tempInoise$"), 
+            re.compile("^i$"), 
         ]
     }, 
     # Parameter renaming
