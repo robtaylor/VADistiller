@@ -21,9 +21,18 @@ import importlib, copy, pickle
 from vadistiller.distiller import VADistiller
 from vadistiller.validate.validator import Validator
 
+import sys
+
 common = importlib.import_module("xlat_cfg")
 
-for dev in common.what: 
+# If an argument is specified it is the name of the device to convert
+if len(sys.argv)>1:
+    what = [ sys.argv[1] ]
+else:
+    what = common.what
+
+for dev in what: 
+    print("Processing", dev)
     # Get device-specific configuration
     mod = importlib.import_module("xlat_"+dev)
 
@@ -32,64 +41,64 @@ for dev in common.what:
     config.update(mod.config)
 
     # Convert
-    if not common.skip_conversion:
-        print("Converting:", dev)
-
-        # Can we skip model creation? 
-        can_skip_create = False
-        
-        # Create distiller
-        if common.develop:
-            pck = "xlat_"+dev+".pck"
-            try:
-                # Try loading pickled distiller
-                with open(pck, "rb") as f:
-                    dstl = pickle.load(f)
-                # Replace config with our own - may cause inconsistencies
-                dstl.cfg = config
-                can_skip_create = True
-                print("Loaded pickled distiller state from", pck)
-            except:
-                dstl = None
-        else:
+    
+    # Can we skip model conversion? 
+    can_skip_conversion = False
+    
+    # Create distiller
+    if common.develop:
+        pck = "xlat_"+dev+".pck"
+        try:
+            # Try loading pickled distiller
+            with open(pck, "rb") as f:
+                dstl = pickle.load(f)
+            # Replace config with our own - may cause inconsistencies
+            dstl.cfg = config
+            can_skip_conversion = True
+            print("Loaded pickled distiller state from", pck)
+        except:
             dstl = None
+    else:
+        dstl = None
+    
+    if dstl is None:
+        # Create a new one
+        print("Creating a new distiller")
+        dstl = VADistiller(config, debug=common.converter_debug)
+
+        # Load files
+        dstl.load_input_files()
+
+        if common.develop:
+            # Pickle it for later use (so we can skip parsing)
+            with open(pck, "wb") as f:
+                pickle.dump(dstl, f)
+    
+    if can_skip_conversion and common.skip_conversion:
+        print("Skipping model conversion")
+    else:
+        print("Converting:", dev)
         
-        if dstl is None:
-            # Create a new one
-            print("Creating a new distiller")
-            dstl = VADistiller(config, debug=common.converter_debug)
-
-            # Load files
-            dstl.load_input_files()
-
-            if common.develop:
-                # Pickle it for later use (so we can skip parsing)
-                with open(pck, "wb") as f:
-                    pickle.dump(dstl, f)
+        # Do customizations
+        if hasattr(mod, "customize"):
+            mod.customize(dstl, config)
         
-        if can_skip_create and common.skip_creation:
-            print("Skipping model creation")
-        else:
-            # Do customizations
-            if hasattr(mod, "customize"):
-                mod.customize(dstl, config)
-            
-            # Do the conversion
-            dstl.convert_model()
+        # Do the conversion
+        dstl.convert_model()
 
-            # Post-conversion customization
-            if hasattr(mod, "customize_post"):
-                mod.customize_post(dstl, config)
+        # Post-conversion customization
+        if hasattr(mod, "customize_post"):
+            mod.customize_post(dstl, config)
 
-            # Output
-            if dstl.debug>0:
-                txt = dstl.va_output()
-                print("\n")
-                print(txt)
+        # Output
+        if dstl.debug>0:
+            txt = dstl.va_output()
+            print("\n")
+            print(txt)
 
     # Validate, if validation information is available
     if common.skip_validation:
-        print("Validation skipped")
+        print("Skipping validation")
     else:
         if not hasattr(mod, "validation"):
             print("Validation setup missing")

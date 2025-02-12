@@ -5,6 +5,7 @@
 # Common configuration
 
 # Set to True to skip conversion and go straight to validation
+# Can skip only if distiller was loaded from a pickle file
 skip_conversion = False
 
 # Converter debug level
@@ -19,23 +20,19 @@ converter_debug = 1
 # skips pickling of the distiller object. 
 develop = True
 
-# Set to True if you want to skip model creation
-# Can skip only if distiller was loaded from a pickle file
-skip_creation = True
-
 # Set to True if you want to skip validation. 
-skip_validation = False
+skip_validation = False	
 
 # Validator debug level
 validator_debug = 2
 
 # List of devices to process (i.e. suffixes for xlat_<suffix>.py)
 what = [
-    # "r", 
-    # "c", 
-    # "l", 
-    # "dio", 
-    # "jfet", 
+    "r", 
+    "c", 
+    "l", 
+    "dio", 
+    "jfet", 
 	"bjt"
 ]
 
