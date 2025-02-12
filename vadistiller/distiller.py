@@ -29,7 +29,14 @@ class VADistiller(
     Config is a dictionary with following members:
     
     Generic config
-    * comments .. comments to add in the file header
+    * opvars_intnodes .. switch that enables inclusion of opvars that cause internals 
+      nodes to be added by OpenVAF. Requires manual intervention in the configuration 
+      of individual devices. 
+    * simplified_noise .. switch that enables simplified noise evaluation where only 
+      the DC part of the current is used. When this option is enabled no extra 
+      internal nodes are created and the model is not appropriate for advanced noise 
+      analyses (e.g. transient noise). Requires manual intervention in the configuration 
+      of individual devices. 
     * style .. 'ngspice' or 'spice3'
     * sources .. path to spice sources
     * devices_directory .. path relative to sources where SPICE3 device sources are located
@@ -59,6 +66,23 @@ class VADistiller(
       and the translation is $simparam(cp_getvar_name, default). 
     
     Device-specific config
+    * input_files .. a dictionary with AST tag for key and file name for value. 
+      These files are loaded and used in conversion. Certain tags are reserved: 
+      * defs .. structure definitions (header file)
+      * dev .. parameter lists
+      * param .. instance parameter setters
+      * mparam .. model parameter setters
+      * ask .. instance parameter getters
+      * mask .. model parameter getters
+      * setup .. device setup
+      * temp .. device temperature dependence
+      * load .. device load function (dc and transient)
+      * noise .. device noise evaluation
+    * tree_patches .. dictionary of tree patches. These patches are matches 
+      based on te compiled AST. 
+      AST tag is the key. Values are lists of tuples where the first member 
+      is the old code and the second member is the new code. 
+    * comments .. comments to add in the file header
     * va_file .. output Verilog-A file name
     * va_module .. Verilog-A module name
     * terminals .. list of Verilog-A terminal names in the same order as in SPICE
