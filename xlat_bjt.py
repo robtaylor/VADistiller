@@ -762,6 +762,61 @@ validation = {
             .endc
             .end
         """, 
+        "testnqs.cir": """
+            * NQS test
+            .model t2n2222 npn subs=1
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1 ptf=0
+            vcc c 0 5
+            ib 0 b 10u ac=1
+            q1 c b 0 t2n2222
+            .control
+                set units=radians
+                destroy all
+                set filetype=binary
+                ac dec 1000 10 4meg
+                let ph=unwrap(phase(-i(vcc)))
+                altermod t2n2222 ptf = 20n/0.5n*180/3.14159265
+                ac dec 1000 10 4meg
+                let ph=unwrap(phase(-i(vcc)))
+                let exph=ph-ac1.ph
+                let tg = deriv(exph)/2/pi
+                * plot tg
+                write acnqs.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testnqsva.cir": """
+            * NQS test
+            .model t2n2222 sp_bjt type=1 subs=1
+                + is=19f bf=150 vaf=100 ikf=0.18 ise=50p 
+                + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
+                + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
+                + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1 ptf=0
+            vcc c 0 5
+            ib 0 b 10u ac=1
+            n1 c b 0 t2n2222
+            .control
+                pre_osdi bjt.osdi
+                set units=radians
+                destroy all
+                set filetype=binary
+                ac dec 1000 10 4meg
+                let ph=unwrap(phase(-i(vcc)))
+                altermod t2n2222 ptf = 20n/0.5n*180/3.14159265
+                ac dec 1000 10 4meg
+                let ph=unwrap(phase(-i(vcc)))
+                let exph=ph-ac1.ph
+                let tg = deriv(exph)/2/pi
+                * plot tg
+                write acnqsva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
     }, 
     "run": [
         ["$(NGSPICE)", "-b", "testn.cir"], 
@@ -776,6 +831,8 @@ validation = {
         ["$(NGSPICE)", "-b", "testninvva.cir"], 
         ["$(NGSPICE)", "-b", "testpinv.cir"], 
         ["$(NGSPICE)", "-b", "testpinvva.cir"], 
+        ["$(NGSPICE)", "-b", "testnqs.cir"], 
+        ["$(NGSPICE)", "-b", "testnqsva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -881,6 +938,18 @@ validation = {
             "vectors": [ 
                 ("v(c)", "v(c)", 1e-6, "global"), 
                 ("i(vcc)", "i(vcc)", 1e-12, "global"), 
+            ]
+        },
+        {	
+            # NQS model is SPICE BJT uses approximation in time domain and exact expression 
+            # in frequency domain. Since Verilog-A uses approximation for both we can expect 
+            # the extra group delay to be close, but not equal up to a certain frequency. 
+            # We simulate up to 4MHz and compare with 5ns tolerance. The expected value 
+            # of the group delay is 20ns. 
+            "file1": ("acnqs.raw", 0, "frequency"), 
+            "file2": ("acnqsva.raw", 0, "frequency"), 
+            "vectors": [ 
+                ("tg", "tg", 1e-9), 
             ]
         },
     ]
