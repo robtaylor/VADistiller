@@ -252,17 +252,12 @@ xf2) when the excess phase parameter (ptf) is nonzero.
             re.compile("^gcsub$"), 
             # Opvars for accessing nodes
             re.compile("^.*node$"), 
-            # Comment out if you want opvars for bjt currents and power
-            # Adds extra internal nodes to the bjt
+        ]+([
+            # Opvars that might add implicit equations
             re.compile("^ic$"), 
             re.compile("^ib$"), 
             re.compile("^ie$"), 
             re.compile("^isubs$"), 
-            re.compile("^p$"), 
-        ]+([
-            # Opvars that might add implicit equations
-            re.compile("^i_g$"), re.compile("^i_d$"), 
-            re.compile("^i_s$"), re.compile("^i_gd$"), 
             re.compile("^p$"), 
         ] if common.config["opvars_intnodes"]==False else []), 
         "inst": [
@@ -271,16 +266,14 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         ], 
         "load": [
             re.compile("^m$"), 
-            re.compile("^delvgs$"), 
-            re.compile("^delvgd$"), 
-            re.compile("^delvds$"), 
-            re.compile("^cghat$"), 
-            re.compile("^cdhat$"), 
+            re.compile("^delvbe$"), 
+            re.compile("^delvbc$"), 
+            re.compile("^delvbcx$"), 
+            re.compile("^delvrci$"), 
+            re.compile("^cchat$"), 
+            re.compile("^cbhat$"), 
         ],
         "noise": [
-            re.compile("^tempOnoise$"), 
-            re.compile("^tempInoise$"), 
-            re.compile("^i$"), 
         ]
     }, 
     # Parameter renaming
@@ -417,7 +410,7 @@ end
         "PLACEHOLDER_NQS": """
 //
 // Weil-McNamee model of excess phase
-// Impelemnted as suggested by McAndrew, Huszka, and Coramž
+// Implemented as suggested by McAndrew, Huszka, and Coram
 // Excess group delay [s]: BJTexcessPhaseFactor = TD0 = ptf*pi/180*tf
 //
 [#inst,xfinput#] = [#load,0,cbe#]/[#load,0,qb#];
