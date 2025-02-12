@@ -16,14 +16,14 @@ VADistiller uses the [pycparser library](https://pypi.org/project/pycparser/) fo
 
 See directory [models](models) for the converted models. Older models may change/improve with newer versions of the converter. 
 
-|Verilog-A device (SPICE)  |Name        |Module       |
+|Verilog-A device (SPICE)  |File        |Module       |
 |--------------------------|------------|-------------|
 |Linear resistor           |resistor.va |sp_resistor  |
 |Linear capacitor          |capacitor.va|sp_capacitor |
 |Linear inductor           |inductor.va |sp_inductor  |
 |Diode (levels 1 and 3)    |diode.va    |sp_diode     |
 |JFET level 1              |jfet.va     |sp_jfet      |
-<!--|Gummel-Poon BJT           |bjt.va      |sp_bjt       |-->
+|Gummel-Poon BJT           |bjt.va      |sp_bjt       |
 
 # Obtaining Ngspice sources
 
