@@ -701,7 +701,7 @@ class VAOutputMixin:
         txt += dumper(ast) + "\n"
 
         # Encountered ckt members that map to global constants
-        for member, cname in self.data["ckt_members"]:
+        for member, cname in sorted(list(self.data["ckt_members"])):
             # Only global constants
             if cname!="const":
                 continue
@@ -716,7 +716,7 @@ class VAOutputMixin:
             txt += (" "*ind) + self.vaTypeMap[desc["type"]]+" "+desc["vaname"]+" = "+desc["verbatim"]+";\n"
 
         # Encountered cp variables that map to global constants
-        for varname, cname in self.data["cp_vars"]:
+        for varname, cname in sorted(list(self.data["cp_vars"])):
             const_name, xl = self.cfg["cp_var_translate"][varname]
             # Do we have aa translation for inlining
             if xl is None:
@@ -728,7 +728,7 @@ class VAOutputMixin:
         # Just declare, set later
         txt += "\n"
         txt += (" "*ind) + "// Evaluation constants\n"
-        for member, cname in self.data["ckt_members"]:
+        for member, cname in sorted(list(self.data["ckt_members"])):
             # Only load constants
             if cname!="lconst":
                 continue
