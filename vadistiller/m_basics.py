@@ -49,6 +49,7 @@ paramFlagExtractorCode = """
     unsigned int codeMacroMODEINITTRAN      = MODEINITTRAN;
     unsigned int codeMacroMODEINITPRED      = MODEINITPRED;
     unsigned int codeMacroMODEINITJCT       = MODEINITJCT;
+	unsigned int codeMacroMODEINITFIX       = MODEINITFIX;
     unsigned int codeMacroMODETRAN          = MODETRAN;
     unsigned int codeMacroMODETRANOP        = MODETRANOP;
     unsigned int codeMacroMODEUIC           = MODEUIC;

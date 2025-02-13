@@ -135,10 +135,11 @@ class LoadMixin:
         # If off paraneter is present, set it to False
         if (
             "off_parameter" in self.cfg and
-            self.cfg["off_parameter"] in self.iname2index
+            self.cfg["off_parameter"] is not None and 
+            self.cfg["off_parameter"] in self.data["iname2index"]
         ):  
-            ndx = self.iname2index[self.cfg["off_parameter"]]
-            field = self.iptab[ndx]["memberName"]
+            ndx = self.data["iname2index"][self.cfg["off_parameter"]]
+            field = self.data["iptab"][ndx]["memberName"]
             xlat[("instance", field)] = 0
         
         lim_init_code = None
@@ -155,8 +156,10 @@ class LoadMixin:
         print("  "+compiler.dump_c(lim_init_code, 2))
         print("  ---------")
             
-        # Model input code
-        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"]
+        # Model input code active when CKTmode has MODETRAN|MODEINITFIX and here->DEVoff=0
+        
+        xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"] | self.code2pflag["MODEINITFIX"]
+        
         input_code = None
         for node, placement, _ in Hierarchy(load_func).matches(
             lambda node: isinstance(node, c_ast.If)

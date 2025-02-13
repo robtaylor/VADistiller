@@ -33,7 +33,8 @@ what = [
     "l", 
     "dio", 
     "jfet", 
-	"bjt"
+	"bjt", 
+	# "mos1", 
 ]
 
 # Converter configuration
@@ -118,6 +119,8 @@ config = {
     }, 
     # Tag reactive part of the model by default
     "tag_react_model": True, 
+	# Off parameter name
+	"off_parameter": "off"
 }
 
 # Validation configuration
