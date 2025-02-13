@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-12-g4b41ed405
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-02-12 12:37:52 UTC
+// Date         : 2025-02-13 11:06:31 UTC
 // Module name  : sp_bjt
 // 
 // Notes:
@@ -45,9 +45,9 @@
 //
 // CKTcircuit member mapping
 //      CKTtemp -> (None, '$temperature')
+//      CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
 //   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //    CKTabstol -> ('curtol', '$simparam("abstol", 1e-12)')
-//      CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
 //   CKTvoltTol -> ('voltol', '$simparam("vntol", 1e-6)')
 //
 // Source files and copyright information:
@@ -462,7 +462,6 @@ module sp_bjt(c, b, e, sub);
   real czbx;
   real czbxf2;
   real czsub;
-  real denom;
   real dqbdvc;
   real dqbdve;
   real evbc;
@@ -505,14 +504,12 @@ module sp_bjt(c, b, e, sub);
   real vbcx;
   real load_vbe;
   real vbx;
-  real vce;
   real vsub;
   real load_vt;
   real vtc;
   real vte;
   real vtn;
   real vts;
-  real xfact;
   real xjtf;
   real xmc;
   real xme;
@@ -564,8 +561,8 @@ module sp_bjt(c, b, e, sub);
   real CONSTe = exp(1.0);
   real VACONSTcharge = 1.6021766208e-19;
   real VACONSTboltz = 1.38064852e-23;
-  real curtol = $simparam("abstol", 1e-12);
   real voltol = $simparam("vntol", 1e-6);
+  real curtol = $simparam("abstol", 1e-12);
   real VACONST_tnom = ($simparam("tnom", 27)+273.15);
 
   // Evaluation constants

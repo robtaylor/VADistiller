@@ -604,6 +604,26 @@ class TranslationMixin:
         for vaname in removed:
             self._va_remove(vaname)
 
+    def _unused_locals(self, cname, ast):
+        """
+        Find unused local variables and remove their declarations.  
+        """
+        candidates = { v["vaname"]: 0 for k, v in self.cname[cname].items() }
+
+        # Look for identifiers, count occurences
+        for n, p, _ in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.ID)
+        ):
+            if n.name in candidates:
+                candidates[n.name] +=1
+        
+        # Names to remove
+        if self.debug:
+            print("  Removing unused local variables")
+
+        for n in [n for n, c in candidates.items() if c==0]:
+            self._va_remove(n)
+        
     def _ignore_states(self, ast, ckt_var, instance_var):
         """
         Ignores states matching patterns in cfg["ignore"]["state"] 

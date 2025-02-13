@@ -422,6 +422,9 @@ class SetupMixin:
         # Process ignored local variables
         self._ignore_locals("setup", setup_func)
 
+        # Remove unused locals
+        self._unused_locals("setup", setup_func)
+
         # Translate variables 
         xlat = self._variable_translator()
 

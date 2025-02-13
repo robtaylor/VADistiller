@@ -365,6 +365,9 @@ class LoadMixin:
         # Process ignored local variables
         self._ignore_locals("load", load_func)
 
+        # Remove unused locals
+        self._unused_locals("load", load_func)
+       
         # Process ignored states (in same way as ignored local varables)
         # Assignments to states take place only in the load function 
         self._ignore_states(load_func, in_ckt_var, instance_var)

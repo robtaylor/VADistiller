@@ -141,9 +141,6 @@ should be set via the simulator's initial conditions mechanism.
             re.compile("^cdhat$"), 
         ],
         "noise": [
-            re.compile("^tempOnoise$"), 
-            re.compile("^tempInoise$"), 
-            re.compile("^i$"), 
         ]
     }, 
     # Parameter renaming

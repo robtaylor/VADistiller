@@ -176,9 +176,6 @@ Opvar alias c was removed due to a conflict with a terminal name.
             re.compile("^cdhat$"), 
         ],
         "noise": [
-            re.compile("^tempOnoise$"), 
-            re.compile("^tempInoise$"), 
-            re.compile("^i$"), 
             re.compile("^Check_th$"), 
             re.compile("^dIth_dVdio$"), 
             re.compile("^dIth_dVrs$"), 

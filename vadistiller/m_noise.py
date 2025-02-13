@@ -360,6 +360,9 @@ class NoiseMixin:
 
         # Process ignored local variables
         self._ignore_locals("noise", noise_func)
+
+        # Remove unused locals
+        self._unused_locals("noise", noise_func)
         
         # Remove assignments to non-existent fields
         transform.nonexistent_field_reduction(noise_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)

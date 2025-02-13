@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-12-g4b41ed405
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-02-12 08:14:31 UTC
+// Date         : 2025-02-13 11:06:10 UTC
 // Module name  : sp_jfet
 // 
 // Notes:
@@ -242,7 +242,6 @@ module sp_jfet(d, g, s);
   real vgdt;
   real load_vgs;
   real vgst;
-  real xfact;
   real load_vto;
   real apart;
   real cpart;
