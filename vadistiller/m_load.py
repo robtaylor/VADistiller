@@ -132,7 +132,8 @@ class LoadMixin:
 
         # Limiting initialization code
         xlat[("circuit", "CKTmode")] = self.code2pflag["MODEINITJCT"]
-        # If off paraneter is present, set it to False
+
+        # If off parameter is present, set it to False
         if (
             "off_parameter" in self.cfg and
             self.cfg["off_parameter"] is not None and 
@@ -153,19 +154,21 @@ class LoadMixin:
                 break
         
         print("  --------- limiting initialization code")
-        print("  "+compiler.dump_c(lim_init_code, 2))
+        if lim_init_code is not None:
+            print("  "+compiler.dump_c(lim_init_code, 2))
+        else:
+            print("  -- NOT FOUND --")
         print("  ---------")
-            
+        
         # Model input code active when CKTmode has MODETRAN|MODEINITFIX and here->DEVoff=0
-        
         xlat[("circuit", "CKTmode")] = self.code2pflag["MODETRAN"] | self.code2pflag["MODEINITFIX"]
-        
         input_code = None
         for node, placement, _ in Hierarchy(load_func).matches(
             lambda node: isinstance(node, c_ast.If)
         ):  
             p = transform.find_if_chain_active_branch(placement, xlat, svars)
-            if code is not None:
+            # Not found !!!!
+            if p is not None:
                 code = p.node()
                 input_code = code
                 placement.replace(
@@ -179,7 +182,10 @@ class LoadMixin:
                 break
         
         print("  --------- model input code")
-        print("  "+compiler.dump_c(input_code, 2))
+        if input_code is not None:
+            print("  "+compiler.dump_c(input_code, 2))
+        else:
+            print("  -- NOT FOUND --")
         print("  ---------")
 
         # Change limit functions, collect check flags

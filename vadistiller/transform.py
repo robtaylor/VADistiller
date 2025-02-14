@@ -647,6 +647,7 @@ def find_if_chain_active_branch(placement, xlat, struct_vars):
     
     c = evaluate.eval_expr(node.cond, xlat, struct_vars)
     # print(dump_c(node.cond), "=", c)
+    # print(xlat)
     if c is None:
         return None
     
