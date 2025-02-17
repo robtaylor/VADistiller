@@ -27,6 +27,7 @@ skip_validation = False
 validator_debug = 2
 
 # List of devices to process (i.e. suffixes for xlat_<suffix>.py)
+# when xlat.py is invoked without arguments. 
 what = [
     "r", 
     "c", 
@@ -120,7 +121,9 @@ config = {
     # Tag reactive part of the model by default
     "tag_react_model": True, 
 	# Off parameter name
-	"off_parameter": "off"
+	"off_parameter": "off", 
+	# Multiplier instance parameter name
+    "multiplier_parameter": "m", 
 }
 
 # Validation configuration

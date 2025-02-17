@@ -191,8 +191,6 @@ Opvar alias c was removed due to a conflict with a terminal name.
         "wm": "model_wm", 
         "wp": "model_wp", 
     }, 
-    # Multiplier instance parameter name
-    "multiplier_parameter": "m", 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 

@@ -151,8 +151,6 @@ should be set via the simulator's initial conditions mechanism.
         "igd": "i_gd",
     }, 
     "model_params_rename": {}, 
-    # Multiplier instance parameter name
-    "multiplier_parameter": "m", 
     # Graft model and instance parameters (updates a parameter that exists)
     "graft_model_params": {
         "type": {

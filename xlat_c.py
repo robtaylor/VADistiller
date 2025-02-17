@@ -107,8 +107,6 @@ the model.
         "bv_max": "model_bv_max", 
         "cap": "model_cap", 
     }, 
-    # Multiplier instance parameter name
-    "multiplier_parameter": "m", 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 

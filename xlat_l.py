@@ -102,8 +102,6 @@ the model.
         "tc2": "model_tc2", 
         "nt": "model_nt", 
     }, 
-    # Multiplier instance parameter name
-    "multiplier_parameter": "m", 
     # Graft model and instance parameters (replaces a parameter that exists)
     "graft_model_params": {},
     "graft_instance_params": {}, 

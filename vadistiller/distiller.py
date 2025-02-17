@@ -65,6 +65,7 @@ class VADistiller(
       translation is performed, i.e. constant name is equal to cp_getvar name, 
       and the translation is $simparam(cp_getvar_name, default). 
 	* off_parameter .. name of the off parameter. Used in DEVload() processing. 
+    * multiplier_parameter .. multiplier instance parameter name
     
     Device-specific config
     * input_files .. a dictionary with AST tag for key and file name for value. 
@@ -136,7 +137,6 @@ class VADistiller(
         All assignments to ignored local variables are removed. 
     * instance_params_rename .. dictionary specifying new names for instance parameters
     * model_params_rename .. dictionary specifying new names for model parameters 
-    * multiplier_parameter .. multiplier instance parameter name
     * graft_model_params .. a dictionary of instance parameters to graft with 
       parameter name for key. Each entry is a dictionary with the following keys: 
       * descr .. parameter description
