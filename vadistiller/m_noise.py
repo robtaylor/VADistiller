@@ -32,6 +32,28 @@ class NoiseMixin:
 
         return dens_var, log_dens_var
 
+    def _replace_f_with_one(self, ast, in_data_var):
+        pat = compiler.ccex(in_data_var+"->freq")
+        # Remove scaling with f (assume f=1)
+        transform.remove_mfactor_scaling(ast, pat)
+        pat = compiler.ccex("1")
+        # Just in case replace remaining occurences of f with 1
+        for n, p, _ in Hierarchy(ast).matches(node=pat):
+            p.replace(c_ast.Constant("int", "1"))
+
+    def _f_pow_exp(self, ast, in_data_var):
+        nexp = None
+        pat = compiler.ccex("pow("+in_data_var+"->freq, _)")
+        for n, p, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
+            nexp = n.args.exprs[1]
+        # Remove scaling with f (assume f=1)
+        if nexp is not None:
+            transform.remove_mfactor_scaling(ast, pat, wildcard="_")
+        # Just in case replace remaining occurences of f with 1
+        for n, p, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
+            p.replace(c_ast.Constant("int", "1"))
+        return nexp
+
     def process_noise(self, tag="noise"):
         if self.debug>0:
             print("Processing device noise")
@@ -45,6 +67,9 @@ class NoiseMixin:
         in_ckt_var = noise_func.decl.type.args.params[3].name
         in_data_var = noise_func.decl.type.args.params[4].name
         in_ondens_var = noise_func.decl.type.args.params[5].name
+
+        # Initial if folding
+        transform.fold_ifs(noise_func, self.cfg["initial_if_folding"], None)
 
         # Find static char* _[_] = {}
         # Extract noise source names, remove leading . and _, rename 1overf to flicker
@@ -301,20 +326,40 @@ class NoiseMixin:
                 # Remove noise evaluation call
                 placement.replace(c_ast.EmptyStatement())
         
+        transform.case_to_if(noise_func)
+        
         # Find flicker noise computations, i.e. 
         # assignments of the form: dens_var[some_index] *= ...
         pat = compiler.ccex(dens_var + "[_] *= _")
         for node, placement, _ in Hierarchy(noise_func).matches(node=pat, wildcard="_"):
             # Remove first occurence of 1/f
             ok = False
+            nexp = None
             if not ok:
-                # Look for something/f where f is in_data_var->freq
+                # Look for _/f where f is in_data_var->freq
                 pat1 = compiler.ccex("_ / " + in_data_var+"->freq")
                 n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
                 if n1 is not None:
                     # Found it, replace f with 1
                     p1.replace(n1.left)
                     nexp = c_ast.Constant("double", "1")
+                    ok = True
+            if not ok:
+                # Look for _/(f*_*_*_) where f is in_data_var->freq
+                pat1 = compiler.ccex("_ / (" + in_data_var+"->freq * _ * _ * _)")
+                n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
+                if n1 is not None:
+                    # Found it, replace f with 1
+                    self._replace_f_with_one(n1, in_data_var)
+                    nexp = c_ast.Constant("double", "1")
+                    ok = True
+            if not ok:
+                # Look for something/(pow(f,_)*_*_*_) where f is in_data_var->freq
+                pat1 = compiler.ccex("_ / (pow(" + in_data_var+"->freq, _) * _ * _ * _)")
+                n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
+                if n1 is not None:
+                    # Found it, replace f with 1, extract exponent
+                    nexp = self._f_pow_exp(n1, in_data_var)
                     ok = True
             if not ok:
                 # Look for something1 / (something2 * pow(f, something3))
@@ -332,6 +377,10 @@ class NoiseMixin:
                     nexp = n1.right.right.args.exprs[1]
                     ok = True
             
+            if nexp is None:
+                print(compiler.dump_c(node))
+                raise Exception("Don't know how to handle flicker noise.")
+
             # Extract flicker noise contribution index
             ndx = evaluate.eval_const(node.lvalue.subscript)
             # Extract RHS of flicker noise density assignment
@@ -402,6 +451,8 @@ class NoiseMixin:
             noise_func.body.block_items = [ifstmt]
             ifstmt.cond = evaluate.remove_inv_seq(c_ast.UnaryOp("!", ifstmt.cond))
             ifstmt.iftrue = blk
-            
 
+        # TODO: merge noise sources  
+        # print(compiler.dump_c(noise_func))
+        
 

@@ -95,6 +95,7 @@ config = {
         # Ngspice compatibility
         ("newcompat", "ps"): 0,
         ("newcompat", "lt"): 0,
+		("newcompat", "s3"): 0,
     }, 
     # SPICE cp_ variable name to $simparam name translation
     "cp_var_translate": {
@@ -117,6 +118,11 @@ config = {
         "CKTvoltTol": ("voltol", '$simparam("vntol", 1e-6)'), 
         "CKTabstol":  ("curtol", '$simparam("abstol", 1e-12)'), 
         "CKTtime":    (None, '$abstime'), 
+		"CKTdefaultMosM":  ("defm", '$simparam("defm", 1)'), 
+		"CKTdefaultMosL":  ("defl", '$simparam("defl", 1e-4)'), 
+		"CKTdefaultMosW":  ("defw", '$simparam("defw", 1e-4)'), 
+		"CKTdefaultMosAD":  ("defad", '$simparam("defad", 0)'), 
+		"CKTdefaultMosAS":  ("defas", '$simparam("defas", 0)'), 
     }, 
     # Tag reactive part of the model by default
     "tag_react_model": True, 

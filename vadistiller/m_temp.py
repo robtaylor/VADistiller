@@ -54,7 +54,7 @@ class TempMixin:
         # Process ignored local variables
         self._ignore_locals("temp", temp_func)
 
-		# Remove unused locals
+        # Remove unused locals
         self._unused_locals("temp", temp_func)
 
         # Translate variables
@@ -69,4 +69,4 @@ class TempMixin:
         
         # Cleanup
         self._cleanup_statements(temp_func)
-        
+
