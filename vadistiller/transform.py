@@ -19,7 +19,8 @@ __all__ = [
     "indent_text", "eliminate_declarations", 
     "eliminate_assignments", "remove_mfactor_scaling", 
     "find_if_chain_active_branch", 
-    "remove_loop", "eliminate_loop", "eliminate_assignment"
+    "remove_loop", "eliminate_loop", "eliminate_assignment", 
+	"case_to_if"
 ] 
 
 #- Split chain assignments into a sequence of single assignments
@@ -762,3 +763,147 @@ def unroll_for(ast):
             ))
 
         placement.replace(c_ast.Compound(blk))
+
+def case_to_if(ast):
+	"""
+	Converts swict-case statements into chains of if statements.  
+	"""
+	for node, placement, _ in Hierarchy(ast).matches(
+		lambda n: isinstance(n, c_ast.Switch)
+	):
+		# Get value on which condition is based
+		val = node.cond
+
+		# Collect cases and default case, remove break
+		blks = []
+		for blk in node.stmt.block_items:
+			# (condition, stmts, has_break), for default expr=None
+			if isinstance(blk, c_ast.Case):
+				expr = blk.expr
+				stmts = blk.stmts
+
+			elif isinstance(blk, c_ast.Default):
+				expr = None
+				stmts = blk.stmts
+			
+			# Convert to compount
+			stmts = c_ast.Compound(stmts)
+
+			# Remove break in the end
+			if len(stmts.block_items)>0 and isinstance(stmts.block_items[-1], c_ast.Break):
+				stmts.block_items = stmts.block_items[:-1]
+				has_break = True
+			else:
+				has_break = False
+			
+			# See if any breaks are left
+			for n1, _, _ in Hierarchy(stmts).matches(
+				lambda n1: isinstance(n1, c_ast.Break)
+			):
+				# Panic, break inside case
+				print(dump_c(node))
+				print("case", dump_c(expr))
+				raise Exception("Don't know how to handle break in the middle of a case.")
+				
+			# Add to list
+			if expr is not None:
+				cond = c_ast.BinaryOp("==", val, expr)
+			else:
+				cond = None
+			blks.append((cond, stmts, has_break))
+
+		# Force break in last case
+		cond, stmts, _ = blks[-1]
+		blks[-1] = (cond, stmts, True)
+
+		# Merge cases
+		merged = []
+		compound_cond = None
+		dflndx = None
+		for cond, stmts, has_break in blks:
+			# Condition is None - this is the default
+			if cond is None:
+				dflndx = len(merged)
+			# For compound condition
+			if compound_cond is None:
+				# Compound condition is empty, start new compound conditon
+				compound_cond = cond
+			else:
+				# No, add to compound condition if condition is not None (default)
+				if cond is not None:
+					compound_cond = c_ast.BinaryOp("||", compound_cond, cond)
+			
+			if len(stmts.block_items)==0:
+				# Empty case, does it have a break
+				if has_break: 
+					# Yes, add new compound case, start new compound
+					merged.append((compound_cond, stmts, has_break))
+					compound_cond = None
+				# No break - do nothing
+			else:
+				# Not an empty case, add new compound case, start new compound
+				merged.append((compound_cond, stmts, has_break))
+				compound_cond = None
+
+		# Construct if chain
+		chain = None
+		last_if = None
+
+		# Handle cases
+		# Zero length case without break makes next case just extends the condition
+		for ii in range(len(merged)):
+			# Handle default separately
+			if ii is dflndx:
+				continue
+			
+			# Get this case data
+			cond, _, has_break = merged[ii]
+
+			# Build statements block
+			block = []
+			for jj in range(ii, len(merged)):
+				_, stmts, has_break = merged[jj]
+
+				block = block + stmts.block_items
+				if has_break:
+					break
+			
+			if len(block)==0:
+				block = c_ast.EmptyStatement()
+			else:
+				block = c_ast.Compound(block)
+			
+			# Create new link in chain
+			expr, _, _ = blks[ii]
+			link = c_ast.If(cond, block, None)
+
+			# Add to chain
+			if chain is None:
+				chain = link
+			else:
+				last_if.iffalse = link
+			last_if = link
+
+		# Handle default case
+		if dflndx is not None:
+			# Build statements block
+			block = []
+			for jj in range(dflndx, len(merged)):
+				expr, stmts, has_break = merged[jj]
+				block = block + stmts.block_items
+				if has_break:
+					break
+			
+			if len(block)==0:
+				block = None
+			else:
+				block = c_ast.Compound(block)
+
+			# Add default case
+			last_if.iffalse = block
+		else:
+			# No default
+			last_if.iffalse = None
+
+		# Replace switch
+		placement.replace(chain)
