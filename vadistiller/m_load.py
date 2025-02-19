@@ -323,7 +323,7 @@ class LoadMixin:
             i_ndx = q_ndx+1
 
             # How should we handle NIintegrate()? 
-            if cap_var in self.cfg["numint_cddt"]:
+            if "numint_cddt" in self.cfg and cap_var in self.cfg["numint_cddt"]:
                 # Voltage variable
                 volt_var = self.cfg["numint_cddt"][cap_var]
 
@@ -967,6 +967,6 @@ class LoadMixin:
         # Add residual contributions block at the end
         load_func.body.block_items.extend(resblk)
         
-        print(compiler.dump_c(load_func))
-        1/0
+        # print(compiler.dump_c(load_func))
+        # 1/0
         

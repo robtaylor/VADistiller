@@ -181,7 +181,10 @@ class VADistiller(
       * ckt member name
       * C namespace where to define it 
         (const for global constants or lconst for load function constants)
-      
+	* numint_cddt .. dictionary of NIintegrate() calls that should be handled 
+	  as c ddt(v) instead of default ddt(q). Capacitance variable name 
+	  is the key and voltage variable name is the value. 
+
     Parameter *debug* sets the debug level. 
     >0 prints debug messages during processing.
     """
