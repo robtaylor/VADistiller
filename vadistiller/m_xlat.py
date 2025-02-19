@@ -463,8 +463,11 @@ class TranslationMixin:
         Translates function definition *funcdef* so that it can be dumped 
         in Verilog-A. 
 
-        Only int and double are allowed as input and return types. 
-        As return type void is also allowed. 
+        Only int, double, int*, and double* are allowed as input types. 
+        Return type can be void, int, or double. 
+
+        Simple pointer arguments (int*, double*) are treated as inout 
+        Verilog-A arguments. 
         """
         # Check return value
         funcname = funcdef.decl.type.type.declname
@@ -477,15 +480,38 @@ class TranslationMixin:
             print(funcdef.decl.type)
             raise Exception(str(funcdef.coord)+" : return type of "+funcname+" can be int, double, or void")
 
-        # Check arguments
+        # Check arguments, collect arguments passed by reference
+        refargs = set()
         for ndx, arg in enumerate(funcdef.decl.type.args.params):
             if (
-                not isinstance(arg.type.type, c_ast.IdentifierType)
-                or len(arg.type.type.names)!=1 or 
-                arg.type.type.names[0] not in [ "int", "double" ]
+                isinstance(arg.type, c_ast.TypeDecl) and
+                isinstance(arg.type.type, c_ast.IdentifierType) and
+                len(arg.type.type.names)==1 and
+                arg.type.type.names[0] in [ "int", "double" ]
             ):
+                # int or double
+                pass
+            elif (
+                isinstance(arg.type, c_ast.PtrDecl) and
+                isinstance(arg.type.type, c_ast.TypeDecl) and
+                isinstance(arg.type.type.type, c_ast.IdentifierType) and
+                len(arg.type.type.type.names)==1 and
+                arg.type.type.type.names[0] in [ "int", "double" ]
+            ):
+                # int* or double*
+                refargs.add(arg.type.type.declname)
+                pass
+            else:
                 print(arg.type.type)
                 raise Exception("Argument "+str(ndx+1)+" of function "+funcname+" cannot be handled.")
+
+        # Remove dereferencing of arguments passed by reference
+        for node, placement, _ in Hierarchy(funcdef).matches(
+            lambda node: isinstance(node, c_ast.UnaryOp) and 
+            isinstance(node.expr, c_ast.ID) and
+            node.expr.name in refargs
+        ):
+            placement.replace(node.expr)
 
         # Transform messages
         self._process_messages(funcdef)
@@ -580,7 +606,7 @@ class TranslationMixin:
 
         # Add to list
         self.data["func_defs"].append((funcdef, decls))
-        
+
     def _ignore_locals(self, cname, ast):
         """
         Ignores local variables matching patterns in cfg["ignore"][*cname*] 

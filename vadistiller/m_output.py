@@ -38,21 +38,42 @@ class VAOutputMixin:
 
         ind += 2
 
+        # Collect argument names, types, and whether they are in or inout
+        in_arg_info = []
+        inout_arg_info = []
+        for arg in funcdef.decl.type.args:
+            name = arg.name
+            if isinstance(arg.type, c_ast.TypeDecl):
+                in_arg_info.append((name, arg.type.type.names[0]))
+            else:
+                inout_arg_info.append((name, arg.type.type.type.names[0]))
+                
         # Argument declarations
-        if len(funcdef.decl.type.args.params)>0:
+        if len(in_arg_info)>0:
             txt += (" "*ind)+"input "
             first = True
-            for arg in funcdef.decl.type.args.params:
+            for name, _ in in_arg_info:
                 if not first:
                     txt += ", "
                 else:
                     first = False
-                txt += arg.name
+                txt += name
             txt += ";\n"
-            for arg in funcdef.decl.type.args.params:
-                cty = arg.type.type.names[0]
-                txt += (" "*ind)+self.vaTypeMap[cty]+" "+arg.name+";\n"
-
+        if len(inout_arg_info)>0:
+            txt += (" "*ind)+"inout "
+            first = True
+            for name, _ in inout_arg_info:
+                if not first:
+                    txt += ", "
+                else:
+                    first = False
+                txt += name
+            txt += ";\n"
+        
+        # Argument types
+        for name, ty in in_arg_info+inout_arg_info:
+            txt += (" "*ind)+self.vaTypeMap[ty]+" "+name+";\n"
+        
         # Local variables declaration
         for name, cty in decls:
             txt += (" "*ind)+self.vaTypeMap[cty]+" "+name+";\n"
