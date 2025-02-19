@@ -227,7 +227,7 @@ class TranslationMixin:
         for _, member in xl.encountered:
             self.data["ckt_members"].add((member, cname))
 
-    def _state_access_pattern(self, ckt_var, instance_var, ndx, state_def):
+    def _state_access_pattern(self, ckt_var, instance_var, ndx, state_def, explicit_zero=False):
         """
         Constructs a pattern for finding read/write access to a state 
         with index *ndx* and state definition *state_def* 
@@ -235,11 +235,14 @@ class TranslationMixin:
 
         *ckt_var* and *instance_var* are the circuit structure variable 
         and the instance structure variable. 
+
+        If *explicit_zero* is True an explicit +0 is added for the state 
+        with index 0. 
         """
         if self.cfg["style"] == "ngspice":
             return compiler.ccex(
                 "*("+ckt_var+"->CKTstates[0] + "+instance_var+"->gen.GENstate"+
-                ("+"+str(ndx) if ndx>0 else "")+
+                ("+"+str(ndx) if ndx>0 or explicit_zero else "")+
                 ")"
             )
         else:
@@ -265,6 +268,11 @@ class TranslationMixin:
             pat = self._state_access_pattern(ckt_var, instance_var, ndx, state_def)
             for _, placement, _ in Hierarchy(ast).matches(node=pat):
                 placement.replace(c_ast.ID(nsname))
+            # Handle explicit zero
+            if ndx==0:
+                pat = self._state_access_pattern(ckt_var, instance_var, ndx, state_def, True)
+                for _, placement, _ in Hierarchy(ast).matches(node=pat):
+                    placement.replace(c_ast.ID(nsname))
 
         return None
     

@@ -129,7 +129,7 @@ class StructsMixin:
 
         # Extract state defines from raw header with indices
         pat = re.compile(
-            r"^\s*\#define\s+(\S+)\s+("+self.data["state_field_name"]+r"\s*\+\s*)([1-9][0-9]*)", 
+            r"^\s*\#define\s+(\S+)\s+("+self.data["state_field_name"]+r"\s*\+\s*)([1-9][0-9]*|0)", 
             flags=re.MULTILINE
         )
         results = pat.findall(raw_devdefs)
