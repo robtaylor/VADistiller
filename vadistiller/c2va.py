@@ -60,6 +60,25 @@ class VADump(NodeVisitor):
 
     def set_indent(self, indent):
         self.indent = indent
+
+    def _unindent_if_chain(self, fmt, unindent=0):
+        """
+        Removes *unindent* indentations from a formatted if statement. 
+        Removes all indentations from first line. 
+
+        Used for formatting if-else-if chains. 
+        """
+        first = True
+        lines=[]
+        for l in fmt.split("\n"):
+            if first:
+                first=False
+                l = l.lstrip()
+            elif len(l)>=unindent and l[:unindent]==" "*unindent:
+                l = l[unindent:]
+            lines.append(l)
+        
+        return "\n".join(lines)
         
     def _is_exprlist(self, node):
         """
@@ -334,9 +353,14 @@ class VADump(NodeVisitor):
             txt += pfx + "end" 
         if iffalse is not None:
             # Else branch is not None
-            txt += " else begin\n"
-            txt += iffalse + "\n"
-            txt += pfx + "end"
+            # Else branch is an If statement, unindent, omit begin-end
+            if isinstance(node.iffalse, c_ast.If):
+                txt += " else "
+                txt += self._unindent_if_chain(iffalse, 2) #  + "\n"
+            else:
+                txt += " else begin\n"
+                txt += iffalse + "\n"
+                txt += pfx + "end"
         
         self.stack.append(txt)
 
