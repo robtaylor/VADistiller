@@ -200,20 +200,47 @@ should be set via the simulator's initial conditions mechanism.
     "tag_react_model": False, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
-        # Retrieves the previous state of V(a_int,c) for limiting
+        # Retrieves the previous state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
-[#state,JFETvgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,JFETvgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitOldGet);
+/* Previous vgs, vds, vbs, and vbd */
+[#state,MOS1vgs#] = [#mod,MOS1type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,MOS1vds#] = [#mod,MOS1type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,MOS1vbs#] = [#mod,MOS1type#] * $limit(V(b, s_int), DEVlimitOldGet);
+[#state,MOS1vbd#] = [#mod,MOS1type#] * $limit(V(b, d_int), DEVlimitOldGet);
+
+/* Previous mode */
+if ([#state,MOS1vds#] >= 0) begin
+    /* normal mode */
+    [#inst,MOS1mode#] = 1;
+end else begin
+    /* inverse mode */
+    [#inst,MOS1mode#] = -1;
+end
+
+/* Recompute previous von */
+if (([#inst,MOS1mode#]==1?[#state,MOS1vbs#]:[#state,MOS1vbd#]) <= 0 ) begin
+    [#load,0,sarg#]=sqrt([#inst,MOS1tPhi#]-([#inst,MOS1mode#]==1?[#state,MOS1vbs#]:[#state,MOS1vbd#]));
+end else begin
+    [#load,0,sarg#]=sqrt([#inst,MOS1tPhi#]);
+    [#load,0,sarg#]=[#load,0,sarg#]-([#inst,MOS1mode#]?[#state,MOS1vbs#]:[#state,MOS1vbd#])/([#load,0,sarg#]+[#load,0,sarg#]);
+    [#load,0,sarg#]=max(0,[#load,0,sarg#]);
+end
+[#inst,MOS1von#]=([#inst,MOS1tVbi#]*[#mod,MOS1type#])+[#mod,MOS1gamma#]*[#load,0,sarg#];
         """, 
-        # Stores the new state of v(a_int,c) for limiting
+        # Stores the new state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
-    [#load,0,vgs#] = -1;
-    [#load,0,vgd#] = -1;
+    [#load,0,vbs] = -1;
+    [#load,0,vgs] = [#mod,MOS1type#] * [#inst,MOS1tVto#];
+    [#load,0,vds] = 0;
+    [#load,0,vbd] = [#load,0,vbs] - [#load,0,vds];
 end
-[#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
+
+[#load,0,vgs#] = [#mod,MOS1type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,MOS1type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vbs#] = [#mod,MOS1type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbs#], [#load,0,limited#]);
+[#load,0,vbd#] = [#mod,MOS1type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
     }, 
     # Output code segments (ast_tag, function_name)
