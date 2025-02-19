@@ -20,7 +20,7 @@ __all__ = [
     "eliminate_assignments", "remove_mfactor_scaling", 
     "find_if_chain_active_branch", 
     "remove_loop", "eliminate_loop", "eliminate_assignment", 
-	"case_to_if"
+	"case_to_if", "dereference_call_arguments"
 ] 
 
 #- Split chain assignments into a sequence of single assignments
@@ -907,3 +907,25 @@ def case_to_if(ast):
 
 		# Replace switch
 		placement.replace(chain)
+
+def dereference_call_arguments(ast, func_name, arg_indices):
+	"""
+	Dereferences arguments with indices *arg_indices* in all calls 
+	to function *func_name* within *ast*. 
+
+	This is a preprocessing step when converting function calls 
+	to Verilog-A. Arguments passed by reference must be dereferenced
+	so that they are correctly translated. The information on which 
+	arguments are passed by reference is in the translated function 
+	definition. 
+	"""
+	for node, placement, _ in Hierarchy(ast).matches(
+		lambda node: isinstance(node, c_ast.FuncCall) and 
+		isinstance(node.name, c_ast.ID) and
+		node.name.name==func_name
+	):
+		for ii in arg_indices:
+			if ii>=len(node.args.exprs):
+				break
+			node.args.exprs[ii] = c_ast.UnaryOp("*", node.args.exprs[ii])
+	
