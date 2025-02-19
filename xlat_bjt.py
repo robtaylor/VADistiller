@@ -282,8 +282,6 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         "csub": "csubs",
     }, 
     "model_params_rename": {}, 
-    # Multiplier instance parameter name
-    "multiplier_parameter": "m", 
     # Graft model and instance parameters (updates a parameter that exists)
     "graft_model_params": {
         "type": {
@@ -385,14 +383,14 @@ xf2) when the excess phase parameter (ptf) is nonzero.
     "tag_react_model": False, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
-        # Retrieves the previous state of V(a_int,c) for limiting
+        # Retrieves the previous state of V(b_int, e_int), V(b_int, c_int), and V(sub, sub_con) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
 [#state,BJTvbe#] = [#mod,BJTtype#] * $limit(V(b_int, e_int), DEVlimitOldGet);
 [#state,BJTvbc#] = [#mod,BJTtype#] * $limit(V(b_int, c_int), DEVlimitOldGet);
 [#state,BJTvsub#] = [#load,0,ttype#] * $limit(V(sub, sub_con), DEVlimitOldGet);
 
         """, 
-        # Stores the new state of v(a_int,c) for limiting
+        # Stores the new state of V(b_int, e_int), V(b_int, c_int), and V(sub, sub_con) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin

@@ -197,12 +197,12 @@ should be set via the simulator's initial conditions mechanism.
     "tag_react_model": False, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
-        # Retrieves the previous state of V(a_int,c) for limiting
+        # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
 [#state,JFETvgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitOldGet);
 [#state,JFETvgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitOldGet);
         """, 
-        # Stores the new state of v(a_int,c) for limiting
+        # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
