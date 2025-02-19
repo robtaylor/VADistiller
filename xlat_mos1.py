@@ -12,9 +12,10 @@ from vadistiller import astlib, transform, compiler, valimit
 common = importlib.import_module("xlat_cfg")
 
 config = {
-	# Input files
-	"input_files": {
+    # Input files
+    "input_files": {
         # tag: file
+        "devsup": "devsup.c", 
         "defs":   "mos1/mos1defs.h", 
         "dev":    "mos1/mos1.c",  
         "param":  "mos1/mos1par.c",  
@@ -24,32 +25,36 @@ config = {
         "setup":  "mos1/mos1set.c",  
         "temp":   "mos1/mos1temp.c",  
         "load":   "mos1/mos1load.c", 
-		"noise":  "mos1/mos1noi.c", 
+        "noise":  "mos1/mos1noi.c", 
     }, 
-	# Tree patches applied to loaded files
-	"tree_patches": {
-		"ask": [
-			# opvars access model parameters
-			("MOS1modPtr(here);", "model;"), 
-		], 
-		"setup": [
-			# Weird given flag that is always 0
-			("here->MOS1vdsatGiven;", "0;"), 
-			("here->MOS1vonGiven;", "0;"), 
-		], 
-		"temp": [
-			# No need to do return after $fatal()
-			("return(E_BADPARM);", ";"), 
-		]
-		# "noise": [
-		# 	# Use JFETdcCurrent grafted field instead of DIOcurrent state 
-		# 	# to get the resistive part of the current 
-		# 	(
-		# 		"*(ckt->CKTstate0 + inst->JFETcd);", 
-		# 		"inst->JFETdcCurrent;"
-		# 	), 
-		# ] if common.config["simplified_noise"]==True else []
-	}, 
+    # Tree patches applied to loaded files
+    "tree_patches": {
+        "ask": [
+            # opvars access model parameters
+            ("MOS1modPtr(here);", "model;"), 
+        ], 
+        "setup": [
+            # Weird given flag that is always 0
+            ("here->MOS1vdsatGiven;", "0;"), 
+            ("here->MOS1vonGiven;", "0;"), 
+        ], 
+        "temp": [
+            # No need to do return after $fatal()
+            ("return(E_BADPARM);", ";"), 
+        ], 
+        "load": [
+            # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
+            ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
+        ]
+        # "noise": [
+        # 	# Use JFETdcCurrent grafted field instead of DIOcurrent state 
+        # 	# to get the resistive part of the current 
+        # 	(
+        # 		"*(ckt->CKTstate0 + inst->JFETcd);", 
+        # 		"inst->JFETdcCurrent;"
+        # 	), 
+        # ] if common.config["simplified_noise"]==True else []
+    }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
@@ -69,7 +74,7 @@ should be set via the simulator's initial conditions mechanism.
         "d", 
         "g", 
         "s", 
-		"b"
+        "b"
     ], 
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": { 
@@ -87,20 +92,20 @@ should be set via the simulator's initial conditions mechanism.
     # Verilog-A names of terminals that should be grounded if not connected
     "ground_unconnected_terminals": [], 
     # Data structures
-	"structures": {
+    "structures": {
         # cname: name, VA disambiguation prefix, tag, struct name
         "mod": [ "model", "m", "defs", "MOS1model" ], 
         "inst": [ "instance", "i", "defs", "MOS1instance" ], 
     },
-	# Graft c namespace entries
+    # Graft c namespace entries
     "graft_cname": {
         "mod": [
-			# MOS1type was removed when we ignored nmos and pmos parameters
-			("int", "MOS1type"), 
-		], 
-    	"inst": [
-			# ("double", "JFETdcCurrent"), 
-		], 
+            # MOS1type was removed when we ignored nmos and pmos parameters
+            ("int", "MOS1type"), 
+        ], 
+        "inst": [
+            # ("double", "JFETdcCurrent"), 
+        ], 
     }, 
     # Model and instance parameters table
     "model_params_table": "MOS1mPTable", 
@@ -122,7 +127,7 @@ should be set via the simulator's initial conditions mechanism.
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^ic"), re.compile("^ic$"), # No initial condition
             re.compile("^.*node$"), # Nodes cannot be accessed
-			re.compile("^.*nodeprime$"), # Nodes cannot be accessed
+            re.compile("^.*nodeprime$"), # Nodes cannot be accessed
             
         ]+([
             # Opvars that might add implicit equations
@@ -135,18 +140,30 @@ should be set via the simulator's initial conditions mechanism.
         "temp": [
         ], 
         "load": [
+            # These are used in Meyer model, we don't need them
+            re.compile("^vgs1$"), 
+            re.compile("^vgd1$"), 
+            re.compile("^vgb1$"), 
+            # Bypass code is removed, we don't need these
+            re.compile("^delvbs$"), 
+            re.compile("^delvbd$"), 
+            re.compile("^delvgs$"), 
+            re.compile("^delvds$"), 
+            re.compile("^delvgd$"), 
+            re.compile("^cdhat$"), 
+            re.compile("^cbhat$"), 
         ],
         "noise": [
         ]
     }, 
     # Parameter renaming
     "instance_params_rename": {
-		# Opvars in conflict with model parameters
-		"rd": "r_d", 
-		"rs": "r_s", 
-		"cbd": "c_bd", 
-		"cbs": "c_bs", 
-	}, 
+        # Opvars in conflict with model parameters
+        "rd": "r_d", 
+        "rs": "r_s", 
+        "cbd": "c_bd", 
+        "cbs": "c_bs", 
+    }, 
     "model_params_rename": {}, 
     # Graft model and instance parameters (updates a parameter that exists)
     "graft_model_params": {
@@ -177,7 +194,7 @@ should be set via the simulator's initial conditions mechanism.
         valimit.DEVlimitNewSet, 
         valimit.DEVpnjlim, 
         valimit.DEVfetlim, 
-		valimit.DEVlimvds
+        valimit.DEVlimvds
     ], 
     # Do not tag reactive part of model
     "tag_react_model": False, 
@@ -212,6 +229,15 @@ end
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
     }, 
+    # Numerical integration of the form c*ddt(v)
+    "numint_cddt": {
+        # proportionality variable: variable to which ddt is applied
+        # capacitance: voltage
+        # can also be an expression (will be compiled before comparison)
+        "capgs": "vgs", 
+        "capgd": "vgd", 
+        "capgb": "vgb", 
+    }
 }
 
 validation1 = {
@@ -565,4 +591,18 @@ validation1 = {
 }
 
 def customize(dstl, config):
-    pass
+    # Get DEVqmeyer() function, transfrom it, and add it to the list of functions
+    # that will be dumped in Verilog-A
+    devqmeyer = astlib.func_def(dstl.data["ast"]["devsup"], "DEVqmeyer")
+    dstl.add_funcdef(devqmeyer)
+
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    # Remove declaration of SenCond
+    transform.eliminate_declarations(lfunc, "SenCond")
+    # Remove assignments to SenCond
+    transform.eliminate_assignments(lfunc, "SenCond")
+    # Dereference arguments ... in all calls to DEVqmeyer
+    transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
+
+    

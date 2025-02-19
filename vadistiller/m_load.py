@@ -298,11 +298,19 @@ class LoadMixin:
             error_var = node.lvalue.name
             error_vars.append(error_var)
 
-            # gcap
+            # gcap - conductance variable
             gcap_var = node.rvalue.args.exprs[1].expr.name
 
-            # ccap
+            # ccap - current variable
             ccap_var = node.rvalue.args.exprs[2].expr.name
+
+            # cap - capacitance variable
+            if isinstance(node.rvalue.args.exprs[3], c_ast.ID):
+                # ordinary variable, candidate for c ddt(v)
+                cap_var = node.rvalue.args.exprs[3].name
+            else:
+                # not ordinary variable, will use ddt(q)
+                cap_var = None
 
             # charge state index
             if isinstance(node.rvalue.args.exprs[4], c_ast.BinaryOp):
@@ -311,24 +319,63 @@ class LoadMixin:
             else:
                 # state
                 q_ndx = 0
+            # current state index
             i_ndx = q_ndx+1
 
-            # Prepare block
-            blk = c_ast.Compound([
-                # gcap_var = 0;
-                compiler.ccex(gcap_var+" = 0"), 
-                # current = ddt(charge);
-                c_ast.Assignment("=", 
-                    self._make_state_access_ast(in_ckt_var, instance_var, i_ndx), 
-                    c_ast.FuncCall(c_ast.ID("ddt"), 
-                        c_ast.ExprList([self._make_state_access_ast(in_ckt_var, instance_var, q_ndx)])
-                    )
-                ), 
-                c_ast.Assignment("=", 
-                    c_ast.ID(ccap_var), 
-                    self._make_state_access_ast(in_ckt_var, instance_var, i_ndx)
+            # How should we handle NIintegrate()? 
+            if cap_var in self.cfg["numint_cddt"]:
+                # Voltage variable
+                volt_var = self.cfg["numint_cddt"][cap_var]
+
+                # Handle as c ddt(v) - this is the way Meyer capacitances are handled
+                # Remove assignments to current variable
+                transform.eliminate_assignments(load_func, ccap_var)
+
+                # Charge state access pattern
+                pat = c_ast.Assignment(
+                    "=", 
+                    self._make_state_access_ast(in_ckt_var, instance_var, q_ndx), 
+                    c_ast.ID("_")
                 )
-            ])
+
+                # Remove assignments to charge state
+                for n1, p1, _ in Hierarchy(load_func).matches(node=pat, wildcard="_"):
+                    p1.replace(c_ast.EmptyStatement())
+                
+                # Prepare block
+                blk = c_ast.Compound([
+                    # gcap_var = 0;
+                    compiler.ccex(gcap_var+" = 0"), 
+                    # current = ddt(charge);
+                    c_ast.Assignment("=", 
+                        c_ast.ID(ccap_var), 
+                        c_ast.BinaryOp(
+                            "*", 
+                            c_ast.ID(cap_var), 
+                            c_ast.FuncCall(c_ast.ID("ddt"), 
+                                c_ast.ExprList([c_ast.ID(volt_var)])
+                            )
+                        )
+                    )
+                ])
+            else:
+                # Handle as ddt(q)
+                # Prepare block
+                blk = c_ast.Compound([
+                    # gcap_var = 0;
+                    compiler.ccex(gcap_var+" = 0"), 
+                    # current = ddt(charge);
+                    c_ast.Assignment("=", 
+                        self._make_state_access_ast(in_ckt_var, instance_var, i_ndx), 
+                        c_ast.FuncCall(c_ast.ID("ddt"), 
+                            c_ast.ExprList([self._make_state_access_ast(in_ckt_var, instance_var, q_ndx)])
+                        )
+                    ), 
+                    c_ast.Assignment("=", 
+                        c_ast.ID(ccap_var), 
+                        self._make_state_access_ast(in_ckt_var, instance_var, i_ndx)
+                    )
+                ])
 
             # Remove NIintegrate()
             placement.replace(blk)
@@ -919,4 +966,7 @@ class LoadMixin:
 
         # Add residual contributions block at the end
         load_func.body.block_items.extend(resblk)
+        
+        print(compiler.dump_c(load_func))
+        1/0
         
