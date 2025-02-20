@@ -314,6 +314,8 @@ class VAOutputMixin:
             ckt_var: "circuit", 
             obj_var: "instance" if isinst else "model", 
         }
+        if isinst and self.cfg.get("opvar_model_var", None) is not None:
+            varxlat["model"] = self.cfg["opvar_model_var"]
 
         ast = script
         if self.debug>1:          

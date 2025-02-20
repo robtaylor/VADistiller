@@ -184,6 +184,9 @@ class VADistiller(
 	* numint_cddt .. dictionary of NIintegrate() calls that should be handled 
 	  as c ddt(v) instead of default ddt(q). Capacitance variable name 
 	  is the key and voltage variable name is the value. 
+	* opvar_model_var .. model structure pointer variable for translating 
+	  instance parameter getters (opvar assignment). If None, no translation 
+	  of model structure fields is performed. 
 
     Parameter *debug* sets the debug level. 
     >0 prints debug messages during processing.
