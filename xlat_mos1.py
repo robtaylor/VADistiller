@@ -128,6 +128,9 @@ should be set via the simulator's initial conditions mechanism.
             re.compile("^ic"), re.compile("^ic$"), # No initial condition
             re.compile("^.*node$"), # Nodes cannot be accessed
             re.compile("^.*nodeprime$"), # Nodes cannot be accessed
+            # Conflicting with model params, useless, remove
+            re.compile("^rs$"), 
+            re.compile("^rd$"), 
             
         ]+([
             # Opvars that might add implicit equations
@@ -159,8 +162,6 @@ should be set via the simulator's initial conditions mechanism.
     # Parameter renaming
     "instance_params_rename": {
         # Opvars in conflict with model parameters
-        "rd": "r_d", 
-        "rs": "r_s", 
         "cbd": "c_bd", 
         "cbs": "c_bs", 
     }, 
@@ -176,8 +177,7 @@ should be set via the simulator's initial conditions mechanism.
             "vascript": "MOS1type = type;", 
         }, 
     },
-    "graft_instance_params": {
-    }, 
+    "graft_instance_params": {}, 
     # Function names
     "instance_param_write_func": "MOS1param",
     "model_param_write_func": "MOS1mParam", 
@@ -264,7 +264,9 @@ end
         "capgs": "vgs", 
         "capgd": "vgd", 
         "capgb": "vgb", 
-    }
+    }, 
+    # Model structure variable for opvar setter translation
+    "opvar_model_var": "model", 
 }
 
 validation1 = {
