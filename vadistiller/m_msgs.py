@@ -76,9 +76,17 @@ class MessagesMixin:
                     args = [c_ast.Constant("string", '"'+fstr+'"')] + args[2:]
                     ok = True
             
-            placement.replace(
-                c_ast.FuncCall(c_ast.ID(name), c_ast.ExprList(args))
-            )
+            if name=="$fatal":
+                placement.replace(
+                    c_ast.Compound([
+                        c_ast.FuncCall(c_ast.ID("$debug"), c_ast.ExprList(args)), 
+                        c_ast.FuncCall(c_ast.ID("$fatal"), c_ast.ExprList([c_ast.Constant("int", "0")]))
+                    ])
+                )
+            else:
+                placement.replace(
+                    c_ast.FuncCall(c_ast.ID(name), c_ast.ExprList(args))
+                )
 
             
         # Process all printf calls
