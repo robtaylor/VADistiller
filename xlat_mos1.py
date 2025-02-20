@@ -623,7 +623,7 @@ def customize(dstl, config):
     # Get DEVqmeyer() function, transfrom it, and add it to the list of functions
     # that will be dumped in Verilog-A
     devqmeyer = astlib.func_def(dstl.data["ast"]["devsup"], "DEVqmeyer")
-    dstl.add_funcdef(devqmeyer)
+    dstl.add_funcdef(devqmeyer, opaque_args={"vdsat": "_vdsat"})
 
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])

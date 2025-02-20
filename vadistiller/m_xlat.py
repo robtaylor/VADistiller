@@ -466,7 +466,7 @@ class TranslationMixin:
         else:
             return c_ast.BinaryOp("+",  expr, term)
 
-    def add_funcdef(self, funcdef):
+    def add_funcdef(self, funcdef, opaque_args={}):
         """
         Translates function definition *funcdef* so that it can be dumped 
         in Verilog-A. 
@@ -476,6 +476,11 @@ class TranslationMixin:
 
         Simple pointer arguments (int*, double*) are treated as inout 
         Verilog-A arguments. 
+
+        *opaque_args* lists the argument names that should be made opaque
+        to the caller, i.e. if they are out or inout they are renamed and 
+        copied to local variables. It is a dictionary with original name 
+        as key and new name (renamed argument name) as value. 
         """
         # Check return value
         funcname = funcdef.decl.type.type.declname
@@ -488,8 +493,9 @@ class TranslationMixin:
             print(funcdef.decl.type)
             raise Exception(str(funcdef.coord)+" : return type of "+funcname+" can be int, double, or void")
 
-        # Check arguments, collect arguments passed by reference
+        # Check arguments, collect arguments passed by reference, rename opaque args
         refargs = set()
+        ty_map = {}
         for ndx, arg in enumerate(funcdef.decl.type.args.params):
             if (
                 isinstance(arg.type, c_ast.TypeDecl) and
@@ -498,7 +504,12 @@ class TranslationMixin:
                 arg.type.type.names[0] in [ "int", "double" ]
             ):
                 # int or double
-                pass
+                if arg.name in opaque_args:
+                    nn = arg.name
+                    ty_map[nn] = arg.type.type.names[0]
+                    arg.name = opaque_args[nn]
+                    arg.type.declname = opaque_args[nn]
+                
             elif (
                 isinstance(arg.type, c_ast.PtrDecl) and
                 isinstance(arg.type.type, c_ast.TypeDecl) and
@@ -508,10 +519,24 @@ class TranslationMixin:
             ):
                 # int* or double*
                 refargs.add(arg.type.type.declname)
-                pass
+
+                if arg.name in opaque_args:
+                    nn = arg.name
+                    ty_map[nn] = arg.type.type.type.names[0]
+                    arg.name = opaque_args[nn]
+                    arg.type.type.declname = opaque_args[nn]
             else:
                 print(arg.type.type)
                 raise Exception("Argument "+str(ndx+1)+" of function "+funcname+" cannot be handled.")
+        
+        # Now create local variables for opaque args and initialize them
+        op_locals = []
+        decls = []
+        for name, new_name in opaque_args.items():
+            op_locals.append(
+                c_ast.Assignment("=", c_ast.ID(name), c_ast.ID(opaque_args[name]))
+            )
+            decls.append((name, ty_map[name]))
 
         # Remove dereferencing of arguments passed by reference
         for node, placement, _ in Hierarchy(funcdef).matches(
@@ -526,7 +551,7 @@ class TranslationMixin:
 
         # Extract declarations from body
         # Replace them with initializations or empty statements
-        decls = []
+        
         for node, placement, _ in Hierarchy(funcdef.body).matches(
             lambda node: isinstance(node, c_ast.Decl)
         ):
@@ -612,6 +637,9 @@ class TranslationMixin:
         # Cleanup
         self._cleanup_statements(funcdef, keep_return=True)
 
+        # Add opaque arg declarations
+        funcdef.body.block_items = op_locals + funcdef.body.block_items
+        
         # Add to list
         self.data["func_defs"].append((funcdef, decls))
 
