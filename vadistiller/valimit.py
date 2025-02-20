@@ -296,30 +296,30 @@ endfunction
 
 DEVlimvds = """
 analog function real DEVlimvds;
-  input vnew, vould;
+  input vnew, vold;
   inout limiting_applied;
-  real vnew, vold, limited;
+  real vnew, vold, vlimited;
   integer limiting_applied;
   begin
     if (vold >= 3.5) begin
       if(vnew > vold) begin
-        limited = min(vnew, (3 * vold) + 2);
+        vlimited = min(vnew, (3 * vold) + 2);
       end else begin
         if (vnew < 3.5) begin
-          limited = max(vnew, 2);
+          vlimited = max(vnew, 2);
         end else begin
-          limited = vnew;
+          vlimited = vnew;
         end
       end
     end else begin
       if(vnew > vold) begin
-        limited = min(vnew, 4);
+        vlimited = min(vnew, 4);
       end else begin
-        limited = max(vnew, -0.5);
+        vlimited = max(vnew, -0.5);
       end
     end
-    DEVlimvds = limited;
-    if (limited!=vnew) begin
+    DEVlimvds = vlimited;
+    if (vlimited!=vnew) begin
       limiting_applied = 1;
     end
   end
