@@ -231,10 +231,10 @@ end
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
-    [#load,0,vbs] = -1;
-    [#load,0,vgs] = [#mod,MOS1type#] * [#inst,MOS1tVto#];
-    [#load,0,vds] = 0;
-    [#load,0,vbd] = [#load,0,vbs] - [#load,0,vds];
+    [#load,0,vbs#] = -1;
+    [#load,0,vgs#] = [#mod,MOS1type#] * [#inst,MOS1tVto#];
+    [#load,0,vds#] = 0;
+    [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
 end
 
 [#load,0,vgs#] = [#mod,MOS1type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vgs#], [#load,0,limited#]);

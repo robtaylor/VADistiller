@@ -192,7 +192,7 @@ class LoadMixin:
         check_flags = []
 
         # DEVpnjlim and DEVlimitlog - last argument will be inout to signal
-        # that limiting was applied. The informatiom will be stored in 
+        # that limiting was applied. The information will be stored in 
         # limited_var. All traces of previously used variable will be removed. 
         for node, _, _ in Hierarchy(load_func).matches(
             lambda node: isinstance(node, c_ast.FuncCall) and 
@@ -202,12 +202,12 @@ class LoadMixin:
             check_flags.append(node.args.exprs[-1].expr.name)
             node.args.exprs[-1] = c_ast.ID(limited_var)
         
-        # DEVfetlim - add last argument to signal that limiting was applied.
+        # DEVfetlim, DEVlimvds - add last argument to signal that limiting was applied.
         # The informatiom will be stored in limited_var.
         for node, _, _ in Hierarchy(load_func).matches(
             lambda node: isinstance(node, c_ast.FuncCall) and 
             isinstance(node.name, c_ast.ID) and 
-            node.name.name in [ "DEVfetlim" ]
+            node.name.name in [ "DEVfetlim", "DEVlimvds" ]
         ):
             node.args.exprs.append(c_ast.ID(limited_var))
         

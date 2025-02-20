@@ -293,3 +293,35 @@ analog function real DEVfetlim;
   end
 endfunction
 """
+
+DEVlimvds = """
+analog function real DEVlimvds;
+  input vnew, vould;
+  inout limiting_applied;
+  real vnew, vold, limited;
+  integer limiting_applied;
+  begin
+    if (vold >= 3.5) begin
+      if(vnew > vold) begin
+        limited = min(vnew, (3 * vold) + 2);
+      end else begin
+        if (vnew < 3.5) begin
+          limited = max(vnew, 2);
+        end else begin
+          limited = vnew;
+        end
+      end
+    end else begin
+      if(vnew > vold) begin
+        limited = min(vnew, 4);
+      end else begin
+        limited = max(vnew, -0.5);
+      end
+    end
+    DEVlimvds = limited;
+    if (limited!=vnew) begin
+      limiting_applied = 1;
+    end
+  end
+endfunction
+"""

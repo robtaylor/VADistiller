@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-57-gad6d3efa1
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-02-20 07:57:19 UTC
+// Date         : 2025-02-20 09:00:21 UTC
 // Module name  : sp_mos1
 // 
 // Notes:
@@ -32,14 +32,14 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
-//    CKTdefaultMosL -> ('defl', '$simparam("defl", 1e-4)')
-//        CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
-//   CKTdefaultMosAS -> ('defas', '$simparam("defas", 0)')
-//   CKTdefaultMosAD -> ('defad', '$simparam("defad", 0)')
 //    CKTdefaultMosW -> ('defw', '$simparam("defw", 1e-4)')
-//           CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
-//           CKTtemp -> (None, '$temperature')
+//    CKTdefaultMosL -> ('defl', '$simparam("defl", 1e-4)')
 //       CKTfixLimit -> ('oldlimit', '$simparam("oldlimit", 0)')
+//           CKTtemp -> (None, '$temperature')
+//   CKTdefaultMosAS -> ('defas', '$simparam("defas", 0)')
+//           CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
+//   CKTdefaultMosAD -> ('defad', '$simparam("defad", 0)')
+//        CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //
 // Source files and copyright information:
 //   devsup.c
@@ -586,7 +586,35 @@ module sp_mos1(d, g, s, b);
     end
   endfunction
 
-  
+  analog function real DEVlimvds;
+    input vnew, vould;
+    inout limiting_applied;
+    real vnew, vold, limited;
+    integer limiting_applied;
+    begin
+      if (vold >= 3.5) begin
+        if(vnew > vold) {
+          limited = min(vnew, (3 * vold) + 2);
+        end else begin
+          if (vnew < 3.5) begin
+            limited = max(vnew, 2);
+          end else begin
+            limited = vnew;
+          end
+        end
+      end else begin
+        if(vnew > vold) begin
+          limited = min(vnew, 4);
+        end else begin
+          limited = max(vnew, -0.5);
+        end
+      end
+      DEVlimvds = limited;
+      if (limited!=vnew) begin
+        limiting_applied = 1;
+      end
+    end
+  endfunction
 
   // Analog block
   analog begin
@@ -644,8 +672,8 @@ module sp_mos1(d, g, s, b);
     end
 
     // Evaluation constants
-    lc_gmin = $simparam("gmin", 1e-12);
     lc_oldlimit = $simparam("oldlimit", 0);
+    lc_gmin = $simparam("gmin", 1e-12);
 
     // Tag: setup, function: MOS1setup
     if (!$param_given(kp)) begin
@@ -911,13 +939,13 @@ module sp_mos1(d, g, s, b);
     if (MOS1vds>=0) begin
       load_vgs = DEVfetlim(load_vgs, MOS1vgs, load_von, limited);
       load_vds = load_vgs-vgd;
-      load_vds = DEVlimvds(load_vds, MOS1vds);
+      load_vds = DEVlimvds(load_vds, MOS1vds, limited);
       vgd = load_vgs-load_vds;
     end else begin
       vgd = DEVfetlim(vgd, vgdo, load_von, limited);
       load_vds = load_vgs-vgd;
       if (!lc_oldlimit) begin
-        load_vds = -DEVlimvds(-load_vds, -MOS1vds);
+        load_vds = -DEVlimvds(-load_vds, -MOS1vds, limited);
       end
       load_vgs = vgd+load_vds;
     end
@@ -929,10 +957,10 @@ module sp_mos1(d, g, s, b);
       load_vbs = load_vbd+load_vds;
     end
     if (initialize_limiting()) begin
-        [#load,0,vbs] = -1;
-        [#load,0,vgs] = MOS1type * MOS1tVto;
-        [#load,0,vds] = 0;
-        [#load,0,vbd] = [#load,0,vbs] - [#load,0,vds];
+        load_vbs = -1;
+        load_vgs = MOS1type * MOS1tVto;
+        load_vds = 0;
+        load_vbd = load_vbs - load_vds;
     end
     
     load_vgs = MOS1type * $limit(V(g, s_int), DEVlimitNewSet, MOS1type * load_vgs, limited);
@@ -1113,11 +1141,11 @@ module sp_mos1(d, g, s, b);
     
     // Residuals
     I(d) <+ MOS1drainConductance*V(d, d_int);
-    I(g) <+ gcgd*V(g, d_int)+gcgs*V(g, s_int)+gcgb*V(g, b)+MOS1type*(ceqgs+ceqgb+ceqgd);
+    I(g) <+ gcgs*V(g, s_int)+gcgd*V(g, d_int)+gcgb*V(g, b)+MOS1type*(ceqgs+ceqgb+ceqgd);
     I(s) <+ MOS1sourceConductance*V(s, s_int);
     I(b) <+ gcgb*V(b, g)+(ceqbs+ceqbd-MOS1type*ceqgb);
     I(d_int) <+ gcgd*V(d_int, g)+MOS1drainConductance*V(d_int, d)+-(ceqbd-cdreq+MOS1type*ceqgd);
-    I(s_int) <+ MOS1sourceConductance*V(s_int, s)+gcgs*V(s_int, g)+-(cdreq+ceqbs+MOS1type*ceqgs);
+    I(s_int) <+ gcgs*V(s_int, g)+MOS1sourceConductance*V(s_int, s)+-(cdreq+ceqbs+MOS1type*ceqgs);
 
     // Tag: noise, function: MOS1noise
     if (MOS1oxideCapFactor==0.0) begin
