@@ -78,10 +78,10 @@ class MessagesMixin:
             
             if name=="$fatal":
                 placement.replace(
-                    c_ast.Compound([
-                        c_ast.FuncCall(c_ast.ID("$debug"), c_ast.ExprList(args)), 
-                        c_ast.FuncCall(c_ast.ID("$fatal"), c_ast.ExprList([c_ast.Constant("int", "0")]))
-                    ])
+                    c_ast.FuncCall(c_ast.ID("$fatal"), c_ast.ExprList([
+						c_ast.Constant("int", "0"), 
+						c_ast.ExprList(args), 
+					]))
                 )
             else:
                 placement.replace(
