@@ -251,7 +251,7 @@ def rawread(fname):
                 # reshape it in npoints rows of nvars columns
                 data = np.fromfile(
                     fp, 
-                    dtype=np.complex_ if b'complex' in header['flags'] else np.float_, 
+                    dtype=np.complex128 if b'complex' in header['flags'] else np.float64, 
                     count=npoints*nvars
                 ).reshape((npoints, nvars))
                 
