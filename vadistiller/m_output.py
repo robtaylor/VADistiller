@@ -39,39 +39,40 @@ class VAOutputMixin:
         ind += 2
 
         # Collect argument names, types, and whether they are in or inout
-        in_arg_info = []
-        inout_arg_info = []
+        arg_proc = []
         for arg in funcdef.decl.type.args:
             name = arg.name
             if isinstance(arg.type, c_ast.TypeDecl):
-                in_arg_info.append((name, arg.type.type.names[0]))
+                t = arg.type.type.names[0]
+                inout = False
             else:
-                inout_arg_info.append((name, arg.type.type.type.names[0]))
-                
-        # Argument declarations
-        if len(in_arg_info)>0:
-            txt += (" "*ind)+"input "
-            first = True
-            for name, _ in in_arg_info:
-                if not first:
-                    txt += ", "
+                t = arg.type.type.type.names[0]
+                inout = True
+            arg_proc.append((name, t, inout))
+
+        # Dump in/inout for each agrument, order is important
+        first = True
+        first_inout = None
+        for name, _, inout in arg_proc:
+            if inout is not first_inout:
+                if first_inout is not None:
+                    txt += ";\n"
+                if inout:
+                    txt += (" "*ind)+"inout "
                 else:
-                    first = False
-                txt += name
+                    txt += (" "*ind)+"input "
+                first_inout = inout
+                first = True
+            if not first:
+                txt += ", "
+            else:
+                first = False
+            txt += name
+        if len(arg_proc)>0:
             txt += ";\n"
-        if len(inout_arg_info)>0:
-            txt += (" "*ind)+"inout "
-            first = True
-            for name, _ in inout_arg_info:
-                if not first:
-                    txt += ", "
-                else:
-                    first = False
-                txt += name
-            txt += ";\n"
-        
+
         # Argument types
-        for name, ty in in_arg_info+inout_arg_info:
+        for name, ty, _ in arg_proc:
             txt += (" "*ind)+self.vaTypeMap[ty]+" "+name+";\n"
         
         # Local variables declaration
