@@ -324,9 +324,16 @@ class LoadMixin:
 
             # How should we handle NIintegrate()? 
             if "numint_cddt" in self.cfg and cap_var in self.cfg["numint_cddt"]:
-                # Voltage variable
-                volt_var = self.cfg["numint_cddt"][cap_var]
+                # Voltage variable tuple
+                volt_var_tup = self.cfg["numint_cddt"][cap_var]
 
+                # Decode into VA name
+                ns = self.cname[volt_var_tup[0]]
+                if len(volt_var_tup)==2:
+                    volt_var = ns[volt_var_tup[1]]["vaname"]
+                else:
+                    volt_var = ns[volt_var_tup[1:]]["vaname"]
+                
                 # Handle as c ddt(v) - this is the way Meyer capacitances are handled
                 # Remove assignments to current variable
                 transform.eliminate_assignments(load_func, ccap_var)

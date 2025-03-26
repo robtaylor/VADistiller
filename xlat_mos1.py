@@ -259,17 +259,20 @@ end
     # Numerical integration of the form c*ddt(v)
     "numint_cddt": {
         # proportionality variable: variable to which ddt is applied
+        # The latter is given as a tuple of the form 
+        # (namespace, name) for ordinary namespace members or 
+        # (namespace, name, index) for local variables
         # capacitance: voltage
         # can also be an expression (will be compiled before comparison)
-        "capgs": "vgs", 
-        "capgd": "vgd", 
-        "capgb": "vgb", 
+        "capgs": ("load", "vgs", 0), 
+        "capgd": ("load", "vgd", 0), 
+        "capgb": ("load", "vgb", 0), 
     }, 
     # Model structure variable for opvar setter translation
     "opvar_model_var": "model", 
 }
 
-validation1 = {
+validation = {
     "files": {
         "testn.cir": """
             * DC
@@ -331,20 +334,26 @@ validation1 = {
         """, 
         "testnamp.cir": """
             * Amp
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 1.4k
-            j1 d g s nf m=2 area=3
-            rs s 0 1k
-            rg g 0 1meg
+            .model nm nmos level=1
+            + rsh=8 tox=50e-10 ld=0.21e-6
+            + gamma=0.4 
+            + nsub=35e14 uo=700 vto=1 
+            *+ cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
+            + pb=0.7 mj=0.5
+            + mjsw=0.3 kf=0.032f af=1
+            vdd 1 0 10
+            vd 1 10 0
+            rd 10 d 5k
+            m1 d g 0 0 nm w=200u l=50u m=1 nrs=1 nrd=1
+            r1 1 g 81k
+            r2 g 0 19k
             c1 in g 1u
-            cblk s 0 100u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trann.raw
-                ac dec 50 0.1 1g
+                ac dec 50 0.1 100000g
                 write acn.raw
                 noise v(d) vin dec 50 1 1g 1
                 setplot noise1
@@ -354,22 +363,28 @@ validation1 = {
             .end
         """, 
         "testnampva.cir": """
-            * Amp - Verilog-A
-            .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 1.4k
-            n1 d g s nf _mfactor=2 area=3 
-            rs s 0 1k
-            rg g 0 1meg
+            * Amp
+            .model nm sp_mos1 type=1
+            + rsh=8 tox=50e-10 ld=0.21e-6
+            + gamma=0.4 
+            + nsub=35e14 uo=700 vto=1 
+            *+ cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
+            + pb=0.7 mj=0.5
+            + mjsw=0.3 kf=0.032f af=1
+            vdd 1 0 10
+            vd 1 10 0
+            rd 10 d 5k
+            n1 d g 0 0 nm w=200u l=50u m=1 nrs=1 nrd=1
+            r1 1 g 81k
+            r2 g 0 19k
             c1 in g 1u
-            cblk s 0 100u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi jfet.osdi
+                pre_osdi mos1.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trannva.raw
-                ac dec 50 0.1 1g
+                ac dec 50 0.1 100000g
                 write acnva.raw
                 noise v(d) vin dec 50 1 1g 1
                 setplot noise1
@@ -499,39 +514,39 @@ validation1 = {
         """, 
     }, 
     "run": [
-        ["$(NGSPICE)", "-b", "testn.cir"], 
-        ["$(NGSPICE)", "-b", "testnva.cir"], 
-        ["$(NGSPICE)", "-b", "testp.cir"], 
-        ["$(NGSPICE)", "-b", "testpva.cir"], 
+        # ["$(NGSPICE)", "-b", "testn.cir"], 
+        # ["$(NGSPICE)", "-b", "testnva.cir"], 
+        # ["$(NGSPICE)", "-b", "testp.cir"], 
+        # ["$(NGSPICE)", "-b", "testpva.cir"], 
         ["$(NGSPICE)", "-b", "testnamp.cir"], 
         ["$(NGSPICE)", "-b", "testnampva.cir"], 
-        ["$(NGSPICE)", "-b", "testpamp.cir"], 
-        ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        ["$(NGSPICE)", "-b", "testninv.cir"], 
-        ["$(NGSPICE)", "-b", "testninvva.cir"], 
-        ["$(NGSPICE)", "-b", "testpinv.cir"], 
-        ["$(NGSPICE)", "-b", "testpinvva.cir"], 
+        # ["$(NGSPICE)", "-b", "testpamp.cir"], 
+        # ["$(NGSPICE)", "-b", "testpampva.cir"], 
+        # ["$(NGSPICE)", "-b", "testninv.cir"], 
+        # ["$(NGSPICE)", "-b", "testninvva.cir"], 
+        # ["$(NGSPICE)", "-b", "testpinv.cir"], 
+        # ["$(NGSPICE)", "-b", "testpinvva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
-        {	
-            # file, plot index, optional scale
-            "file1": ("dcn.raw", 0), 
-            "file2": ("dcnva.raw", 0), 
-            "vectors": [ 
-                # (vector in file1, vector in file2, abstol)
-                ("i(vds)", "i(vds)", 1e-12), 
-                ("i(vgs)", "i(vgs)", 1e-12), 
-            ]
-        }, 
-        {	
-            "file1": ("dcp.raw", 0), 
-            "file2": ("dcpva.raw", 0), 
-            "vectors": [ 
-                ("i(vds)", "i(vds)", 1e-12), 
-                ("i(vgs)", "i(vgs)", 1e-12), 
-            ]
-        }, 
+        # {	
+        #     # file, plot index, optional scale
+        #     "file1": ("dcn.raw", 0), 
+        #     "file2": ("dcnva.raw", 0), 
+        #     "vectors": [ 
+        #         # (vector in file1, vector in file2, abstol)
+        #         ("i(vds)", "i(vds)", 1e-12), 
+        #         ("i(vgs)", "i(vgs)", 1e-12), 
+        #     ]
+        # }, 
+        # {	
+        #     "file1": ("dcp.raw", 0), 
+        #     "file2": ("dcpva.raw", 0), 
+        #     "vectors": [ 
+        #         ("i(vds)", "i(vds)", 1e-12), 
+        #         ("i(vgs)", "i(vgs)", 1e-12), 
+        #     ]
+        # }, 
         {	
             "file1": ("trann.raw", 0, "time"), 
             "file2": ("trannva.raw", 0, "time"), 
@@ -555,67 +570,67 @@ validation1 = {
             "file2": ("noisenva.raw", 0), 
             "vectors": [ 
                 ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_j1", "onoise_n1", 1e-60), 
-                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_m1", "onoise_n1", 1e-60), 
+                ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
+                ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
+                ("onoise_m1_id", "onoise_n1_id", 1e-60), 
+                ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
-        {	
-            "file1": ("tranp.raw", 0, "time"), 
-            "file2": ("tranpva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("acp.raw", 0), 
-            "file2": ("acpva.raw", 0), 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisep.raw", 0), 
-            "file2": ("noisepva.raw", 0), 
-            "vectors": [ 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_j1", "onoise_n1", 1e-60), 
-                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
-            ]
-        },
-        {	
-            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-            # Uses global reference for reltol. 
-            "file1": ("traninvn.raw", 0, "time"), 
-            "file2": ("traninvnva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6, "global"), 
-                ("i(vdd)", "i(vdd)", 1e-12, "global"), 
-            ]
-        },
-        {	
-            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-            # Uses global reference for reltol. 
-            "file1": ("traninvp.raw", 0, "time"), 
-            "file2": ("traninvpva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6, "global"), 
-                ("i(vdd)", "i(vdd)", 1e-12, "global"), 
-            ]
-        },
+        # {	
+        #     "file1": ("tranp.raw", 0, "time"), 
+        #     "file2": ("tranpva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("acp.raw", 0), 
+        #     "file2": ("acpva.raw", 0), 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("noisep.raw", 0), 
+        #     "file2": ("noisepva.raw", 0), 
+        #     "vectors": [ 
+        #         ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+        #         ("onoise_j1", "onoise_n1", 1e-60), 
+        #         ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
+        #         ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
+        #         ("onoise_j1_id", "onoise_n1_id", 1e-60), 
+        #         ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+        #     ]
+        # },
+        # {	
+        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+        #     # Uses global reference for reltol. 
+        #     "file1": ("traninvn.raw", 0, "time"), 
+        #     "file2": ("traninvnva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6, "global"), 
+        #         ("i(vdd)", "i(vdd)", 1e-12, "global"), 
+        #     ]
+        # },
+        # {	
+        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+        #     # Uses global reference for reltol. 
+        #     "file1": ("traninvp.raw", 0, "time"), 
+        #     "file2": ("traninvpva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6, "global"), 
+        #         ("i(vdd)", "i(vdd)", 1e-12, "global"), 
+        #     ]
+        # },
     ]
 }
 
@@ -633,5 +648,11 @@ def customize(dstl, config):
     transform.eliminate_assignments(lfunc, "SenCond")
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
+
+    # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
+    pat = compiler.ccex("ckt->CKTgmin")
+    for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
+        p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
+    
 
     
