@@ -283,6 +283,21 @@ class LoadMixin:
         # Keep only ordinary transient analysis code
         xlat[("circuit", "CKTbypass")] = 0
         transform.fold_ifs(load_func, xlat, svars)
+
+        # Translate variables
+        xlat = self._variable_translator()
+        transform.StructRefTranslator(
+            { model_var: "model", instance_var: "instance", in_ckt_var: "circuit" }, 
+            xlat
+        )(load_func)
+
+        # Not allowed to translate states yet, need to get state index from NIIntegrate
+
+        # Translate VA names to numint_cddt keys
+        if "numint_cddt" in self.cfg: 
+            va2tup = { self._resolve_to_va(*k) : k for k in self.cfg["numint_cddt"].keys() }
+        else:
+            va2tup = {}
         
         # Find error = NIIntegrate(ckt, &geq, &ceq, cap, qcap_index)
         # qcap_index is the state index of charge, 
@@ -323,16 +338,19 @@ class LoadMixin:
             i_ndx = q_ndx+1
 
             # How should we handle NIintegrate()? 
-            if "numint_cddt" in self.cfg and cap_var in self.cfg["numint_cddt"]:
+            # cap var is not allowed to be a state variable, 
+            # i.e. translated local variable or struct field assumed
+            # TODO: make this more general if needed
+            if (
+                "numint_cddt" in self.cfg and
+                cap_var in va2tup and
+                va2tup[cap_var] in self.cfg["numint_cddt"]
+            ): 
                 # Voltage variable tuple
-                volt_var_tup = self.cfg["numint_cddt"][cap_var]
+                volt_var_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
 
-                # Decode into VA name
-                ns = self.cname[volt_var_tup[0]]
-                if len(volt_var_tup)==2:
-                    volt_var = ns[volt_var_tup[1]]["vaname"]
-                else:
-                    volt_var = ns[volt_var_tup[1:]]["vaname"]
+                # Resolve to VA name
+                volt_var = self._resolve_to_va(*volt_var_tup)
                 
                 # Handle as c ddt(v) - this is the way Meyer capacitances are handled
                 # Remove assignments to current variable
@@ -415,13 +433,6 @@ class LoadMixin:
         # Remove assignments to non-existent fields
         transform.nonexistent_field_reduction(load_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
 
-        # Translate variables
-        xlat = self._variable_translator()
-        transform.StructRefTranslator(
-            { model_var: "model", instance_var: "instance", in_ckt_var: "circuit" }, 
-            xlat
-        )(load_func)
-
         # Translate states from state vector
         self._translate_states(load_func, in_ckt_var, instance_var)
 
@@ -430,6 +441,8 @@ class LoadMixin:
 
         # Remove unused locals
         self._unused_locals("load", load_func)
+
+        # print(compiler.dump_c(load_func))
        
         # Process ignored states (in same way as ignored local varables)
         # Assignments to states take place only in the load function 
@@ -450,6 +463,18 @@ class LoadMixin:
         # Key is a pair of instance struct fields that hold node indices
         # Value is the constant value 
         jac_constant={}
+
+        # Make a set of VA names from exclude_jacobian_terms
+        if "exclude_jacobian_terms" in self.cfg:
+            jac_exclude = { self._resolve_to_va(*k) for k in self.cfg["exclude_jacobian_terms"] } 
+        else:
+            jac_exclude = {}
+
+        # Make a set of VA name from linear_jacobian_terms
+        if "linear_jacobian_terms" in self.cfg:
+            jac_force_lin = { self._resolve_to_va(*k) for k in self.cfg["linear_jacobian_terms"] } 
+        else:
+            jac_force_lin = {}
 
         # Look for these two patterns where instance_var is an instance field 
         # corresponding to a matrix entry pointer. We collected those in 
@@ -527,6 +552,10 @@ class LoadMixin:
                         print(compiler.dump_c(node))
                         raise Exception(str(node.coord)+" : cannot handle struct references.")
 
+                    # Do not add terms listed in exclude_jacobian_terms
+                    if term.name in jac_exclude:
+                        continue
+
                     # Assume identifiers and +/- operators
                     jac_terms.add(term.name)
 
@@ -549,13 +578,13 @@ class LoadMixin:
             placement.replace(c_ast.EmptyStatement())
 
         if self.debug>0:
-            print("  Jacobian terms:")
-            for t in jac_terms:
-                print("    ", t)
             print("  Jacobian contributions")
             for pos, e in jac_contrib.items():
                 print("    ", pos, compiler.dump_c(e))
-        
+            print("  Jacobian terms:")
+            for t in jac_terms:
+                print("    ", t)
+            
         # Check flow nodes
         if self.debug>0:
             print("  Flow nodes:")
@@ -576,7 +605,7 @@ class LoadMixin:
         # Jacobian terms (ID names) that correspond to nonlinear residual contributions. 
         jac_terms_nl = set()
 
-        # List fo Jacobian terms (ID names) that might correspond to linear residual contributions. 
+        # List of Jacobian terms (ID names) that might correspond to linear residual contributions. 
         scan_vars = set()
 
         # Look for these two patterns where in_ckt_var is the variable holding 
@@ -630,7 +659,7 @@ class LoadMixin:
             ):
                 # Look for identifiers in contrib, see if they are Jacobian terms
                 if t.name in jac_terms:
-                    # Jacobian term found, add to nonlinear Jacobian terms and remove it
+                    # Jacobian term found in residual, add to nonlinear Jacobian terms and remove it
                     jac_terms_nl.add(t.name)
                     tp.replace(c_ast.Constant("int", "0"))
                 else:
@@ -663,16 +692,18 @@ class LoadMixin:
             # Remove assignment for AST
             placement.replace(c_ast.EmptyStatement())
 
+        # scan_vars holds the names of variables that need to be explored further
+
         if self.debug>0:
             print("  Nonlinear residual contributions processed")
-            print("    Nonlinear residual contributions with linear terms removed:")
+            print("    Nonlinear residual contributions with Jacobian terms removed:")
             for rnode, expr in residual.items():
                 print("      ", rnode, ":", compiler.dump_c(expr))
             
-            print("    Nonlinear Jacobian terms:")
+            print("    Nonlinear Jacobian terms after residual procesing:")
             for t in jac_terms_nl:
                 print("      ", t)
-            print("    Possible linear Jacobian terms:")
+            print("    Variables that need to be explored further:")
             for t in scan_vars:
                 print("      ", t)
 
@@ -692,9 +723,9 @@ class LoadMixin:
                 node.lvalue.name in scan_vars and 
                 node.lvalue.name not in processed_scan_vars
             ):
-                if self.debug>0:
-                    print("    Candidate assignment:", compiler.dump_c(node))
-
+                # Assignment before change
+                txt_pre = compiler.dump_c(node)
+                
                 # Look for Jacobian terms on the rhs of the assignment. 
                 # All Jacobian terms found correspond to nonlinear 
                 # residual contributions. 
@@ -707,7 +738,9 @@ class LoadMixin:
                 for t, tp, _ in Hierarchy(Placement(node, "rvalue")).matches(
                     lambda node: isinstance(node, c_ast.ID)
                 ):
-                    if t.name in jac_terms:
+                    # Jacobian terms found in residuals are assumed to be nonlinear
+                    # with the exception of terms listed in linear_jacobian_terms
+                    if t.name in jac_terms and t.name not in jac_force_lin:
                         jac_terms_nl.add(t.name)
                         tp.replace(c_ast.Constant("int", "0"))
                         replaced = True
@@ -718,7 +751,8 @@ class LoadMixin:
                 if replaced:
                     evaluate.simplify_zero(node)
 
-                if self.debug>0:
+                if self.debug>0 and replaced:
+                    print("    Asignment:", txt_pre)
                     print("      Processed:", compiler.dump_c(node))
 
             # Add scan_vars to processed_scan_vars
@@ -728,10 +762,17 @@ class LoadMixin:
             scan_vars = new_scan_vars
         
         if self.debug>0:
-            print("  Nonlinear Jacobian terms:")
+            print("  Final list of nonlinear Jacobian terms:")
             for t in jac_terms_nl:
                 print("    ", t)
         
+        # Make a list of linear Jacobian contributions
+        jac_terms_lin = list(jac_terms.difference(jac_terms_nl))
+        if self.debug>0:
+            print("  Final list of linear Jacobian terms:")
+            for t in jac_terms_lin: 
+                print("    ", t)
+
         # We need linear Jacobian contributions to reconstruct 
         # linear residual contributions. Therefore we set nonlinear 
         # Jacobian terms to zero in all Jacobian contributions 
@@ -762,13 +803,6 @@ class LoadMixin:
             for pos, e in jac_contrib.items():
                 print("    ", pos, ":", compiler.dump_c(e))
         
-        # Make a list of linear Jacobian contributions
-        jac_terms_lin = list(jac_terms.difference(jac_terms_nl))
-        if self.debug>0:
-            print("  Linear Jacobian terms:")
-            for t in jac_terms_lin: 
-                print("    ", t)
-
         # Compute factor for each linear Jacobian term
         if self.debug>0:
             print("  Linear Jacobian term weights for Jacobian contributions:")
@@ -901,7 +935,7 @@ class LoadMixin:
                 # Collect linear residual voltage node pairs into terms of the form
                 # factor*V(a,b) and factor*V(a). 
                 collected_pairs = self._collect_node_pairs(w4n)
-                if self.debug>0:
+                if self.debug>0 and len(collected_pairs)>0:
                     print("  Collected linear node pairs for residual of", resnode)
                     for pair, w in collected_pairs.items():
                         print("    ", pair, ":", w)

@@ -208,6 +208,17 @@ class VANamespaceMixin:
             if name in self.cname[cname]:
                 del self.cname[cname][name]
 
+    def _resolve_to_va(self, cname, name, index=None):
+        """
+        Resolves tuples of the form (cname, name) or (cname, name, index) 
+        into Verilog-A names. 
+        """
+        ns = self.cname[cname]
+        if index is None:
+            return ns[name]["vaname"]
+        else:
+            return ns[(name, index)]["vaname"]
+            
     def _process_local_declarations(self, func, cname):
         """
         Looks for local variable declarations in *func*. 

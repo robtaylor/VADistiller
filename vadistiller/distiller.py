@@ -187,6 +187,12 @@ class VADistiller(
 	* opvar_model_var .. model structure pointer variable for translating 
 	  instance parameter getters (opvar assignment). If None, no translation 
 	  of model structure fields is performed. 
+  * exclude_jacobian_terms .. list of Jacobian terms that will be excluded from 
+    processing when looking for linear and nonlinear terms (e.g. various 
+    polarity and orientation terms). Each term is a tuple (cname, name) or 
+    (cname, name, index) (for local variables). 
+  * linear_jacobian_terms .. list of Jacobian terms that will be treated as 
+    linear, no matter what. See exclude_jacobian_terms for format. 
 
     Parameter *debug* sets the debug level. 
     >0 prints debug messages during processing.

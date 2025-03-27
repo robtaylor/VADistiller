@@ -258,16 +258,29 @@ end
     }, 
     # Numerical integration of the form c*ddt(v)
     "numint_cddt": {
-        # proportionality variable: variable to which ddt is applied
-        # The latter is given as a tuple of the form 
-        # (namespace, name) for ordinary namespace members or 
-        # (namespace, name, index) for local variables
-        # capacitance: voltage
+        # proportionality variable: variable to which ddt is applied, 
+        # i.e. capacitance variable: voltage variable
+        # The proportionality variable and the variable to which ddt is applied 
+        # are given as a tuple of the form 
+        #   (namespace, name) for ordinary namespace members or 
+        #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        "capgs": ("load", "vgs", 0), 
-        "capgd": ("load", "vgd", 0), 
-        "capgb": ("load", "vgb", 0), 
+        ("load", "capgs", 0): ("load", "vgs", 0), 
+        ("load", "capgd", 0): ("load", "vgd", 0), 
+        ("load", "capgb", 0): ("load", "vgb", 0), 
     }, 
+    # Jacobian terms to ignore (not removed from residuals)
+    "exclude_jacobian_terms" : [
+        ("load", "xnrm", 0), 
+        ("load", "xrev", 0), 
+    ], 
+    # Jacobian terms that will be considered linear (added to residuals)
+    "linear_jacobian_terms" : [
+        ("inst", "MOS1drainConductance"), 
+        ("inst", "MOS1sourceConductance"), 
+        ("inst", "MOS1gbs"), 
+        ("inst", "MOS1gbd"), 
+    ], 
     # Model structure variable for opvar setter translation
     "opvar_model_var": "model", 
 }
@@ -335,16 +348,16 @@ validation = {
         "testnamp.cir": """
             * Amp
             .model nm nmos level=1
-            + rsh=8 tox=50e-10 ld=0.21e-6
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.001
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=1 
-            *+ cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
+            + cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
             + pb=0.7 mj=0.5
             + mjsw=0.3 kf=0.032f af=1
             vdd 1 0 10
             vd 1 10 0
             rd 10 d 5k
-            m1 d g 0 0 nm w=200u l=50u m=1 nrs=1 nrd=1
+            m1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
             r1 1 g 81k
             r2 g 0 19k
             c1 in g 1u
@@ -365,16 +378,16 @@ validation = {
         "testnampva.cir": """
             * Amp
             .model nm sp_mos1 type=1
-            + rsh=8 tox=50e-10 ld=0.21e-6
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.001
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=1 
-            *+ cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
+            + cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
             + pb=0.7 mj=0.5
             + mjsw=0.3 kf=0.032f af=1
             vdd 1 0 10
             vd 1 10 0
             rd 10 d 5k
-            n1 d g 0 0 nm w=200u l=50u m=1 nrs=1 nrd=1
+            n1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
             r1 1 g 81k
             r2 g 0 19k
             c1 in g 1u
@@ -389,6 +402,8 @@ validation = {
                 noise v(d) vin dec 50 1 1g 1
                 setplot noise1
                 write noisenva.raw
+                set filetype=ascii 
+                write dbg.raw
                 *rusage all
             .endc
             .end
@@ -569,12 +584,12 @@ validation = {
             "file1": ("noisen.raw", 0), 
             "file2": ("noisenva.raw", 0), 
             "vectors": [ 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_m1", "onoise_n1", 1e-60), 
                 ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
                 ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
                 ("onoise_m1_id", "onoise_n1_id", 1e-60), 
                 ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_m1", "onoise_n1", 1e-60), 
+                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
             ]
         },
         # {	

@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-57-gad6d3efa1
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-02-20 09:00:21 UTC
+// Date         : 2025-03-27 12:40:09 UTC
 // Module name  : sp_mos1
 // 
 // Notes:
@@ -32,13 +32,13 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
-//    CKTdefaultMosW -> ('defw', '$simparam("defw", 1e-4)')
-//    CKTdefaultMosL -> ('defl', '$simparam("defl", 1e-4)')
 //       CKTfixLimit -> ('oldlimit', '$simparam("oldlimit", 0)')
-//           CKTtemp -> (None, '$temperature')
 //   CKTdefaultMosAS -> ('defas', '$simparam("defas", 0)')
 //           CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
+//    CKTdefaultMosW -> ('defw', '$simparam("defw", 1e-4)')
 //   CKTdefaultMosAD -> ('defad', '$simparam("defad", 0)')
+//           CKTtemp -> (None, '$temperature')
+//    CKTdefaultMosL -> ('defl', '$simparam("defl", 1e-4)')
 //        CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //
 // Source files and copyright information:
@@ -385,24 +385,27 @@ module sp_mos1(d, g, s, b);
 
   // Translated function definitions
   analog function DEVqmeyer;
-    input vgs, vgd, vgb, von, vdsat, phi, cox;
+    input vgs, vgd, vgb, von, _vdsat;
     inout capgs, capgd, capgb;
+    input phi, cox;
     real vgs;
     real vgd;
     real vgb;
     real von;
-    real vdsat;
-    real phi;
-    real cox;
+    real _vdsat;
     real capgs;
     real capgd;
     real capgb;
+    real phi;
+    real cox;
+    real vdsat;
     real vds;
     real vddif;
     real vddif1;
     real vddif2;
     real vgst;
     begin
+      vdsat = _vdsat;
       vgst = vgs-von;
       vdsat = ((vdsat>0.025) ? (vdsat) : (0.025));
       if (vgst<=-phi) begin
@@ -587,30 +590,30 @@ module sp_mos1(d, g, s, b);
   endfunction
 
   analog function real DEVlimvds;
-    input vnew, vould;
+    input vnew, vold;
     inout limiting_applied;
-    real vnew, vold, limited;
+    real vnew, vold, vlimited;
     integer limiting_applied;
     begin
       if (vold >= 3.5) begin
-        if(vnew > vold) {
-          limited = min(vnew, (3 * vold) + 2);
+        if(vnew > vold) begin
+          vlimited = min(vnew, (3 * vold) + 2);
         end else begin
           if (vnew < 3.5) begin
-            limited = max(vnew, 2);
+            vlimited = max(vnew, 2);
           end else begin
-            limited = vnew;
+            vlimited = vnew;
           end
         end
       end else begin
         if(vnew > vold) begin
-          limited = min(vnew, 4);
+          vlimited = min(vnew, 4);
         end else begin
-          limited = max(vnew, -0.5);
+          vlimited = max(vnew, -0.5);
         end
       end
-      DEVlimvds = limited;
-      if (limited!=vnew) begin
+      DEVlimvds = vlimited;
+      if (vlimited!=vnew) begin
         limiting_applied = 1;
       end
     end
@@ -672,8 +675,8 @@ module sp_mos1(d, g, s, b);
     end
 
     // Evaluation constants
-    lc_oldlimit = $simparam("oldlimit", 0);
     lc_gmin = $simparam("gmin", 1e-12);
+    lc_oldlimit = $simparam("oldlimit", 0);
 
     // Tag: setup, function: MOS1setup
     if (!$param_given(kp)) begin
@@ -714,7 +717,7 @@ module sp_mos1(d, g, s, b);
     arg1 = -egfet1/(kt1+kt1)+1.1150877/(1.38064852e-23*(27.0+273.15+(27.0+273.15)));
     pbfact1 = -2*vtnom*(1.5*ln(fact1)+1.6021766208e-19*arg1);
     if (MOS1phi<=0.0) begin
-      $fatal("Phi is not positive.");
+      $fatal(0, "Phi is not positive.");
     end
     if (!$param_given(tox)||tox==0) begin
       MOS1oxideCapFactor = 0;
@@ -745,7 +748,7 @@ module sp_mos1(d, g, s, b);
           end
         end else begin
           MOS1substrateDoping = 0;
-          $fatal("Nsub < Ni");
+          $fatal(0, "Nsub < Ni");
         end
       end
     end
@@ -971,20 +974,20 @@ module sp_mos1(d, g, s, b);
     vgd = load_vgs-load_vds;
     vgb = load_vgs-load_vbs;
     if (load_vbs<=-3*load_vt) begin
-      MOS1gbs = lc_gmin;
-      MOS1cbs = -SourceSatCur;
+      MOS1gbs = lc_gmin/$mfactor;
+      MOS1cbs = MOS1gbs*load_vbs-SourceSatCur;
     end else begin
       evbs = exp(((709.0<load_vbs/load_vt) ? (709.0) : (load_vbs/load_vt)));
-      MOS1gbs = SourceSatCur*evbs/load_vt+lc_gmin;
-      MOS1cbs = SourceSatCur*(evbs-1)+lc_gmin*load_vbs;
+      MOS1gbs = SourceSatCur*evbs/load_vt+lc_gmin/$mfactor;
+      MOS1cbs = SourceSatCur*(evbs-1)+lc_gmin/$mfactor*load_vbs;
     end
     if (load_vbd<=-3*load_vt) begin
-      MOS1gbd = lc_gmin;
-      MOS1cbd = -DrainSatCur;
+      MOS1gbd = lc_gmin/$mfactor;
+      MOS1cbd = MOS1gbd*load_vbd-DrainSatCur;
     end else begin
       evbd = exp(((709.0<load_vbd/load_vt) ? (709.0) : (load_vbd/load_vt)));
-      MOS1gbd = DrainSatCur*evbd/load_vt+lc_gmin;
-      MOS1cbd = DrainSatCur*(evbd-1)+lc_gmin*load_vbd;
+      MOS1gbd = DrainSatCur*evbd/load_vt+lc_gmin/$mfactor;
+      MOS1cbd = DrainSatCur*(evbd-1)+lc_gmin/$mfactor*load_vbd;
     end
     if (load_vds>=0) begin
       MOS1mode = 1;
@@ -1122,13 +1125,13 @@ module sp_mos1(d, g, s, b);
       MOS1cqgb = 0;
     end
     gcgs = 0;
-    ceqgs = capgs*ddt(vgs);
+    ceqgs = capgs*ddt(load_vgs);
     gcgd = 0;
     ceqgd = capgd*ddt(vgd);
     gcgb = 0;
     ceqgb = capgb*ddt(vgb);
-    ceqbs = MOS1type*MOS1cbs;
-    ceqbd = MOS1type*MOS1cbd;
+    ceqbs = MOS1type*(MOS1cbs-MOS1gbs*load_vbs);
+    ceqbd = MOS1type*(MOS1cbd-MOS1gbd*load_vbd);
     if (MOS1mode>=0) begin
       xnrm = 1;
       xrev = 0;
@@ -1141,11 +1144,11 @@ module sp_mos1(d, g, s, b);
     
     // Residuals
     I(d) <+ MOS1drainConductance*V(d, d_int);
-    I(g) <+ gcgs*V(g, s_int)+gcgd*V(g, d_int)+gcgb*V(g, b)+MOS1type*(ceqgs+ceqgb+ceqgd);
+    I(g) <+ gcgd*V(g, d_int)+gcgs*V(g, s_int)+gcgb*V(g, b)+MOS1type*(ceqgs+ceqgb+ceqgd);
     I(s) <+ MOS1sourceConductance*V(s, s_int);
-    I(b) <+ gcgb*V(b, g)+(ceqbs+ceqbd-MOS1type*ceqgb);
-    I(d_int) <+ gcgd*V(d_int, g)+MOS1drainConductance*V(d_int, d)+-(ceqbd-cdreq+MOS1type*ceqgd);
-    I(s_int) <+ gcgs*V(s_int, g)+MOS1sourceConductance*V(s_int, s)+-(cdreq+ceqbs+MOS1type*ceqgs);
+    I(b) <+ MOS1gbs*V(b, s_int)+MOS1gbd*V(b, d_int)+gcgb*V(b, g)+(ceqbs+ceqbd-MOS1type*ceqgb);
+    I(d_int) <+ gcgd*V(d_int, g)+MOS1drainConductance*V(d_int, d)+MOS1gbd*V(d_int, b)+-(ceqbd-cdreq+MOS1type*ceqgd);
+    I(s_int) <+ MOS1sourceConductance*V(s_int, s)+MOS1gbs*V(s_int, b)+gcgs*V(s_int, g)+-(cdreq+ceqbs+MOS1type*ceqgs);
 
     // Tag: noise, function: MOS1noise
     if (MOS1oxideCapFactor==0.0) begin
