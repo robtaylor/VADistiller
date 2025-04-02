@@ -436,14 +436,19 @@ class Validator:
                         if s1 is None:
                             # Default integer scale
                             s1 = np.arange(v1.shape[0])
-                            s2 = np.arange(v2i.shape[0])
-                        fig1.axes[0].plot(s1, v1, label=vn1+" "+fn1)
-                        fig1.axes[0].plot(s2i, v2i, label=vn2+" "+fn2)
+                            s2i = np.arange(v2i.shape[0])
+                        
+                        if v1.dtype.kind == 'c' or v2i.dtype.kind == 'c':
+                            fig1.axes[0].plot(np.real(s1), np.abs(v1), label=vn1+" "+fn1)
+                            fig1.axes[0].plot(np.real(s2i), np.abs(v2i), label=vn2+" "+fn2)
+                        else:
+                            fig1.axes[0].plot(np.real(s1), v1, label=vn1+" "+fn1)
+                            fig1.axes[0].plot(np.real(s2i), v2i, label=vn2+" "+fn2)
                         fig1.axes[0].legend(loc="upper right")
                         
                         fig1.axes[1].set_title("Difference vs tolerance")
-                        fig1.axes[1].semilogy(s1, abs(v2i-v1), label="abs("+vn1+" - "+vn2+")")
-                        fig1.axes[1].semilogy(s1, tol, label="tolerance", color="red")
+                        fig1.axes[1].semilogy(np.real(s1), np.abs(v2i-v1), label="abs("+vn1+" - "+vn2+")")
+                        fig1.axes[1].semilogy(np.real(s1), tol, label="tolerance", color="red")
                         fig1.axes[1].legend(loc="upper right")
 
                         plt.show()
