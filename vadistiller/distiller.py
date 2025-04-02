@@ -193,6 +193,11 @@ class VADistiller(
     (cname, name, index) (for local variables). 
   * linear_jacobian_terms .. list of Jacobian terms that will be treated as 
     linear, no matter what. See exclude_jacobian_terms for format. 
+  * merge_noise .. dictionary with noise source name as key and noise source type
+    for value. For each listed noise source name all contributions with that name 
+    will be merged into a single one. All contributions with the same name must 
+    have the same type (white, flicker). All contributions with the same name 
+    are considered mutually exclusive. 
 
     Parameter *debug* sets the debug level. 
     >0 prints debug messages during processing.
@@ -303,6 +308,8 @@ class VADistiller(
         # namespace, but they all have the 'type' member which can be 
         # 'int', 'double', 'node'. Mapped C namespace members also have the 
         # 'vaname' member that specifies the corresponding Verilog-A name. 
+        # The 'init' member can be specified for local variables to set 
+        # the value (raw string) to which the variable is initialized. 
         # Reserved C namespaces 
         #   const    .. global constants
         #   lconst   .. load function constants (updated before each load)

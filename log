@@ -1,0 +1,3662 @@
+Processing mos1
+Loaded pickled distiller state from xlat_mos1.pck
+Converting: mos1
+Processing structures
+  State field name: MOS1states
+  Instance name field name (SPICE3): MOS1gNode
+  Terminal fields (unordered): {'MOS1bNode', 'MOS1sNode', 'MOS1gNode', 'MOS1dNode'}
+  Node fields to VA translator:
+    {'MOS1bNode': 'b', 'MOS1dNode': 'd', 'MOS1gNode': 'g', 'MOS1sNode': 's'}
+  Ignoring state MOS1sensxpgs with index 17
+  Ignoring state MOS1sensxpgd with index 19
+  Ignoring state MOS1sensxpgb with index 21
+  Ignoring state MOS1sensxpbs with index 23
+  Ignoring state MOS1sensxpbd with index 25
+  Adding state MOS1vbd
+  Adding state MOS1vbs
+  Adding state MOS1vgs
+  Adding state MOS1vds
+  Adding state MOS1capgs
+  Adding state MOS1qgs
+  Adding state MOS1cqgs
+  Adding state MOS1capgd
+  Adding state MOS1qgd
+  Adding state MOS1cqgd
+  Adding state MOS1capgb
+  Adding state MOS1qgb
+  Adding state MOS1cqgb
+  Adding state MOS1qbd
+  Adding state MOS1cqbd
+  Adding state MOS1qbs
+  Adding state MOS1cqbs
+  State fields:
+    {0: ('MOS1vbd', 'MOS1states+ 0'),
+     1: ('MOS1vbs', 'MOS1states+ 1'),
+     2: ('MOS1vgs', 'MOS1states+ 2'),
+     3: ('MOS1vds', 'MOS1states+ 3'),
+     4: ('MOS1capgs', 'MOS1states+4'),
+     5: ('MOS1qgs', 'MOS1states+ 5'),
+     6: ('MOS1cqgs', 'MOS1states+ 6'),
+     7: ('MOS1capgd', 'MOS1states+ 7'),
+     8: ('MOS1qgd', 'MOS1states+ 8'),
+     9: ('MOS1cqgd', 'MOS1states+ 9'),
+     10: ('MOS1capgb', 'MOS1states+10'),
+     11: ('MOS1qgb', 'MOS1states+ 11'),
+     12: ('MOS1cqgb', 'MOS1states+ 12'),
+     13: ('MOS1qbd', 'MOS1states+ 13'),
+     14: ('MOS1cqbd', 'MOS1states+ 14'),
+     15: ('MOS1qbs', 'MOS1states+ 15'),
+     16: ('MOS1cqbs', 'MOS1states+ 16')}
+  Processing structure: model named MOS1model
+    Adding mod field MOS1type of type int
+    Adding mod field MOS1tnom of type double
+    Adding mod field MOS1latDiff of type double
+    Adding mod field MOS1jctSatCurDensity of type double
+    Adding mod field MOS1jctSatCur of type double
+    Adding mod field MOS1drainResistance of type double
+    Adding mod field MOS1sourceResistance of type double
+    Adding mod field MOS1sheetResistance of type double
+    Adding mod field MOS1transconductance of type double
+    Adding mod field MOS1gateSourceOverlapCapFactor of type double
+    Adding mod field MOS1gateDrainOverlapCapFactor of type double
+    Adding mod field MOS1gateBulkOverlapCapFactor of type double
+    Adding mod field MOS1oxideCapFactor of type double
+    Adding mod field MOS1vt0 of type double
+    Adding mod field MOS1capBD of type double
+    Adding mod field MOS1capBS of type double
+    Adding mod field MOS1bulkCapFactor of type double
+    Adding mod field MOS1sideWallCapFactor of type double
+    Adding mod field MOS1bulkJctPotential of type double
+    Adding mod field MOS1bulkJctBotGradingCoeff of type double
+    Adding mod field MOS1bulkJctSideGradingCoeff of type double
+    Adding mod field MOS1fwdCapDepCoeff of type double
+    Adding mod field MOS1phi of type double
+    Adding mod field MOS1gamma of type double
+    Adding mod field MOS1lambda of type double
+    Adding mod field MOS1substrateDoping of type double
+    Adding mod field MOS1gateType of type int
+    Adding mod field MOS1surfaceStateDensity of type double
+    Adding mod field MOS1oxideThickness of type double
+    Adding mod field MOS1surfaceMobility of type double
+    Adding mod field MOS1fNcoef of type double
+    Adding mod field MOS1fNexp of type double
+    Adding mod field MOS1nlev of type int
+    Adding mod field MOS1gdsnoi of type double
+    Ignoring mod field MOS1typeGiven due to unsupported type
+    Ignoring mod field MOS1latDiffGiven due to unsupported type
+    Ignoring mod field MOS1jctSatCurDensityGiven due to unsupported type
+    Ignoring mod field MOS1jctSatCurGiven due to unsupported type
+    Ignoring mod field MOS1drainResistanceGiven due to unsupported type
+    Ignoring mod field MOS1sourceResistanceGiven due to unsupported type
+    Ignoring mod field MOS1sheetResistanceGiven due to unsupported type
+    Ignoring mod field MOS1transconductanceGiven due to unsupported type
+    Ignoring mod field MOS1gateSourceOverlapCapFactorGiven due to unsupported type
+    Ignoring mod field MOS1gateDrainOverlapCapFactorGiven due to unsupported type
+    Ignoring mod field MOS1gateBulkOverlapCapFactorGiven due to unsupported type
+    Ignoring mod field MOS1vt0Given due to unsupported type
+    Ignoring mod field MOS1capBDGiven due to unsupported type
+    Ignoring mod field MOS1capBSGiven due to unsupported type
+    Ignoring mod field MOS1bulkCapFactorGiven due to unsupported type
+    Ignoring mod field MOS1sideWallCapFactorGiven due to unsupported type
+    Ignoring mod field MOS1bulkJctPotentialGiven due to unsupported type
+    Ignoring mod field MOS1bulkJctBotGradingCoeffGiven due to unsupported type
+    Ignoring mod field MOS1bulkJctSideGradingCoeffGiven due to unsupported type
+    Ignoring mod field MOS1fwdCapDepCoeffGiven due to unsupported type
+    Ignoring mod field MOS1phiGiven due to unsupported type
+    Ignoring mod field MOS1gammaGiven due to unsupported type
+    Ignoring mod field MOS1lambdaGiven due to unsupported type
+    Ignoring mod field MOS1substrateDopingGiven due to unsupported type
+    Ignoring mod field MOS1gateTypeGiven due to unsupported type
+    Ignoring mod field MOS1surfaceStateDensityGiven due to unsupported type
+    Ignoring mod field MOS1oxideThicknessGiven due to unsupported type
+    Ignoring mod field MOS1surfaceMobilityGiven due to unsupported type
+    Ignoring mod field MOS1tnomGiven due to unsupported type
+    Ignoring mod field MOS1fNcoefGiven due to unsupported type
+    Ignoring mod field MOS1fNexpGiven due to unsupported type
+    Ignoring mod field MOS1nlevGiven due to unsupported type
+    Ignoring mod field MOS1gdsnoiGiven due to unsupported type
+  Warning: replacing an existing field MOS1type in mod
+  Grafting field MOS1type of type int into mod
+  Processing structure: instance named MOS1instance
+    Adding inst field MOS1dNode of type int
+    Adding inst field MOS1gNode of type int
+    Adding inst field MOS1sNode of type int
+    Adding inst field MOS1bNode of type int
+    Adding inst field MOS1dNodePrime of type int
+    Adding inst field MOS1sNodePrime of type int
+    Adding inst field MOS1m of type double
+    Adding inst field MOS1l of type double
+    Adding inst field MOS1w of type double
+    Adding inst field MOS1drainArea of type double
+    Adding inst field MOS1sourceArea of type double
+    Adding inst field MOS1drainSquares of type double
+    Adding inst field MOS1sourceSquares of type double
+    Adding inst field MOS1drainPerimiter of type double
+    Adding inst field MOS1sourcePerimiter of type double
+    Adding inst field MOS1sourceConductance of type double
+    Adding inst field MOS1drainConductance of type double
+    Adding inst field MOS1temp of type double
+    Adding inst field MOS1dtemp of type double
+    Adding inst field MOS1tTransconductance of type double
+    Adding inst field MOS1tSurfMob of type double
+    Adding inst field MOS1tPhi of type double
+    Adding inst field MOS1tVto of type double
+    Adding inst field MOS1tSatCur of type double
+    Adding inst field MOS1tSatCurDens of type double
+    Adding inst field MOS1tCbd of type double
+    Adding inst field MOS1tCbs of type double
+    Adding inst field MOS1tCj of type double
+    Adding inst field MOS1tCjsw of type double
+    Adding inst field MOS1tBulkPot of type double
+    Adding inst field MOS1tDepCap of type double
+    Adding inst field MOS1tVbi of type double
+    Adding inst field MOS1icVBS of type double
+    Adding inst field MOS1icVDS of type double
+    Adding inst field MOS1icVGS of type double
+    Adding inst field MOS1von of type double
+    Adding inst field MOS1vdsat of type double
+    Adding inst field MOS1sourceVcrit of type double
+    Adding inst field MOS1drainVcrit of type double
+    Adding inst field MOS1cd of type double
+    Adding inst field MOS1cbs of type double
+    Adding inst field MOS1cbd of type double
+    Adding inst field MOS1gmbs of type double
+    Adding inst field MOS1gm of type double
+    Adding inst field MOS1gds of type double
+    Adding inst field MOS1gbd of type double
+    Adding inst field MOS1gbs of type double
+    Adding inst field MOS1capbd of type double
+    Adding inst field MOS1capbs of type double
+    Adding inst field MOS1Cbd of type double
+    Adding inst field MOS1Cbdsw of type double
+    Adding inst field MOS1Cbs of type double
+    Adding inst field MOS1Cbssw of type double
+    Adding inst field MOS1f2d of type double
+    Adding inst field MOS1f3d of type double
+    Adding inst field MOS1f4d of type double
+    Adding inst field MOS1f2s of type double
+    Adding inst field MOS1f3s of type double
+    Adding inst field MOS1f4s of type double
+    Adding inst field MOS1mode of type int
+    Ignoring inst field MOS1off due to unsupported type
+    Ignoring inst field MOS1tempGiven due to unsupported type
+    Ignoring inst field MOS1dtempGiven due to unsupported type
+    Ignoring inst field MOS1mGiven due to unsupported type
+    Ignoring inst field MOS1lGiven due to unsupported type
+    Ignoring inst field MOS1wGiven due to unsupported type
+    Ignoring inst field MOS1drainAreaGiven due to unsupported type
+    Ignoring inst field MOS1sourceAreaGiven due to unsupported type
+    Ignoring inst field MOS1drainSquaresGiven due to unsupported type
+    Ignoring inst field MOS1sourceSquaresGiven due to unsupported type
+    Ignoring inst field MOS1drainPerimiterGiven due to unsupported type
+    Ignoring inst field MOS1sourcePerimiterGiven due to unsupported type
+    Ignoring inst field MOS1dNodePrimeSet due to unsupported type
+    Ignoring inst field MOS1sNodePrimeSet due to unsupported type
+    Ignoring inst field MOS1icVBSGiven due to unsupported type
+    Ignoring inst field MOS1icVDSGiven due to unsupported type
+    Ignoring inst field MOS1icVGSGiven due to unsupported type
+    Ignoring inst field MOS1vonGiven due to unsupported type
+    Ignoring inst field MOS1vdsatGiven due to unsupported type
+    Ignoring inst field MOS1modeGiven due to unsupported type
+    Adding inst field MOS1senParmNo of type int
+    Ignoring inst field MOS1sens_l due to unsupported type
+    Ignoring inst field MOS1sens_w due to unsupported type
+    Ignoring inst field MOS1senPertFlag due to unsupported type
+    Adding inst field MOS1cgs of type double
+    Adding inst field MOS1cgd of type double
+    Adding inst field MOS1cgb of type double
+Processing parameters
+  Adding VA identifier const:cpscale -> cpscale (double)
+  Warning, field MOS1icVBS has an alternate candidate MOS1icVGS - check manually
+    {
+      switch (value->v.numValue)
+      {
+        case 3:
+          here->MOS1icVBS = *(value->v.vec.rVec + 2);
+          here->MOS1icVBSGiven = 1;
+
+        case 2:
+          here->MOS1icVGS = *(value->v.vec.rVec + 1);
+          here->MOS1icVGSGiven = 1;
+
+        case 1:
+          here->MOS1icVDS = *value->v.vec.rVec;
+          here->MOS1icVDSGiven = 1;
+          break;
+
+        default:
+          return 7;
+
+      }
+
+    }
+
+  Warning, field MOS1icVBSGiven has an alternate candidate MOS1icVGSGiven - check manually
+    {
+      switch (value->v.numValue)
+      {
+        case 3:
+          here->MOS1icVBS = *(value->v.vec.rVec + 2);
+          here->MOS1icVBSGiven = 1;
+
+        case 2:
+          here->MOS1icVGS = *(value->v.vec.rVec + 1);
+          here->MOS1icVGSGiven = 1;
+
+        case 1:
+          here->MOS1icVDS = *value->v.vec.rVec;
+          here->MOS1icVDSGiven = 1;
+          break;
+
+        default:
+          return 7;
+
+      }
+
+    }
+
+  Warning, field MOS1icVBS has an alternate candidate MOS1icVDS - check manually
+    {
+      switch (value->v.numValue)
+      {
+        case 3:
+          here->MOS1icVBS = *(value->v.vec.rVec + 2);
+          here->MOS1icVBSGiven = 1;
+
+        case 2:
+          here->MOS1icVGS = *(value->v.vec.rVec + 1);
+          here->MOS1icVGSGiven = 1;
+
+        case 1:
+          here->MOS1icVDS = *value->v.vec.rVec;
+          here->MOS1icVDSGiven = 1;
+          break;
+
+        default:
+          return 7;
+
+      }
+
+    }
+
+  Warning, field MOS1icVBSGiven has an alternate candidate MOS1icVDSGiven - check manually
+    {
+      switch (value->v.numValue)
+      {
+        case 3:
+          here->MOS1icVBS = *(value->v.vec.rVec + 2);
+          here->MOS1icVBSGiven = 1;
+
+        case 2:
+          here->MOS1icVGS = *(value->v.vec.rVec + 1);
+          here->MOS1icVGSGiven = 1;
+
+        case 1:
+          here->MOS1icVDS = *value->v.vec.rVec;
+          here->MOS1icVDSGiven = 1;
+          break;
+
+        default:
+          return 7;
+
+      }
+
+    }
+
+  Warning, field MOS1senParmNo has an alternate candidate MOS1sens_l - check manually
+    {
+      if (value->iValue)
+      {
+        here->MOS1senParmNo = 1;
+        here->MOS1sens_l = 1;
+      }
+    }
+
+  Warning, field MOS1senParmNo has an alternate candidate MOS1sens_w - check manually
+    {
+      if (value->iValue)
+      {
+        here->MOS1senParmNo = 1;
+        here->MOS1sens_w = 1;
+      }
+    }
+
+  Warning: instance settable parameter ic is IF_VECTOR
+  Ignoring instance parameter m
+  Ignoring instance parameter off
+  Ignoring instance parameter icvds
+  Ignoring instance parameter icvgs
+  Ignoring instance parameter icvbs
+  Ignoring instance parameter ic
+  Ignoring instance parameter sens_l
+  Ignoring instance parameter sens_w
+  Ignoring instance parameter id
+  Ignoring instance parameter is
+  Ignoring instance parameter ig
+  Ignoring instance parameter ib
+  Ignoring instance parameter dnode
+  Ignoring instance parameter gnode
+  Ignoring instance parameter snode
+  Ignoring instance parameter bnode
+  Ignoring instance parameter dnodeprime
+  Ignoring instance parameter snodeprime
+  Ignoring instance parameter rs
+  Ignoring instance parameter rd
+  Ignoring instance parameter p
+  Ignoring instance parameter sens_l_dc
+  Ignoring instance parameter sens_l_real
+  Ignoring instance parameter sens_l_imag
+  Ignoring instance parameter sens_l_mag
+  Ignoring instance parameter sens_l_ph
+  Ignoring instance parameter sens_l_cplx
+  Ignoring instance parameter sens_w_dc
+  Ignoring instance parameter sens_w_real
+  Ignoring instance parameter sens_w_imag
+  Ignoring instance parameter sens_w_mag
+  Ignoring instance parameter sens_w_ph
+  Ignoring instance parameter sens_w_cplx
+  Ignoring model parameter nmos
+  Ignoring model parameter pmos
+  Model parameter vt0 is an alias for vto
+  Model parameter uo is an alias for u0
+  Instance parameter gmbs is an alias for gmb
+  Found opvar sourceconductance
+  Found opvar drainconductance
+  Found opvar von
+  Found opvar vdsat
+  Found opvar sourcevcrit
+  Found opvar drainvcrit
+  Found opvar ibs
+  Found opvar ibd
+  Found opvar gmb
+  Found opvar gm
+  Found opvar gds
+  Found opvar gbd
+  Found opvar gbs
+  Found opvar c_bd
+  Found opvar c_bs
+  Found opvar cbd0
+  Found opvar cbdsw0
+  Found opvar cbs0
+  Found opvar cbssw0
+  Found opvar vbd
+  Found opvar vbs
+  Found opvar vgs
+  Found opvar vds
+  Found opvar cgs
+  Found opvar qgs
+  Found opvar cqgs
+  Found opvar cgd
+  Found opvar qgd
+  Found opvar cqgd
+  Found opvar cgb
+  Found opvar qgb
+  Found opvar cqgb
+  Found opvar qbd
+  Found opvar cqbd
+  Found opvar qbs
+  Found opvar cqbs
+  Found opvar type
+  Removing structure fields of ignored parameters
+  Removing instance structure field of terminal MOS1bNode
+  Removing instance structure field of terminal MOS1sNode
+  Removing instance structure field of terminal MOS1gNode
+  Removing instance structure field of terminal MOS1dNode
+  Grafting field MOS1type of type int into mod
+  Updated model parameter type
+  Warning. Model parameter type has no given flag.
+Mapping C names into Verilog-A namespace
+  Adding VA identifier node:d -> d (node)
+  Adding VA identifier node:g -> g (node)
+  Adding VA identifier node:s -> s (node)
+  Adding VA identifier node:b -> b (node)
+  Adding VA identifier ipar:l -> l (double)
+  Adding VA identifier ipar:w -> w (double)
+  Adding VA identifier ipar:ad -> ad (double)
+  Adding VA identifier ipar:as -> as (double)
+  Adding VA identifier ipar:pd -> pd (double)
+  Adding VA identifier ipar:ps -> ps (double)
+  Adding VA identifier ipar:nrd -> nrd (double)
+  Adding VA identifier ipar:nrs -> nrs (double)
+  Adding VA identifier ipar:temp -> temp (double)
+  Adding VA identifier ipar:dtemp -> dtemp (double)
+  Adding VA identifier ipar:ibd -> ibd (double)
+  Adding VA identifier ipar:ibs -> ibs (double)
+  Adding VA identifier ipar:vgs -> vgs (double)
+  Adding VA identifier ipar:vds -> vds (double)
+  Adding VA identifier ipar:vbs -> vbs (double)
+  Adding VA identifier ipar:vbd -> vbd (double)
+  Adding VA identifier ipar:von -> von (double)
+  Adding VA identifier ipar:vdsat -> vdsat (double)
+  Adding VA identifier ipar:sourcevcrit -> sourcevcrit (double)
+  Adding VA identifier ipar:drainvcrit -> drainvcrit (double)
+  Adding VA identifier ipar:sourceconductance -> sourceconductance (double)
+  Adding VA identifier ipar:drainconductance -> drainconductance (double)
+  Adding VA identifier ipar:gm -> gm (double)
+  Adding VA identifier ipar:gds -> gds (double)
+  Adding VA identifier ipar:gmb -> gmb (double)
+  Adding VA identifier ipar:gmbs -> gmbs (double)
+  Adding VA identifier ipar:gbd -> gbd (double)
+  Adding VA identifier ipar:gbs -> gbs (double)
+  Adding VA identifier ipar:c_bd -> c_bd (double)
+  Adding VA identifier ipar:c_bs -> c_bs (double)
+  Adding VA identifier ipar:cgs -> cgs (double)
+  Adding VA identifier ipar:cgd -> cgd (double)
+  Adding VA identifier ipar:cgb -> cgb (double)
+  Adding VA identifier ipar:cqgs -> cqgs (double)
+  Adding VA identifier ipar:cqgd -> cqgd (double)
+  Adding VA identifier ipar:cqgb -> cqgb (double)
+  Adding VA identifier ipar:cqbd -> cqbd (double)
+  Adding VA identifier ipar:cqbs -> cqbs (double)
+  Adding VA identifier ipar:cbd0 -> cbd0 (double)
+  Adding VA identifier ipar:cbdsw0 -> cbdsw0 (double)
+  Adding VA identifier ipar:cbs0 -> cbs0 (double)
+  Adding VA identifier ipar:cbssw0 -> cbssw0 (double)
+  Adding VA identifier ipar:qgs -> qgs (double)
+  Adding VA identifier ipar:qgd -> qgd (double)
+  Adding VA identifier ipar:qgb -> qgb (double)
+  Adding VA identifier ipar:qbd -> qbd (double)
+  Adding VA identifier ipar:qbs -> qbs (double)
+  Adding VA identifier mpar:type -> type (int)
+  Adding VA identifier mpar:vto -> vto (double)
+  Adding VA identifier mpar:vt0 -> vt0 (double)
+  Adding VA identifier mpar:kp -> kp (double)
+  Adding VA identifier mpar:gamma -> gamma (double)
+  Adding VA identifier mpar:phi -> phi (double)
+  Adding VA identifier mpar:lambda -> lambda (double)
+  Adding VA identifier mpar:rd -> rd (double)
+  Adding VA identifier mpar:rs -> rs (double)
+  Adding VA identifier mpar:cbd -> cbd (double)
+  Adding VA identifier mpar:cbs -> cbs (double)
+  Adding VA identifier mpar:is -> is (double)
+  Adding VA identifier mpar:pb -> pb (double)
+  Adding VA identifier mpar:cgso -> cgso (double)
+  Adding VA identifier mpar:cgdo -> cgdo (double)
+  Adding VA identifier mpar:cgbo -> cgbo (double)
+  Adding VA identifier mpar:rsh -> rsh (double)
+  Adding VA identifier mpar:cj -> cj (double)
+  Adding VA identifier mpar:mj -> mj (double)
+  Adding VA identifier mpar:cjsw -> cjsw (double)
+  Adding VA identifier mpar:mjsw -> mjsw (double)
+  Adding VA identifier mpar:js -> js (double)
+  Adding VA identifier mpar:tox -> tox (double)
+  Adding VA identifier mpar:ld -> ld (double)
+  Adding VA identifier mpar:u0 -> u0 (double)
+  Adding VA identifier mpar:uo -> uo (double)
+  Adding VA identifier mpar:fc -> fc (double)
+  Adding VA identifier mpar:nsub -> nsub (double)
+  Adding VA identifier mpar:tpg -> tpg (int)
+  Adding VA identifier mpar:nss -> nss (double)
+  Adding VA identifier mpar:tnom -> tnom (double)
+  Adding VA identifier mpar:kf -> kf (double)
+  Adding VA identifier mpar:af -> af (double)
+  Adding VA identifier mpar:nlev -> nlev (int)
+  Adding VA identifier mpar:gdsnoi -> gdsnoi (double)
+  Adding VA identifier state:MOS1vbd -> MOS1vbd (double)
+  Adding VA identifier state:MOS1vbs -> MOS1vbs (double)
+  Adding VA identifier state:MOS1vgs -> MOS1vgs (double)
+  Adding VA identifier state:MOS1vds -> MOS1vds (double)
+  Adding VA identifier state:MOS1capgs -> MOS1capgs (double)
+  Adding VA identifier state:MOS1qgs -> MOS1qgs (double)
+  Adding VA identifier state:MOS1cqgs -> MOS1cqgs (double)
+  Adding VA identifier state:MOS1capgd -> MOS1capgd (double)
+  Adding VA identifier state:MOS1qgd -> MOS1qgd (double)
+  Adding VA identifier state:MOS1cqgd -> MOS1cqgd (double)
+  Adding VA identifier state:MOS1capgb -> MOS1capgb (double)
+  Adding VA identifier state:MOS1qgb -> MOS1qgb (double)
+  Adding VA identifier state:MOS1cqgb -> MOS1cqgb (double)
+  Adding VA identifier state:MOS1qbd -> MOS1qbd (double)
+  Adding VA identifier state:MOS1cqbd -> MOS1cqbd (double)
+  Adding VA identifier state:MOS1qbs -> MOS1qbs (double)
+  Adding VA identifier state:MOS1cqbs -> MOS1cqbs (double)
+  Adding VA identifier mod:MOS1tnom -> MOS1tnom (double)
+  Adding VA identifier mod:MOS1latDiff -> MOS1latDiff (double)
+  Adding VA identifier mod:MOS1jctSatCurDensity -> MOS1jctSatCurDensity (double)
+  Adding VA identifier mod:MOS1jctSatCur -> MOS1jctSatCur (double)
+  Adding VA identifier mod:MOS1drainResistance -> MOS1drainResistance (double)
+  Adding VA identifier mod:MOS1sourceResistance -> MOS1sourceResistance (double)
+  Adding VA identifier mod:MOS1sheetResistance -> MOS1sheetResistance (double)
+  Adding VA identifier mod:MOS1transconductance -> MOS1transconductance (double)
+  Adding VA identifier mod:MOS1gateSourceOverlapCapFactor -> MOS1gateSourceOverlapCapFactor (double)
+  Adding VA identifier mod:MOS1gateDrainOverlapCapFactor -> MOS1gateDrainOverlapCapFactor (double)
+  Adding VA identifier mod:MOS1gateBulkOverlapCapFactor -> MOS1gateBulkOverlapCapFactor (double)
+  Adding VA identifier mod:MOS1oxideCapFactor -> MOS1oxideCapFactor (double)
+  Adding VA identifier mod:MOS1vt0 -> MOS1vt0 (double)
+  Adding VA identifier mod:MOS1capBD -> MOS1capBD (double)
+  Adding VA identifier mod:MOS1capBS -> MOS1capBS (double)
+  Adding VA identifier mod:MOS1bulkCapFactor -> MOS1bulkCapFactor (double)
+  Adding VA identifier mod:MOS1sideWallCapFactor -> MOS1sideWallCapFactor (double)
+  Adding VA identifier mod:MOS1bulkJctPotential -> MOS1bulkJctPotential (double)
+  Adding VA identifier mod:MOS1bulkJctBotGradingCoeff -> MOS1bulkJctBotGradingCoeff (double)
+  Adding VA identifier mod:MOS1bulkJctSideGradingCoeff -> MOS1bulkJctSideGradingCoeff (double)
+  Adding VA identifier mod:MOS1fwdCapDepCoeff -> MOS1fwdCapDepCoeff (double)
+  Adding VA identifier mod:MOS1phi -> MOS1phi (double)
+  Adding VA identifier mod:MOS1gamma -> MOS1gamma (double)
+  Adding VA identifier mod:MOS1lambda -> MOS1lambda (double)
+  Adding VA identifier mod:MOS1substrateDoping -> MOS1substrateDoping (double)
+  Adding VA identifier mod:MOS1gateType -> MOS1gateType (int)
+  Adding VA identifier mod:MOS1surfaceStateDensity -> MOS1surfaceStateDensity (double)
+  Adding VA identifier mod:MOS1oxideThickness -> MOS1oxideThickness (double)
+  Adding VA identifier mod:MOS1surfaceMobility -> MOS1surfaceMobility (double)
+  Adding VA identifier mod:MOS1fNcoef -> MOS1fNcoef (double)
+  Adding VA identifier mod:MOS1fNexp -> MOS1fNexp (double)
+  Adding VA identifier mod:MOS1nlev -> MOS1nlev (int)
+  Adding VA identifier mod:MOS1gdsnoi -> MOS1gdsnoi (double)
+  Adding VA identifier mod:MOS1type -> MOS1type (int)
+  Adding VA identifier mod:MOS1vt0Given -> MOS1vt0Given (int)
+  Adding VA identifier mod:MOS1transconductanceGiven -> MOS1transconductanceGiven (int)
+  Adding VA identifier mod:MOS1gammaGiven -> MOS1gammaGiven (int)
+  Adding VA identifier mod:MOS1phiGiven -> MOS1phiGiven (int)
+  Adding VA identifier mod:MOS1lambdaGiven -> MOS1lambdaGiven (int)
+  Adding VA identifier mod:MOS1drainResistanceGiven -> MOS1drainResistanceGiven (int)
+  Adding VA identifier mod:MOS1sourceResistanceGiven -> MOS1sourceResistanceGiven (int)
+  Adding VA identifier mod:MOS1capBDGiven -> MOS1capBDGiven (int)
+  Adding VA identifier mod:MOS1capBSGiven -> MOS1capBSGiven (int)
+  Adding VA identifier mod:MOS1jctSatCurGiven -> MOS1jctSatCurGiven (int)
+  Adding VA identifier mod:MOS1bulkJctPotentialGiven -> MOS1bulkJctPotentialGiven (int)
+  Adding VA identifier mod:MOS1gateSourceOverlapCapFactorGiven -> MOS1gateSourceOverlapCapFactorGiven (int)
+  Adding VA identifier mod:MOS1gateDrainOverlapCapFactorGiven -> MOS1gateDrainOverlapCapFactorGiven (int)
+  Adding VA identifier mod:MOS1gateBulkOverlapCapFactorGiven -> MOS1gateBulkOverlapCapFactorGiven (int)
+  Adding VA identifier mod:MOS1sheetResistanceGiven -> MOS1sheetResistanceGiven (int)
+  Adding VA identifier mod:MOS1bulkCapFactorGiven -> MOS1bulkCapFactorGiven (int)
+  Adding VA identifier mod:MOS1bulkJctBotGradingCoeffGiven -> MOS1bulkJctBotGradingCoeffGiven (int)
+  Adding VA identifier mod:MOS1sideWallCapFactorGiven -> MOS1sideWallCapFactorGiven (int)
+  Adding VA identifier mod:MOS1bulkJctSideGradingCoeffGiven -> MOS1bulkJctSideGradingCoeffGiven (int)
+  Adding VA identifier mod:MOS1jctSatCurDensityGiven -> MOS1jctSatCurDensityGiven (int)
+  Adding VA identifier mod:MOS1oxideThicknessGiven -> MOS1oxideThicknessGiven (int)
+  Adding VA identifier mod:MOS1latDiffGiven -> MOS1latDiffGiven (int)
+  Adding VA identifier mod:MOS1surfaceMobilityGiven -> MOS1surfaceMobilityGiven (int)
+  Adding VA identifier mod:MOS1fwdCapDepCoeffGiven -> MOS1fwdCapDepCoeffGiven (int)
+  Adding VA identifier mod:MOS1substrateDopingGiven -> MOS1substrateDopingGiven (int)
+  Adding VA identifier mod:MOS1gateTypeGiven -> MOS1gateTypeGiven (int)
+  Adding VA identifier mod:MOS1surfaceStateDensityGiven -> MOS1surfaceStateDensityGiven (int)
+  Adding VA identifier mod:MOS1tnomGiven -> MOS1tnomGiven (int)
+  Adding VA identifier mod:MOS1fNcoefGiven -> MOS1fNcoefGiven (int)
+  Adding VA identifier mod:MOS1fNexpGiven -> MOS1fNexpGiven (int)
+  Adding VA identifier mod:MOS1nlevGiven -> MOS1nlevGiven (int)
+  Adding VA identifier mod:MOS1gdsnoiGiven -> MOS1gdsnoiGiven (int)
+  Adding VA identifier inst:MOS1dNodePrime -> MOS1dNodePrime (int)
+  Adding VA identifier inst:MOS1sNodePrime -> MOS1sNodePrime (int)
+  Adding VA identifier inst:MOS1l -> MOS1l (double)
+  Adding VA identifier inst:MOS1w -> MOS1w (double)
+  Adding VA identifier inst:MOS1drainArea -> MOS1drainArea (double)
+  Adding VA identifier inst:MOS1sourceArea -> MOS1sourceArea (double)
+  Adding VA identifier inst:MOS1drainSquares -> MOS1drainSquares (double)
+  Adding VA identifier inst:MOS1sourceSquares -> MOS1sourceSquares (double)
+  Adding VA identifier inst:MOS1drainPerimiter -> MOS1drainPerimiter (double)
+  Adding VA identifier inst:MOS1sourcePerimiter -> MOS1sourcePerimiter (double)
+  Adding VA identifier inst:MOS1sourceConductance -> MOS1sourceConductance (double)
+  Adding VA identifier inst:MOS1drainConductance -> MOS1drainConductance (double)
+  Adding VA identifier inst:MOS1temp -> MOS1temp (double)
+  Adding VA identifier inst:MOS1dtemp -> MOS1dtemp (double)
+  Adding VA identifier inst:MOS1tTransconductance -> MOS1tTransconductance (double)
+  Adding VA identifier inst:MOS1tSurfMob -> MOS1tSurfMob (double)
+  Adding VA identifier inst:MOS1tPhi -> MOS1tPhi (double)
+  Adding VA identifier inst:MOS1tVto -> MOS1tVto (double)
+  Adding VA identifier inst:MOS1tSatCur -> MOS1tSatCur (double)
+  Adding VA identifier inst:MOS1tSatCurDens -> MOS1tSatCurDens (double)
+  Adding VA identifier inst:MOS1tCbd -> MOS1tCbd (double)
+  Adding VA identifier inst:MOS1tCbs -> MOS1tCbs (double)
+  Adding VA identifier inst:MOS1tCj -> MOS1tCj (double)
+  Adding VA identifier inst:MOS1tCjsw -> MOS1tCjsw (double)
+  Adding VA identifier inst:MOS1tBulkPot -> MOS1tBulkPot (double)
+  Adding VA identifier inst:MOS1tDepCap -> MOS1tDepCap (double)
+  Adding VA identifier inst:MOS1tVbi -> MOS1tVbi (double)
+  Adding VA identifier inst:MOS1von -> MOS1von (double)
+  Adding VA identifier inst:MOS1vdsat -> MOS1vdsat (double)
+  Adding VA identifier inst:MOS1sourceVcrit -> MOS1sourceVcrit (double)
+  Adding VA identifier inst:MOS1drainVcrit -> MOS1drainVcrit (double)
+  Adding VA identifier inst:MOS1cd -> MOS1cd (double)
+  Adding VA identifier inst:MOS1cbs -> MOS1cbs (double)
+  Adding VA identifier inst:MOS1cbd -> MOS1cbd (double)
+  Adding VA identifier inst:MOS1gmbs -> MOS1gmbs (double)
+  Adding VA identifier inst:MOS1gm -> MOS1gm (double)
+  Adding VA identifier inst:MOS1gds -> MOS1gds (double)
+  Adding VA identifier inst:MOS1gbd -> MOS1gbd (double)
+  Adding VA identifier inst:MOS1gbs -> MOS1gbs (double)
+  Adding VA identifier inst:MOS1capbd -> MOS1capbd (double)
+  Adding VA identifier inst:MOS1capbs -> MOS1capbs (double)
+  Adding VA identifier inst:MOS1Cbd -> MOS1Cbd (double)
+  Adding VA identifier inst:MOS1Cbdsw -> MOS1Cbdsw (double)
+  Adding VA identifier inst:MOS1Cbs -> MOS1Cbs (double)
+  Adding VA identifier inst:MOS1Cbssw -> MOS1Cbssw (double)
+  Adding VA identifier inst:MOS1f2d -> MOS1f2d (double)
+  Adding VA identifier inst:MOS1f3d -> MOS1f3d (double)
+  Adding VA identifier inst:MOS1f4d -> MOS1f4d (double)
+  Adding VA identifier inst:MOS1f2s -> MOS1f2s (double)
+  Adding VA identifier inst:MOS1f3s -> MOS1f3s (double)
+  Adding VA identifier inst:MOS1f4s -> MOS1f4s (double)
+  Adding VA identifier inst:MOS1mode -> MOS1mode (int)
+  Adding VA identifier inst:MOS1cgs -> MOS1cgs (double)
+  Adding VA identifier inst:MOS1cgd -> MOS1cgd (double)
+  Adding VA identifier inst:MOS1cgb -> MOS1cgb (double)
+  Adding VA identifier inst:MOS1lGiven -> MOS1lGiven (int)
+  Adding VA identifier inst:MOS1wGiven -> MOS1wGiven (int)
+  Adding VA identifier inst:MOS1drainAreaGiven -> MOS1drainAreaGiven (int)
+  Adding VA identifier inst:MOS1sourceAreaGiven -> MOS1sourceAreaGiven (int)
+  Adding VA identifier inst:MOS1drainPerimiterGiven -> MOS1drainPerimiterGiven (int)
+  Adding VA identifier inst:MOS1sourcePerimiterGiven -> MOS1sourcePerimiterGiven (int)
+  Adding VA identifier inst:MOS1drainSquaresGiven -> MOS1drainSquaresGiven (int)
+  Adding VA identifier inst:MOS1sourceSquaresGiven -> MOS1sourceSquaresGiven (int)
+  Adding VA identifier inst:MOS1tempGiven -> MOS1tempGiven (int)
+  Adding VA identifier inst:MOS1dtempGiven -> MOS1dtempGiven (int)
+Processing device setup
+  Circuit pointer is ckt
+  Model pointer is model
+  Instance pointer is here
+  Adding VA identifier setup:('error', 0) -> error (int)
+  Adding VA identifier const:gmin -> gmin (double)
+  Adding VA identifier const:tnom -> VACONST_tnom (double)
+  Adding VA identifier const:epsmin -> epsmin (double)
+  Adding VA identifier const:reltol -> reltol (double)
+  Adding VA identifier const:voltol -> voltol (double)
+  Adding VA identifier const:curtol -> curtol (double)
+  Adding VA identifier const:defm -> defm (double)
+  Adding VA identifier const:defl -> defl (double)
+  Adding VA identifier const:defw -> defw (double)
+  Adding VA identifier const:defad -> defad (double)
+  Adding VA identifier const:defas -> defas (double)
+  Adding VA identifier const:oldlimit -> oldlimit (double)
+  Found matrix entry MOS1DdPtr : MOS1dNode MOS1dNode
+  Found matrix entry MOS1GgPtr : MOS1gNode MOS1gNode
+  Found matrix entry MOS1SsPtr : MOS1sNode MOS1sNode
+  Found matrix entry MOS1BbPtr : MOS1bNode MOS1bNode
+  Found matrix entry MOS1DPdpPtr : MOS1dNodePrime MOS1dNodePrime
+  Found matrix entry MOS1SPspPtr : MOS1sNodePrime MOS1sNodePrime
+  Found matrix entry MOS1DdpPtr : MOS1dNode MOS1dNodePrime
+  Found matrix entry MOS1GbPtr : MOS1gNode MOS1bNode
+  Found matrix entry MOS1GdpPtr : MOS1gNode MOS1dNodePrime
+  Found matrix entry MOS1GspPtr : MOS1gNode MOS1sNodePrime
+  Found matrix entry MOS1SspPtr : MOS1sNode MOS1sNodePrime
+  Found matrix entry MOS1BdpPtr : MOS1bNode MOS1dNodePrime
+  Found matrix entry MOS1BspPtr : MOS1bNode MOS1sNodePrime
+  Found matrix entry MOS1DPspPtr : MOS1dNodePrime MOS1sNodePrime
+  Found matrix entry MOS1DPdPtr : MOS1dNodePrime MOS1dNode
+  Found matrix entry MOS1BgPtr : MOS1bNode MOS1gNode
+  Found matrix entry MOS1DPgPtr : MOS1dNodePrime MOS1gNode
+  Found matrix entry MOS1SPgPtr : MOS1sNodePrime MOS1gNode
+  Found matrix entry MOS1SPsPtr : MOS1sNodePrime MOS1sNode
+  Found matrix entry MOS1DPbPtr : MOS1dNodePrime MOS1bNode
+  Found matrix entry MOS1SPbPtr : MOS1sNodePrime MOS1bNode
+  Found matrix entry MOS1SPdpPtr : MOS1sNodePrime MOS1dNodePrime
+  Removed Verilog-A name MOS1dNodePrime  :  inst:MOS1dNodePrime
+  Adding internal node drain : MOS1dNodePrime : VA node d_int
+  Removed Verilog-A name error  :  setup:('error', 0)
+  Removed Verilog-A name MOS1sNodePrime  :  inst:MOS1sNodePrime
+  Adding internal node source : MOS1sNodePrime : VA node s_int
+  Node collapse found: MOS1dNodePrime MOS1dNode
+  Node collapse found: MOS1sNodePrime MOS1sNode
+  Replacing internal node existence check for MOS1dNodePrime
+  Replacing internal node existence check for MOS1sNodePrime
+  Adding VA identifier node:d_int -> d_int (node)
+  Adding VA identifier node:s_int -> s_int (node)
+  Removing ignored local variables in namespace setup
+  Removing unused local variables
+Processing device temperature dependence
+  Circuit pointer is ckt
+  Model pointer is model
+  Instance pointer is here
+  Adding VA identifier temp:('egfet', 0) -> egfet (double)
+  Adding VA identifier temp:('egfet1', 0) -> egfet1 (double)
+  Adding VA identifier temp:('fact1', 0) -> fact1 (double)
+  Adding VA identifier temp:('fact2', 0) -> fact2 (double)
+  Adding VA identifier temp:('kt', 0) -> kt (double)
+  Adding VA identifier temp:('kt1', 0) -> kt1 (double)
+  Adding VA identifier temp:('arg1', 0) -> arg1 (double)
+  Adding VA identifier temp:('ratio', 0) -> ratio (double)
+  Adding VA identifier temp:('ratio4', 0) -> ratio4 (double)
+  Adding VA identifier temp:('phio', 0) -> phio (double)
+  Adding VA identifier temp:('pbo', 0) -> pbo (double)
+  Adding VA identifier temp:('gmanew', 0) -> gmanew (double)
+  Adding VA identifier temp:('gmaold', 0) -> gmaold (double)
+  Adding VA identifier temp:('capfact', 0) -> capfact (double)
+  Adding VA identifier temp:('pbfact1', 0) -> pbfact1 (double)
+  Adding VA identifier temp:('pbfact', 0) -> pbfact (double)
+  Adding VA identifier temp:('vt', 0) -> vt (double)
+  Adding VA identifier temp:('vtnom', 0) -> vtnom (double)
+  Adding VA identifier temp:('wkfngs', 0) -> wkfngs (double)
+  Adding VA identifier temp:('wkfng', 0) -> wkfng (double)
+  Adding VA identifier temp:('fermig', 0) -> fermig (double)
+  Adding VA identifier temp:('fermis', 0) -> fermis (double)
+  Adding VA identifier temp:('vfb', 0) -> vfb (double)
+  Adding VA identifier temp:('czbd', 0) -> czbd (double)
+  Adding VA identifier temp:('czbdsw', 0) -> czbdsw (double)
+  Adding VA identifier temp:('czbs', 0) -> czbs (double)
+  Adding VA identifier temp:('czbssw', 0) -> czbssw (double)
+  Adding VA identifier temp:('arg', 0) -> arg (double)
+  Adding VA identifier temp:('sarg', 0) -> sarg (double)
+  Adding VA identifier temp:('sargsw', 0) -> sargsw (double)
+  Removing ignored local variables in namespace temp
+  Removing unused local variables
+Processing device evaluation and loading
+  Circuit pointer is ckt
+  Model pointer is model
+  Instance pointer is here
+  Adding VA identifier load:('limited', 0) -> limited (int)
+  --------- limiting initialization code
+    {
+    if ((ckt->CKTmode & 0x200) && (!here->MOS1off))
+    {
+      vds = model->MOS1type * here->MOS1icVDS;
+      vgs = model->MOS1type * here->MOS1icVGS;
+      vbs = model->MOS1type * here->MOS1icVBS;
+      if ((((vds == 0) && (vgs == 0)) && (vbs == 0)) && ((ckt->CKTmode & ((0x1 | 0x10) | 0x40)) || (!(ckt->CKTmode & 0x10000l))))
+      {
+        vbs = -1;
+        vgs = model->MOS1type * here->MOS1tVto;
+        vds = 0;
+      }
+    }
+    else
+    {
+      vds = 0;
+      vgs = vds;
+      vbs = vgs;
+    }
+  }
+
+  ---------
+  --------- model input code
+    {
+    if (ckt->CKTmode & (0x2000 | 0x1000))
+    {
+      xfact = ckt->CKTdelta / ckt->CKTdeltaOld[1];
+      *((ckt->CKTstates[0] + here->gen.GENstate) + 1) = *((ckt->CKTstates[0] + here->gen.GENstate) + 1);
+      vbs = ((1 + xfact) * (*((ckt->CKTstates[0] + here->gen.GENstate) + 1))) - (xfact * (*((ckt->CKTstates[2] + here->gen.GENstate) + 1)));
+      *((ckt->CKTstates[0] + here->gen.GENstate) + 2) = *((ckt->CKTstates[0] + here->gen.GENstate) + 2);
+      vgs = ((1 + xfact) * (*((ckt->CKTstates[0] + here->gen.GENstate) + 2))) - (xfact * (*((ckt->CKTstates[2] + here->gen.GENstate) + 2)));
+      *((ckt->CKTstates[0] + here->gen.GENstate) + 3) = *((ckt->CKTstates[0] + here->gen.GENstate) + 3);
+      vds = ((1 + xfact) * (*((ckt->CKTstates[0] + here->gen.GENstate) + 3))) - (xfact * (*((ckt->CKTstates[2] + here->gen.GENstate) + 3)));
+      *((ckt->CKTstates[0] + here->gen.GENstate) + 0) = (*((ckt->CKTstates[0] + here->gen.GENstate) + 1)) - (*((ckt->CKTstates[0] + here->gen.GENstate) + 3));
+    }
+    else
+    {
+      vbs = model->MOS1type * ((*(ckt->CKTrhsOld + here->MOS1bNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)));
+      vgs = model->MOS1type * ((*(ckt->CKTrhsOld + here->MOS1gNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)));
+      vds = model->MOS1type * ((*(ckt->CKTrhsOld + here->MOS1dNodePrime)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)));
+    }
+    vbd = vbs - vds;
+    vgd = vgs - vds;
+    vgdo = (*((ckt->CKTstates[0] + here->gen.GENstate) + 2)) - (*((ckt->CKTstates[0] + here->gen.GENstate) + 3));
+    delvbs = vbs - (*((ckt->CKTstates[0] + here->gen.GENstate) + 1));
+    delvbd = vbd - (*((ckt->CKTstates[0] + here->gen.GENstate) + 0));
+    delvgs = vgs - (*((ckt->CKTstates[0] + here->gen.GENstate) + 2));
+    delvds = vds - (*((ckt->CKTstates[0] + here->gen.GENstate) + 3));
+    delvgd = vgd - vgdo;
+    if (here->MOS1mode >= 0)
+    {
+      cdhat = (((here->MOS1cd - (here->MOS1gbd * delvbd)) + (here->MOS1gmbs * delvbs)) + (here->MOS1gm * delvgs)) + (here->MOS1gds * delvds);
+    }
+    else
+    {
+      cdhat = ((here->MOS1cd - ((here->MOS1gbd - here->MOS1gmbs) * delvbd)) - (here->MOS1gm * delvgd)) + (here->MOS1gds * delvds);
+    }
+    cbhat = ((here->MOS1cbs + here->MOS1cbd) + (here->MOS1gbd * delvbd)) + (here->MOS1gbs * delvbs);
+    von = model->MOS1type * here->MOS1von;
+    if ((*((ckt->CKTstates[0] + here->gen.GENstate) + 3)) >= 0)
+    {
+      vgs = DEVfetlim(vgs, *((ckt->CKTstates[0] + here->gen.GENstate) + 2), von);
+      vds = vgs - vgd;
+      vds = DEVlimvds(vds, *((ckt->CKTstates[0] + here->gen.GENstate) + 3));
+      vgd = vgs - vds;
+    }
+    else
+    {
+      vgd = DEVfetlim(vgd, vgdo, von);
+      vds = vgs - vgd;
+      if (!ckt->CKTfixLimit)
+      {
+        vds = -DEVlimvds(-vds, -(*((ckt->CKTstates[0] + here->gen.GENstate) + 3)));
+      }
+      vgs = vgd + vds;
+    }
+    if (vds >= 0)
+    {
+      vbs = DEVpnjlim(vbs, *((ckt->CKTstates[0] + here->gen.GENstate) + 1), vt, here->MOS1sourceVcrit, &Check);
+      vbd = vbs - vds;
+    }
+    else
+    {
+      vbd = DEVpnjlim(vbd, *((ckt->CKTstates[0] + here->gen.GENstate) + 0), vt, here->MOS1drainVcrit, &Check);
+      vbs = vbd + vds;
+    }
+  }
+
+  ---------
+  Adding VA identifier load:('Beta', 0) -> Beta (double)
+  Adding VA identifier load:('DrainSatCur', 0) -> DrainSatCur (double)
+  Adding VA identifier load:('EffectiveLength', 0) -> EffectiveLength (double)
+  Adding VA identifier load:('GateBulkOverlapCap', 0) -> GateBulkOverlapCap (double)
+  Adding VA identifier load:('GateDrainOverlapCap', 0) -> GateDrainOverlapCap (double)
+  Adding VA identifier load:('GateSourceOverlapCap', 0) -> GateSourceOverlapCap (double)
+  Adding VA identifier load:('OxideCap', 0) -> OxideCap (double)
+  Adding VA identifier load:('SourceSatCur', 0) -> SourceSatCur (double)
+  Adding VA identifier load:('cbhat', 0) -> cbhat (double)
+  Adding VA identifier load:('cdhat', 0) -> cdhat (double)
+  Adding VA identifier load:('cdrain', 0) -> cdrain (double)
+  Adding VA identifier load:('cdreq', 0) -> cdreq (double)
+  Adding VA identifier load:('ceq', 0) -> ceq (double)
+  Adding VA identifier load:('ceqbd', 0) -> ceqbd (double)
+  Adding VA identifier load:('ceqbs', 0) -> ceqbs (double)
+  Adding VA identifier load:('ceqgb', 0) -> ceqgb (double)
+  Adding VA identifier load:('ceqgd', 0) -> ceqgd (double)
+  Adding VA identifier load:('ceqgs', 0) -> ceqgs (double)
+  Adding VA identifier load:('delvbd', 0) -> delvbd (double)
+  Adding VA identifier load:('delvbs', 0) -> delvbs (double)
+  Adding VA identifier load:('delvds', 0) -> delvds (double)
+  Adding VA identifier load:('delvgd', 0) -> delvgd (double)
+  Adding VA identifier load:('delvgs', 0) -> delvgs (double)
+  Adding VA identifier load:('evbd', 0) -> evbd (double)
+  Adding VA identifier load:('evbs', 0) -> evbs (double)
+  Adding VA identifier load:('gcgb', 0) -> gcgb (double)
+  Adding VA identifier load:('gcgd', 0) -> gcgd (double)
+  Adding VA identifier load:('gcgs', 0) -> gcgs (double)
+  Adding VA identifier load:('geq', 0) -> geq (double)
+  Adding VA identifier load:('sargsw', 0) -> load_sargsw (double)
+  Adding VA identifier load:('vbd', 0) -> load_vbd (double)
+  Adding VA identifier load:('vbs', 0) -> load_vbs (double)
+  Adding VA identifier load:('vds', 0) -> load_vds (double)
+  Adding VA identifier load:('vdsat', 0) -> load_vdsat (double)
+  Adding VA identifier load:('vgb1', 0) -> vgb1 (double)
+  Adding VA identifier load:('vgb', 0) -> vgb (double)
+  Adding VA identifier load:('vgd1', 0) -> vgd1 (double)
+  Adding VA identifier load:('vgd', 0) -> vgd (double)
+  Adding VA identifier load:('vgdo', 0) -> vgdo (double)
+  Adding VA identifier load:('vgs1', 0) -> vgs1 (double)
+  Adding VA identifier load:('vgs', 0) -> load_vgs (double)
+  Adding VA identifier load:('von', 0) -> load_von (double)
+  Adding VA identifier load:('vt', 0) -> load_vt (double)
+  Adding VA identifier load:('xfact', 0) -> xfact (double)
+  Adding VA identifier load:('xnrm', 0) -> xnrm (int)
+  Adding VA identifier load:('xrev', 0) -> xrev (int)
+  Adding VA identifier load:('capgs', 0) -> capgs (double)
+  Adding VA identifier load:('capgd', 0) -> capgd (double)
+  Adding VA identifier load:('capgb', 0) -> capgb (double)
+  Adding VA identifier load:('error', 0) -> error (int)
+  Adding VA identifier load:('arg', 0) -> load_arg (double)
+  Adding VA identifier load:('betap', 0) -> betap (double)
+  Adding VA identifier load:('sarg', 0) -> load_sarg (double)
+  Adding VA identifier load:('vgst', 0) -> vgst (double)
+  Adding VA identifier load:('arg', 1) -> load1_arg (double)
+  Adding VA identifier load:('sarg', 1) -> load1_sarg (double)
+  Adding VA identifier load:('arg', 2) -> load2_arg (double)
+  Adding VA identifier load:('sarg', 2) -> load2_sarg (double)
+  Removed Verilog-A name error  :  load:('error', 0)
+  Adding VA identifier lconst:gmin -> lc_gmin (double)
+  Adding VA identifier lconst:tnom -> lc_tnom (double)
+  Adding VA identifier lconst:epsmin -> lc_epsmin (double)
+  Adding VA identifier lconst:reltol -> lc_reltol (double)
+  Adding VA identifier lconst:voltol -> lc_voltol (double)
+  Adding VA identifier lconst:curtol -> lc_curtol (double)
+  Adding VA identifier lconst:defm -> lc_defm (double)
+  Adding VA identifier lconst:defl -> lc_defl (double)
+  Adding VA identifier lconst:defw -> lc_defw (double)
+  Adding VA identifier lconst:defad -> lc_defad (double)
+  Adding VA identifier lconst:defas -> lc_defas (double)
+  Adding VA identifier lconst:oldlimit -> lc_oldlimit (double)
+  Removing ignored local variables in namespace load
+  Removed Verilog-A name delvgd  :  load:('delvgd', 0)
+  Removed Verilog-A name cbhat  :  load:('cbhat', 0)
+  Removed Verilog-A name vgb1  :  load:('vgb1', 0)
+  Removed Verilog-A name delvbs  :  load:('delvbs', 0)
+  Removed Verilog-A name delvds  :  load:('delvds', 0)
+  Removed Verilog-A name delvgs  :  load:('delvgs', 0)
+  Removed Verilog-A name delvbd  :  load:('delvbd', 0)
+  Removed Verilog-A name vgd1  :  load:('vgd1', 0)
+  Removed Verilog-A name vgs1  :  load:('vgs1', 0)
+  Removed Verilog-A name cdhat  :  load:('cdhat', 0)
+  Removing unused local variables
+int MOS1load(GENmodel *inModel, CKTcircuit *ckt)
+{
+  MOS1model *model = (MOS1model *) inModel;
+  MOS1instance *here;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  ;
+  xfact = 0.0;
+  ;
+  ;
+  capgs = 0.0;
+  capgd = 0.0;
+  capgb = 0.0;
+  ;
+  ;
+  ;
+  {
+    {
+      load_vt = CONSTKoverQ * MOS1temp;
+      ;
+      ;
+      ;
+      EffectiveLength = MOS1l - (2 * MOS1latDiff);
+      if (((MOS1tSatCurDens == 0) || (MOS1drainArea == 0)) || (MOS1sourceArea == 0))
+      {
+        DrainSatCur = MOS1tSatCur;
+        SourceSatCur = MOS1tSatCur;
+      }
+      else
+      {
+        DrainSatCur = MOS1tSatCurDens * MOS1drainArea;
+        SourceSatCur = MOS1tSatCurDens * MOS1sourceArea;
+      }
+      GateSourceOverlapCap = MOS1gateSourceOverlapCapFactor * MOS1w;
+      GateDrainOverlapCap = MOS1gateDrainOverlapCapFactor * MOS1w;
+      GateBulkOverlapCap = MOS1gateBulkOverlapCapFactor * EffectiveLength;
+      Beta = (MOS1tTransconductance * MOS1w) / EffectiveLength;
+      OxideCap = (MOS1oxideCapFactor * EffectiveLength) * MOS1w;
+      ;
+      {
+        limited = 0;
+        PLACEHOLDER_INPUT_BEFORE;
+        {
+          {
+            load_vbs = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1bNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)));
+            load_vgs = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1gNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)));
+            load_vds = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1dNodePrime)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)));
+          }
+          load_vbd = load_vbs - load_vds;
+          vgd = load_vgs - load_vds;
+          vgdo = MOS1vgs - MOS1vds;
+          ;
+          ;
+          ;
+          ;
+          ;
+          if (MOS1mode >= 0)
+          {
+            ;
+          }
+          else
+          {
+            ;
+          }
+          ;
+          load_von = MOS1type * MOS1von;
+          if (MOS1vds >= 0)
+          {
+            load_vgs = DEVfetlim(load_vgs, MOS1vgs, load_von, limited);
+            load_vds = load_vgs - vgd;
+            load_vds = DEVlimvds(load_vds, MOS1vds, limited);
+            vgd = load_vgs - load_vds;
+          }
+          else
+          {
+            vgd = DEVfetlim(vgd, vgdo, load_von, limited);
+            load_vds = load_vgs - vgd;
+            if (!lc_oldlimit)
+            {
+              load_vds = -DEVlimvds(-load_vds, -MOS1vds, limited);
+            }
+            load_vgs = vgd + load_vds;
+          }
+          if (load_vds >= 0)
+          {
+            load_vbs = DEVpnjlim(load_vbs, MOS1vbs, load_vt, MOS1sourceVcrit, limited);
+            load_vbd = load_vbs - load_vds;
+          }
+          else
+          {
+            load_vbd = DEVpnjlim(load_vbd, MOS1vbd, load_vt, MOS1drainVcrit, limited);
+            load_vbs = load_vbd + load_vds;
+          }
+        }
+        PLACEHOLDER_INPUT_AFTER;
+      }
+      load_vbd = load_vbs - load_vds;
+      vgd = load_vgs - load_vds;
+      vgb = load_vgs - load_vbs;
+      next1:
+      if (load_vbs <= ((-3) * load_vt))
+      {
+        MOS1gbs = lc_gmin / $mfactor;
+        MOS1cbs = (MOS1gbs * load_vbs) - SourceSatCur;
+      }
+      else
+      {
+        evbs = exp((709.0 < (load_vbs / load_vt)) ? (709.0) : (load_vbs / load_vt));
+        MOS1gbs = ((SourceSatCur * evbs) / load_vt) + (lc_gmin / $mfactor);
+        MOS1cbs = (SourceSatCur * (evbs - 1)) + ((lc_gmin / $mfactor) * load_vbs);
+      }
+
+      if (load_vbd <= ((-3) * load_vt))
+      {
+        MOS1gbd = lc_gmin / $mfactor;
+        MOS1cbd = (MOS1gbd * load_vbd) - DrainSatCur;
+      }
+      else
+      {
+        evbd = exp((709.0 < (load_vbd / load_vt)) ? (709.0) : (load_vbd / load_vt));
+        MOS1gbd = ((DrainSatCur * evbd) / load_vt) + (lc_gmin / $mfactor);
+        MOS1cbd = (DrainSatCur * (evbd - 1)) + ((lc_gmin / $mfactor) * load_vbd);
+      }
+      if (load_vds >= 0)
+      {
+        MOS1mode = 1;
+      }
+      else
+      {
+        MOS1mode = -1;
+      }
+      {
+        ;
+        ;
+        ;
+        ;
+        if (((MOS1mode == 1) ? (load_vbs) : (load_vbd)) <= 0)
+        {
+          load_sarg = sqrt(MOS1tPhi - ((MOS1mode == 1) ? (load_vbs) : (load_vbd)));
+        }
+        else
+        {
+          load_sarg = sqrt(MOS1tPhi);
+          load_sarg = load_sarg - (((MOS1mode == 1) ? (load_vbs) : (load_vbd)) / (load_sarg + load_sarg));
+          load_sarg = (0 > load_sarg) ? (0) : (load_sarg);
+        }
+        load_von = (MOS1tVbi * MOS1type) + (MOS1gamma * load_sarg);
+        vgst = ((MOS1mode == 1) ? (load_vgs) : (vgd)) - load_von;
+        load_vdsat = (vgst > 0) ? (vgst) : (0);
+        if (load_sarg <= 0)
+        {
+          load_arg = 0;
+        }
+        else
+        {
+          load_arg = MOS1gamma / (load_sarg + load_sarg);
+        }
+        if (vgst <= 0)
+        {
+          cdrain = 0;
+          MOS1gm = 0;
+          MOS1gds = 0;
+          MOS1gmbs = 0;
+        }
+        else
+        {
+          betap = Beta * (1 + (MOS1lambda * (load_vds * MOS1mode)));
+          if (vgst <= (load_vds * MOS1mode))
+          {
+            cdrain = ((betap * vgst) * vgst) * .5;
+            MOS1gm = betap * vgst;
+            MOS1gds = (((MOS1lambda * Beta) * vgst) * vgst) * .5;
+            MOS1gmbs = MOS1gm * load_arg;
+          }
+          else
+          {
+            cdrain = (betap * (load_vds * MOS1mode)) * (vgst - (.5 * (load_vds * MOS1mode)));
+            MOS1gm = betap * (load_vds * MOS1mode);
+            MOS1gds = (betap * (vgst - (load_vds * MOS1mode))) + (((MOS1lambda * Beta) * (load_vds * MOS1mode)) * (vgst - (.5 * (load_vds * MOS1mode))));
+            MOS1gmbs = MOS1gm * load_arg;
+          }
+        }
+      }
+      MOS1von = MOS1type * load_von;
+      MOS1vdsat = MOS1type * load_vdsat;
+      MOS1cd = (MOS1mode * cdrain) - MOS1cbd;
+      {
+        {
+          if ((MOS1Cbs != 0) || (MOS1Cbssw != 0))
+          {
+            if (load_vbs < MOS1tDepCap)
+            {
+              load1_arg = 1 - (load_vbs / MOS1tBulkPot);
+              ;
+              if (MOS1bulkJctBotGradingCoeff == MOS1bulkJctSideGradingCoeff)
+              {
+                if (MOS1bulkJctBotGradingCoeff == .5)
+                {
+                  load_sargsw = 1 / sqrt(load1_arg);
+                  load1_sarg = load_sargsw;
+                }
+                else
+                {
+                  load_sargsw = exp((-MOS1bulkJctBotGradingCoeff) * log(load1_arg));
+                  load1_sarg = load_sargsw;
+                }
+              }
+              else
+              {
+                if (MOS1bulkJctBotGradingCoeff == .5)
+                {
+                  load1_sarg = 1 / sqrt(load1_arg);
+                }
+                else
+                {
+                  load1_sarg = exp((-MOS1bulkJctBotGradingCoeff) * log(load1_arg));
+                }
+                if (MOS1bulkJctSideGradingCoeff == .5)
+                {
+                  load_sargsw = 1 / sqrt(load1_arg);
+                }
+                else
+                {
+                  load_sargsw = exp((-MOS1bulkJctSideGradingCoeff) * log(load1_arg));
+                }
+              }
+              MOS1qbs = MOS1tBulkPot * (((MOS1Cbs * (1 - (load1_arg * load1_sarg))) / (1 - MOS1bulkJctBotGradingCoeff)) + ((MOS1Cbssw * (1 - (load1_arg * load_sargsw))) / (1 - MOS1bulkJctSideGradingCoeff)));
+              MOS1capbs = (MOS1Cbs * load1_sarg) + (MOS1Cbssw * load_sargsw);
+            }
+            else
+            {
+              MOS1qbs = MOS1f4s + (load_vbs * (MOS1f2s + (load_vbs * (MOS1f3s / 2))));
+              MOS1capbs = MOS1f2s + (MOS1f3s * load_vbs);
+            }
+          }
+          else
+          {
+            MOS1qbs = 0;
+            MOS1capbs = 0;
+          }
+        }
+        {
+          if ((MOS1Cbd != 0) || (MOS1Cbdsw != 0))
+          {
+            if (load_vbd < MOS1tDepCap)
+            {
+              load2_arg = 1 - (load_vbd / MOS1tBulkPot);
+              ;
+              if ((MOS1bulkJctBotGradingCoeff == .5) && (MOS1bulkJctSideGradingCoeff == .5))
+              {
+                load_sargsw = 1 / sqrt(load2_arg);
+                load2_sarg = load_sargsw;
+              }
+              else
+              {
+                if (MOS1bulkJctBotGradingCoeff == .5)
+                {
+                  load2_sarg = 1 / sqrt(load2_arg);
+                }
+                else
+                {
+                  load2_sarg = exp((-MOS1bulkJctBotGradingCoeff) * log(load2_arg));
+                }
+                if (MOS1bulkJctSideGradingCoeff == .5)
+                {
+                  load_sargsw = 1 / sqrt(load2_arg);
+                }
+                else
+                {
+                  load_sargsw = exp((-MOS1bulkJctSideGradingCoeff) * log(load2_arg));
+                }
+              }
+              MOS1qbd = MOS1tBulkPot * (((MOS1Cbd * (1 - (load2_arg * load2_sarg))) / (1 - MOS1bulkJctBotGradingCoeff)) + ((MOS1Cbdsw * (1 - (load2_arg * load_sargsw))) / (1 - MOS1bulkJctSideGradingCoeff)));
+              MOS1capbd = (MOS1Cbd * load2_sarg) + (MOS1Cbdsw * load_sargsw);
+            }
+            else
+            {
+              MOS1qbd = MOS1f4d + (load_vbd * (MOS1f2d + ((load_vbd * MOS1f3d) / 2)));
+              MOS1capbd = MOS1f2d + (load_vbd * MOS1f3d);
+            }
+          }
+          else
+          {
+            MOS1qbd = 0;
+            MOS1capbd = 0;
+          }
+        }
+        ;
+        {
+          {
+            geq = 0;
+            MOS1cqbd = ddt(MOS1qbd);
+            ceq = MOS1cqbd;
+          }
+          ;
+          MOS1gbd += geq;
+          MOS1cbd += MOS1cqbd;
+          MOS1cd -= MOS1cqbd;
+          {
+            geq = 0;
+            MOS1cqbs = ddt(MOS1qbs);
+            ceq = MOS1cqbs;
+          }
+          ;
+          MOS1gbs += geq;
+          MOS1cbs += MOS1cqbs;
+        }
+      }
+      ;
+      {
+        ;
+      }
+      next2:
+      MOS1vbs = load_vbs;
+
+      MOS1vbd = load_vbd;
+      MOS1vgs = load_vgs;
+      MOS1vds = load_vds;
+      {
+        if (MOS1mode > 0)
+        {
+          DEVqmeyer(load_vgs, vgd, vgb, load_von, load_vdsat, MOS1capgs, MOS1capgd, MOS1capgb, MOS1tPhi, OxideCap);
+        }
+        else
+        {
+          DEVqmeyer(vgd, load_vgs, vgb, load_von, load_vdsat, MOS1capgd, MOS1capgs, MOS1capgb, MOS1tPhi, OxideCap);
+        }
+        ;
+        ;
+        ;
+        {
+          capgs = (MOS1capgs + MOS1capgs) + GateSourceOverlapCap;
+          capgd = (MOS1capgd + MOS1capgd) + GateDrainOverlapCap;
+          capgb = (MOS1capgb + MOS1capgb) + GateBulkOverlapCap;
+        }
+        ;
+        ;
+        {
+          {
+            ;
+            ;
+            ;
+          }
+        }
+      }
+      ;
+      {
+        if (capgs == 0)
+          MOS1cqgs = 0;
+        if (capgd == 0)
+          MOS1cqgd = 0;
+        if (capgb == 0)
+          MOS1cqgb = 0;
+        {
+          gcgs = 0;
+          ceqgs = capgs * ddt(load_vgs);
+        }
+        ;
+        {
+          gcgd = 0;
+          ceqgd = capgd * ddt(vgd);
+        }
+        ;
+        {
+          gcgb = 0;
+          ceqgb = capgb * ddt(vgb);
+        }
+        ;
+        ;
+        ;
+        ;
+      }
+      ceqbs = MOS1type * (MOS1cbs - (MOS1gbs * load_vbs));
+      ceqbd = MOS1type * (MOS1cbd - (MOS1gbd * load_vbd));
+      if (MOS1mode >= 0)
+      {
+        xnrm = 1;
+        xrev = 0;
+        cdreq = MOS1type * (((cdrain - (MOS1gds * load_vds)) - (MOS1gm * load_vgs)) - (MOS1gmbs * load_vbs));
+      }
+      else
+      {
+        xnrm = 0;
+        xrev = 1;
+        cdreq = (-MOS1type) * (((cdrain - (MOS1gds * (-load_vds))) - (MOS1gm * vgd)) - (MOS1gmbs * load_vbd));
+      }
+      *(ckt->CKTrhs + here->MOS1gNode) -= MOS1type * ((ceqgs + ceqgb) + ceqgd);
+      *(ckt->CKTrhs + here->MOS1bNode) -= (ceqbs + ceqbd) - (MOS1type * ceqgb);
+      *(ckt->CKTrhs + here->MOS1dNodePrime) += (ceqbd - cdreq) + (MOS1type * ceqgd);
+      *(ckt->CKTrhs + here->MOS1sNodePrime) += (cdreq + ceqbs) + (MOS1type * ceqgs);
+      *here->MOS1DdPtr += MOS1drainConductance;
+      *here->MOS1GgPtr += (gcgd + gcgs) + gcgb;
+      *here->MOS1SsPtr += MOS1sourceConductance;
+      *here->MOS1BbPtr += (MOS1gbd + MOS1gbs) + gcgb;
+      *here->MOS1DPdpPtr += (((MOS1drainConductance + MOS1gds) + MOS1gbd) + (xrev * (MOS1gm + MOS1gmbs))) + gcgd;
+      *here->MOS1SPspPtr += (((MOS1sourceConductance + MOS1gds) + MOS1gbs) + (xnrm * (MOS1gm + MOS1gmbs))) + gcgs;
+      *here->MOS1DdpPtr += -MOS1drainConductance;
+      *here->MOS1GbPtr -= gcgb;
+      *here->MOS1GdpPtr -= gcgd;
+      *here->MOS1GspPtr -= gcgs;
+      *here->MOS1SspPtr += -MOS1sourceConductance;
+      *here->MOS1BgPtr -= gcgb;
+      *here->MOS1BdpPtr -= MOS1gbd;
+      *here->MOS1BspPtr -= MOS1gbs;
+      *here->MOS1DPdPtr += -MOS1drainConductance;
+      *here->MOS1DPgPtr += ((xnrm - xrev) * MOS1gm) - gcgd;
+      *here->MOS1DPbPtr += (-MOS1gbd) + ((xnrm - xrev) * MOS1gmbs);
+      *here->MOS1DPspPtr += (-MOS1gds) - (xnrm * (MOS1gm + MOS1gmbs));
+      *here->MOS1SPgPtr += ((-(xnrm - xrev)) * MOS1gm) - gcgs;
+      *here->MOS1SPsPtr += -MOS1sourceConductance;
+      *here->MOS1SPbPtr += (-MOS1gbs) - ((xnrm - xrev) * MOS1gmbs);
+      *here->MOS1SPdpPtr += (-MOS1gds) - (xrev * (MOS1gm + MOS1gmbs));
+    }
+  }
+  return 0;
+}
+
+
+  Jacobian terms:
+     MOS1gmbs
+     MOS1sourceConductance
+     MOS1drainConductance
+     gcgb
+     MOS1gds
+     gcgd
+     gcgs
+     MOS1gm
+     MOS1gbs
+     xrev
+     MOS1gbd
+     xnrm
+  Jacobian contributions
+     ('MOS1dNode', 'MOS1dNode') +MOS1drainConductance
+     ('MOS1gNode', 'MOS1gNode') +((gcgd + gcgs) + gcgb)
+     ('MOS1sNode', 'MOS1sNode') +MOS1sourceConductance
+     ('MOS1bNode', 'MOS1bNode') +((MOS1gbd + MOS1gbs) + gcgb)
+     ('MOS1dNodePrime', 'MOS1dNodePrime') +((((MOS1drainConductance + MOS1gds) + MOS1gbd) + (xrev * (MOS1gm + MOS1gmbs))) + gcgd)
+     ('MOS1sNodePrime', 'MOS1sNodePrime') +((((MOS1sourceConductance + MOS1gds) + MOS1gbs) + (xnrm * (MOS1gm + MOS1gmbs))) + gcgs)
+     ('MOS1dNode', 'MOS1dNodePrime') +(-MOS1drainConductance)
+     ('MOS1gNode', 'MOS1bNode') -gcgb
+     ('MOS1gNode', 'MOS1dNodePrime') -gcgd
+     ('MOS1gNode', 'MOS1sNodePrime') -gcgs
+     ('MOS1sNode', 'MOS1sNodePrime') +(-MOS1sourceConductance)
+     ('MOS1bNode', 'MOS1gNode') -gcgb
+     ('MOS1bNode', 'MOS1dNodePrime') -MOS1gbd
+     ('MOS1bNode', 'MOS1sNodePrime') -MOS1gbs
+     ('MOS1dNodePrime', 'MOS1dNode') +(-MOS1drainConductance)
+     ('MOS1dNodePrime', 'MOS1gNode') +(((xnrm - xrev) * MOS1gm) - gcgd)
+     ('MOS1dNodePrime', 'MOS1bNode') +((-MOS1gbd) + ((xnrm - xrev) * MOS1gmbs))
+     ('MOS1dNodePrime', 'MOS1sNodePrime') +((-MOS1gds) - (xnrm * (MOS1gm + MOS1gmbs)))
+     ('MOS1sNodePrime', 'MOS1gNode') +(((-(xnrm - xrev)) * MOS1gm) - gcgs)
+     ('MOS1sNodePrime', 'MOS1sNode') +(-MOS1sourceConductance)
+     ('MOS1sNodePrime', 'MOS1bNode') +((-MOS1gbs) - ((xnrm - xrev) * MOS1gmbs))
+     ('MOS1sNodePrime', 'MOS1dNodePrime') +((-MOS1gds) - (xrev * (MOS1gm + MOS1gmbs)))
+  Flow nodes:
+  Nonlinear residual contributions processed
+    Nonlinear residual contributions with linear terms removed:
+       g : +(MOS1type * ((ceqgs + ceqgb) + ceqgd))
+       b : +((ceqbs + ceqbd) - (MOS1type * ceqgb))
+       d_int : -((ceqbd - cdreq) + (MOS1type * ceqgd))
+       s_int : -((cdreq + ceqbs) + (MOS1type * ceqgs))
+    Nonlinear Jacobian terms:
+    Possible linear Jacobian terms:
+       ceqbd
+       cdreq
+       MOS1type
+       ceqgd
+       ceqgs
+       ceqgb
+       ceqbs
+  Looking for linear Jacobian terms in the evaluation function
+    Candidate assignment: ceqgs = capgs * ddt(load_vgs)
+      Processed: ceqgs = capgs * ddt(load_vgs)
+    Candidate assignment: ceqgd = capgd * ddt(vgd)
+      Processed: ceqgd = capgd * ddt(vgd)
+    Candidate assignment: ceqgb = capgb * ddt(vgb)
+      Processed: ceqgb = capgb * ddt(vgb)
+    Candidate assignment: ceqbs = MOS1type * (MOS1cbs - (MOS1gbs * load_vbs))
+      Processed: ceqbs = MOS1type * MOS1cbs
+    Candidate assignment: ceqbd = MOS1type * (MOS1cbd - (MOS1gbd * load_vbd))
+      Processed: ceqbd = MOS1type * MOS1cbd
+    Candidate assignment: cdreq = MOS1type * (((cdrain - (MOS1gds * load_vds)) - (MOS1gm * load_vgs)) - (MOS1gmbs * load_vbs))
+      Processed: cdreq = MOS1type * cdrain
+    Candidate assignment: cdreq = (-MOS1type) * (((cdrain - (MOS1gds * (-load_vds))) - (MOS1gm * vgd)) - (MOS1gmbs * load_vbd))
+      Processed: cdreq = (-MOS1type) * cdrain
+    Candidate assignment: capgs = 0.0
+      Processed: capgs = 0.0
+    Candidate assignment: capgd = 0.0
+      Processed: capgd = 0.0
+    Candidate assignment: capgb = 0.0
+      Processed: capgb = 0.0
+    Candidate assignment: load_vbs = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1bNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)))
+      Processed: load_vbs = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1bNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)))
+    Candidate assignment: load_vgs = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1gNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)))
+      Processed: load_vgs = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1gNode)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)))
+    Candidate assignment: load_vds = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1dNodePrime)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)))
+      Processed: load_vds = MOS1type * ((*(ckt->CKTrhsOld + here->MOS1dNodePrime)) - (*(ckt->CKTrhsOld + here->MOS1sNodePrime)))
+    Candidate assignment: load_vbd = load_vbs - load_vds
+      Processed: load_vbd = load_vbs - load_vds
+    Candidate assignment: vgd = load_vgs - load_vds
+      Processed: vgd = load_vgs - load_vds
+    Candidate assignment: load_vgs = DEVfetlim(load_vgs, MOS1vgs, load_von, limited)
+      Processed: load_vgs = DEVfetlim(load_vgs, MOS1vgs, load_von, limited)
+    Candidate assignment: load_vds = load_vgs - vgd
+      Processed: load_vds = load_vgs - vgd
+    Candidate assignment: load_vds = DEVlimvds(load_vds, MOS1vds, limited)
+      Processed: load_vds = DEVlimvds(load_vds, MOS1vds, limited)
+    Candidate assignment: vgd = load_vgs - load_vds
+      Processed: vgd = load_vgs - load_vds
+    Candidate assignment: vgd = DEVfetlim(vgd, vgdo, load_von, limited)
+      Processed: vgd = DEVfetlim(vgd, vgdo, load_von, limited)
+    Candidate assignment: load_vds = load_vgs - vgd
+      Processed: load_vds = load_vgs - vgd
+    Candidate assignment: load_vds = -DEVlimvds(-load_vds, -MOS1vds, limited)
+      Processed: load_vds = -DEVlimvds(-load_vds, -MOS1vds, limited)
+    Candidate assignment: load_vgs = vgd + load_vds
+      Processed: load_vgs = vgd + load_vds
+    Candidate assignment: load_vbs = DEVpnjlim(load_vbs, MOS1vbs, load_vt, MOS1sourceVcrit, limited)
+      Processed: load_vbs = DEVpnjlim(load_vbs, MOS1vbs, load_vt, MOS1sourceVcrit, limited)
+    Candidate assignment: load_vbd = load_vbs - load_vds
+      Processed: load_vbd = load_vbs - load_vds
+    Candidate assignment: load_vbd = DEVpnjlim(load_vbd, MOS1vbd, load_vt, MOS1drainVcrit, limited)
+      Processed: load_vbd = DEVpnjlim(load_vbd, MOS1vbd, load_vt, MOS1drainVcrit, limited)
+    Candidate assignment: load_vbs = load_vbd + load_vds
+      Processed: load_vbs = load_vbd + load_vds
+    Candidate assignment: load_vbd = load_vbs - load_vds
+      Processed: load_vbd = load_vbs - load_vds
+    Candidate assignment: vgd = load_vgs - load_vds
+      Processed: vgd = load_vgs - load_vds
+    Candidate assignment: vgb = load_vgs - load_vbs
+      Processed: vgb = load_vgs - load_vbs
+    Candidate assignment: MOS1cbs = (MOS1gbs * load_vbs) - SourceSatCur
+      Processed: MOS1cbs = -SourceSatCur
+    Candidate assignment: MOS1cbs = (SourceSatCur * (evbs - 1)) + ((lc_gmin / $mfactor) * load_vbs)
+      Processed: MOS1cbs = (SourceSatCur * (evbs - 1)) + ((lc_gmin / $mfactor) * load_vbs)
+    Candidate assignment: MOS1cbd = (MOS1gbd * load_vbd) - DrainSatCur
+      Processed: MOS1cbd = -DrainSatCur
+    Candidate assignment: MOS1cbd = (DrainSatCur * (evbd - 1)) + ((lc_gmin / $mfactor) * load_vbd)
+      Processed: MOS1cbd = (DrainSatCur * (evbd - 1)) + ((lc_gmin / $mfactor) * load_vbd)
+    Candidate assignment: cdrain = 0
+      Processed: cdrain = 0
+    Candidate assignment: cdrain = ((betap * vgst) * vgst) * .5
+      Processed: cdrain = ((betap * vgst) * vgst) * .5
+    Candidate assignment: cdrain = (betap * (load_vds * MOS1mode)) * (vgst - (.5 * (load_vds * MOS1mode)))
+      Processed: cdrain = (betap * (load_vds * MOS1mode)) * (vgst - (.5 * (load_vds * MOS1mode)))
+    Candidate assignment: MOS1cbd += MOS1cqbd
+      Processed: MOS1cbd += MOS1cqbd
+    Candidate assignment: MOS1cbs += MOS1cqbs
+      Processed: MOS1cbs += MOS1cqbs
+    Candidate assignment: capgs = (MOS1capgs + MOS1capgs) + GateSourceOverlapCap
+      Processed: capgs = (MOS1capgs + MOS1capgs) + GateSourceOverlapCap
+    Candidate assignment: capgd = (MOS1capgd + MOS1capgd) + GateDrainOverlapCap
+      Processed: capgd = (MOS1capgd + MOS1capgd) + GateDrainOverlapCap
+    Candidate assignment: capgb = (MOS1capgb + MOS1capgb) + GateBulkOverlapCap
+      Processed: capgb = (MOS1capgb + MOS1capgb) + GateBulkOverlapCap
+    Candidate assignment: load_vt = CONSTKoverQ * MOS1temp
+      Processed: load_vt = CONSTKoverQ * MOS1temp
+    Candidate assignment: DrainSatCur = MOS1tSatCur
+      Processed: DrainSatCur = MOS1tSatCur
+    Candidate assignment: SourceSatCur = MOS1tSatCur
+      Processed: SourceSatCur = MOS1tSatCur
+    Candidate assignment: DrainSatCur = MOS1tSatCurDens * MOS1drainArea
+      Processed: DrainSatCur = MOS1tSatCurDens * MOS1drainArea
+    Candidate assignment: SourceSatCur = MOS1tSatCurDens * MOS1sourceArea
+      Processed: SourceSatCur = MOS1tSatCurDens * MOS1sourceArea
+    Candidate assignment: GateSourceOverlapCap = MOS1gateSourceOverlapCapFactor * MOS1w
+      Processed: GateSourceOverlapCap = MOS1gateSourceOverlapCapFactor * MOS1w
+    Candidate assignment: GateDrainOverlapCap = MOS1gateDrainOverlapCapFactor * MOS1w
+      Processed: GateDrainOverlapCap = MOS1gateDrainOverlapCapFactor * MOS1w
+    Candidate assignment: GateBulkOverlapCap = MOS1gateBulkOverlapCapFactor * EffectiveLength
+      Processed: GateBulkOverlapCap = MOS1gateBulkOverlapCapFactor * EffectiveLength
+    Candidate assignment: limited = 0
+      Processed: limited = 0
+    Candidate assignment: vgdo = MOS1vgs - MOS1vds
+      Processed: vgdo = MOS1vgs - MOS1vds
+    Candidate assignment: load_von = MOS1type * MOS1von
+      Processed: load_von = MOS1type * MOS1von
+    Candidate assignment: evbs = exp((709.0 < (load_vbs / load_vt)) ? (709.0) : (load_vbs / load_vt))
+      Processed: evbs = exp((709.0 < (load_vbs / load_vt)) ? (709.0) : (load_vbs / load_vt))
+    Candidate assignment: evbd = exp((709.0 < (load_vbd / load_vt)) ? (709.0) : (load_vbd / load_vt))
+      Processed: evbd = exp((709.0 < (load_vbd / load_vt)) ? (709.0) : (load_vbd / load_vt))
+    Candidate assignment: MOS1mode = 1
+      Processed: MOS1mode = 1
+    Candidate assignment: MOS1mode = -1
+      Processed: MOS1mode = -1
+    Candidate assignment: load_von = (MOS1tVbi * MOS1type) + (MOS1gamma * load_sarg)
+      Processed: load_von = (MOS1tVbi * MOS1type) + (MOS1gamma * load_sarg)
+    Candidate assignment: vgst = ((MOS1mode == 1) ? (load_vgs) : (vgd)) - load_von
+      Processed: vgst = ((MOS1mode == 1) ? (load_vgs) : (vgd)) - load_von
+    Candidate assignment: betap = Beta * (1 + (MOS1lambda * (load_vds * MOS1mode)))
+      Processed: betap = Beta * (1 + (MOS1lambda * (load_vds * MOS1mode)))
+    Candidate assignment: MOS1cqbd = ddt(MOS1qbd)
+      Processed: MOS1cqbd = ddt(MOS1qbd)
+    Candidate assignment: MOS1cqbs = ddt(MOS1qbs)
+      Processed: MOS1cqbs = ddt(MOS1qbs)
+    Candidate assignment: MOS1vbs = load_vbs
+      Processed: MOS1vbs = load_vbs
+    Candidate assignment: MOS1vbd = load_vbd
+      Processed: MOS1vbd = load_vbd
+    Candidate assignment: MOS1vgs = load_vgs
+      Processed: MOS1vgs = load_vgs
+    Candidate assignment: MOS1vds = load_vds
+      Processed: MOS1vds = load_vds
+    Candidate assignment: EffectiveLength = MOS1l - (2 * MOS1latDiff)
+      Processed: EffectiveLength = MOS1l - (2 * MOS1latDiff)
+    Candidate assignment: Beta = (MOS1tTransconductance * MOS1w) / EffectiveLength
+      Processed: Beta = (MOS1tTransconductance * MOS1w) / EffectiveLength
+    Candidate assignment: load_sarg = sqrt(MOS1tPhi - ((MOS1mode == 1) ? (load_vbs) : (load_vbd)))
+      Processed: load_sarg = sqrt(MOS1tPhi - ((MOS1mode == 1) ? (load_vbs) : (load_vbd)))
+    Candidate assignment: load_sarg = sqrt(MOS1tPhi)
+      Processed: load_sarg = sqrt(MOS1tPhi)
+    Candidate assignment: load_sarg = load_sarg - (((MOS1mode == 1) ? (load_vbs) : (load_vbd)) / (load_sarg + load_sarg))
+      Processed: load_sarg = load_sarg - (((MOS1mode == 1) ? (load_vbs) : (load_vbd)) / (load_sarg + load_sarg))
+    Candidate assignment: load_sarg = (0 > load_sarg) ? (0) : (load_sarg)
+      Processed: load_sarg = (0 > load_sarg) ? (0) : (load_sarg)
+    Candidate assignment: MOS1von = MOS1type * load_von
+      Processed: MOS1von = MOS1type * load_von
+    Candidate assignment: MOS1qbs = MOS1tBulkPot * (((MOS1Cbs * (1 - (load1_arg * load1_sarg))) / (1 - MOS1bulkJctBotGradingCoeff)) + ((MOS1Cbssw * (1 - (load1_arg * load_sargsw))) / (1 - MOS1bulkJctSideGradingCoeff)))
+      Processed: MOS1qbs = MOS1tBulkPot * (((MOS1Cbs * (1 - (load1_arg * load1_sarg))) / (1 - MOS1bulkJctBotGradingCoeff)) + ((MOS1Cbssw * (1 - (load1_arg * load_sargsw))) / (1 - MOS1bulkJctSideGradingCoeff)))
+    Candidate assignment: MOS1qbs = MOS1f4s + (load_vbs * (MOS1f2s + (load_vbs * (MOS1f3s / 2))))
+      Processed: MOS1qbs = MOS1f4s + (load_vbs * (MOS1f2s + (load_vbs * (MOS1f3s / 2))))
+    Candidate assignment: MOS1qbs = 0
+      Processed: MOS1qbs = 0
+    Candidate assignment: MOS1qbd = MOS1tBulkPot * (((MOS1Cbd * (1 - (load2_arg * load2_sarg))) / (1 - MOS1bulkJctBotGradingCoeff)) + ((MOS1Cbdsw * (1 - (load2_arg * load_sargsw))) / (1 - MOS1bulkJctSideGradingCoeff)))
+      Processed: MOS1qbd = MOS1tBulkPot * (((MOS1Cbd * (1 - (load2_arg * load2_sarg))) / (1 - MOS1bulkJctBotGradingCoeff)) + ((MOS1Cbdsw * (1 - (load2_arg * load_sargsw))) / (1 - MOS1bulkJctSideGradingCoeff)))
+    Candidate assignment: MOS1qbd = MOS1f4d + (load_vbd * (MOS1f2d + ((load_vbd * MOS1f3d) / 2)))
+      Processed: MOS1qbd = MOS1f4d + (load_vbd * (MOS1f2d + ((load_vbd * MOS1f3d) / 2)))
+    Candidate assignment: MOS1qbd = 0
+      Processed: MOS1qbd = 0
+    Candidate assignment: load1_arg = 1 - (load_vbs / MOS1tBulkPot)
+      Processed: load1_arg = 1 - (load_vbs / MOS1tBulkPot)
+    Candidate assignment: load_sargsw = 1 / sqrt(load1_arg)
+      Processed: load_sargsw = 1 / sqrt(load1_arg)
+    Candidate assignment: load1_sarg = load_sargsw
+      Processed: load1_sarg = load_sargsw
+    Candidate assignment: load_sargsw = exp((-MOS1bulkJctBotGradingCoeff) * log(load1_arg))
+      Processed: load_sargsw = exp((-MOS1bulkJctBotGradingCoeff) * log(load1_arg))
+    Candidate assignment: load1_sarg = load_sargsw
+      Processed: load1_sarg = load_sargsw
+    Candidate assignment: load1_sarg = 1 / sqrt(load1_arg)
+      Processed: load1_sarg = 1 / sqrt(load1_arg)
+    Candidate assignment: load1_sarg = exp((-MOS1bulkJctBotGradingCoeff) * log(load1_arg))
+      Processed: load1_sarg = exp((-MOS1bulkJctBotGradingCoeff) * log(load1_arg))
+    Candidate assignment: load_sargsw = 1 / sqrt(load1_arg)
+      Processed: load_sargsw = 1 / sqrt(load1_arg)
+    Candidate assignment: load_sargsw = exp((-MOS1bulkJctSideGradingCoeff) * log(load1_arg))
+      Processed: load_sargsw = exp((-MOS1bulkJctSideGradingCoeff) * log(load1_arg))
+    Candidate assignment: load2_arg = 1 - (load_vbd / MOS1tBulkPot)
+      Processed: load2_arg = 1 - (load_vbd / MOS1tBulkPot)
+    Candidate assignment: load_sargsw = 1 / sqrt(load2_arg)
+      Processed: load_sargsw = 1 / sqrt(load2_arg)
+    Candidate assignment: load2_sarg = load_sargsw
+      Processed: load2_sarg = load_sargsw
+    Candidate assignment: load2_sarg = 1 / sqrt(load2_arg)
+      Processed: load2_sarg = 1 / sqrt(load2_arg)
+    Candidate assignment: load2_sarg = exp((-MOS1bulkJctBotGradingCoeff) * log(load2_arg))
+      Processed: load2_sarg = exp((-MOS1bulkJctBotGradingCoeff) * log(load2_arg))
+    Candidate assignment: load_sargsw = 1 / sqrt(load2_arg)
+      Processed: load_sargsw = 1 / sqrt(load2_arg)
+    Candidate assignment: load_sargsw = exp((-MOS1bulkJctSideGradingCoeff) * log(load2_arg))
+      Processed: load_sargsw = exp((-MOS1bulkJctSideGradingCoeff) * log(load2_arg))
+  Nonlinear Jacobian terms:
+     MOS1gmbs
+     MOS1gds
+     MOS1gm
+     MOS1gbs
+     MOS1gbd
+  Linear Jacobian contributions:
+     ('MOS1dNode', 'MOS1dNode') : +MOS1drainConductance
+     ('MOS1gNode', 'MOS1gNode') : +((gcgd + gcgs) + gcgb)
+     ('MOS1sNode', 'MOS1sNode') : +MOS1sourceConductance
+     ('MOS1bNode', 'MOS1bNode') : +gcgb
+     ('MOS1dNodePrime', 'MOS1dNodePrime') : +(MOS1drainConductance + gcgd)
+     ('MOS1sNodePrime', 'MOS1sNodePrime') : +(MOS1sourceConductance + gcgs)
+     ('MOS1dNode', 'MOS1dNodePrime') : +(-MOS1drainConductance)
+     ('MOS1gNode', 'MOS1bNode') : -gcgb
+     ('MOS1gNode', 'MOS1dNodePrime') : -gcgd
+     ('MOS1gNode', 'MOS1sNodePrime') : -gcgs
+     ('MOS1sNode', 'MOS1sNodePrime') : +(-MOS1sourceConductance)
+     ('MOS1bNode', 'MOS1gNode') : -gcgb
+     ('MOS1dNodePrime', 'MOS1dNode') : +(-MOS1drainConductance)
+     ('MOS1dNodePrime', 'MOS1gNode') : +(-gcgd)
+     ('MOS1sNodePrime', 'MOS1gNode') : +(-gcgs)
+     ('MOS1sNodePrime', 'MOS1sNode') : +(-MOS1sourceConductance)
+  Linear Jacobian terms:
+     MOS1sourceConductance
+     MOS1drainConductance
+     gcgb
+     gcgd
+     gcgs
+     xrev
+     xnrm
+  Linear Jacobian term weights for Jacobian contributions:
+     ('MOS1dNode', 'MOS1dNode') : [0, 1, 0, 0, 0, 0, 0]
+     ('MOS1gNode', 'MOS1gNode') : [0, 0, 1, 1, 1, 0, 0]
+     ('MOS1sNode', 'MOS1sNode') : [1, 0, 0, 0, 0, 0, 0]
+     ('MOS1bNode', 'MOS1bNode') : [0, 0, 1, 0, 0, 0, 0]
+     ('MOS1dNodePrime', 'MOS1dNodePrime') : [0, 1, 0, 1, 0, 0, 0]
+     ('MOS1sNodePrime', 'MOS1sNodePrime') : [1, 0, 0, 0, 1, 0, 0]
+     ('MOS1dNode', 'MOS1dNodePrime') : [0, -1, 0, 0, 0, 0, 0]
+     ('MOS1gNode', 'MOS1bNode') : [0, 0, -1, 0, 0, 0, 0]
+     ('MOS1gNode', 'MOS1dNodePrime') : [0, 0, 0, -1, 0, 0, 0]
+     ('MOS1gNode', 'MOS1sNodePrime') : [0, 0, 0, 0, -1, 0, 0]
+     ('MOS1sNode', 'MOS1sNodePrime') : [-1, 0, 0, 0, 0, 0, 0]
+     ('MOS1bNode', 'MOS1gNode') : [0, 0, -1, 0, 0, 0, 0]
+     ('MOS1dNodePrime', 'MOS1dNode') : [0, -1, 0, 0, 0, 0, 0]
+     ('MOS1dNodePrime', 'MOS1gNode') : [0, 0, 0, -1, 0, 0, 0]
+     ('MOS1sNodePrime', 'MOS1gNode') : [0, 0, 0, 0, -1, 0, 0]
+     ('MOS1sNodePrime', 'MOS1sNode') : [-1, 0, 0, 0, 0, 0, 0]
+  Collected linear node pairs for residual of MOS1dNode
+  Collected linear node pairs for residual of MOS1dNode
+     ('MOS1dNode', 'MOS1dNodePrime') : 1
+  Collected linear node pairs for residual of MOS1dNode
+  Collected linear node pairs for residual of MOS1dNode
+  Collected linear node pairs for residual of MOS1dNode
+  Collected linear node pairs for residual of MOS1dNode
+  Collected linear node pairs for residual of MOS1dNode
+  Collected linear node pairs for residual of MOS1gNode
+  Collected linear node pairs for residual of MOS1gNode
+  Collected linear node pairs for residual of MOS1gNode
+     ('MOS1gNode', 'MOS1bNode') : 1
+  Collected linear node pairs for residual of MOS1gNode
+     ('MOS1gNode', 'MOS1dNodePrime') : 1
+  Collected linear node pairs for residual of MOS1gNode
+     ('MOS1gNode', 'MOS1sNodePrime') : 1
+  Collected linear node pairs for residual of MOS1gNode
+  Collected linear node pairs for residual of MOS1gNode
+  Collected linear node pairs for residual of MOS1sNode
+     ('MOS1sNode', 'MOS1sNodePrime') : 1
+  Collected linear node pairs for residual of MOS1sNode
+  Collected linear node pairs for residual of MOS1sNode
+  Collected linear node pairs for residual of MOS1sNode
+  Collected linear node pairs for residual of MOS1sNode
+  Collected linear node pairs for residual of MOS1sNode
+  Collected linear node pairs for residual of MOS1sNode
+  Collected linear node pairs for residual of MOS1bNode
+  Collected linear node pairs for residual of MOS1bNode
+  Collected linear node pairs for residual of MOS1bNode
+     ('MOS1bNode', 'MOS1gNode') : 1
+  Collected linear node pairs for residual of MOS1bNode
+  Collected linear node pairs for residual of MOS1bNode
+  Collected linear node pairs for residual of MOS1bNode
+  Collected linear node pairs for residual of MOS1bNode
+  Collected linear node pairs for residual of MOS1dNodePrime
+  Collected linear node pairs for residual of MOS1dNodePrime
+     ('MOS1dNodePrime', 'MOS1dNode') : 1
+  Collected linear node pairs for residual of MOS1dNodePrime
+  Collected linear node pairs for residual of MOS1dNodePrime
+     ('MOS1dNodePrime', 'MOS1gNode') : 1
+  Collected linear node pairs for residual of MOS1dNodePrime
+  Collected linear node pairs for residual of MOS1dNodePrime
+  Collected linear node pairs for residual of MOS1dNodePrime
+  Collected linear node pairs for residual of MOS1sNodePrime
+     ('MOS1sNodePrime', 'MOS1sNode') : 1
+  Collected linear node pairs for residual of MOS1sNodePrime
+  Collected linear node pairs for residual of MOS1sNodePrime
+  Collected linear node pairs for residual of MOS1sNodePrime
+  Collected linear node pairs for residual of MOS1sNodePrime
+     ('MOS1sNodePrime', 'MOS1gNode') : 1
+  Collected linear node pairs for residual of MOS1sNodePrime
+  Collected linear node pairs for residual of MOS1sNodePrime
+  Residual contributions:
+    {
+      VA_LITERAL_OUTPUT("");
+      VA_LITERAL_OUTPUT("// Residuals");
+      I(d) <+ MOS1drainConductance * V(d, d_int);
+      I(g) <+ (((gcgb * V(g, b)) + (gcgd * V(g, d_int))) + (gcgs * V(g, s_int))) + (MOS1type * ((ceqgs + ceqgb) + ceqgd));
+      I(s) <+ MOS1sourceConductance * V(s, s_int);
+      I(b) <+ (gcgb * V(b, g)) + ((ceqbs + ceqbd) - (MOS1type * ceqgb));
+      I(d_int) <+ ((MOS1drainConductance * V(d_int, d)) + (gcgd * V(d_int, g))) + (-((ceqbd - cdreq) + (MOS1type * ceqgd)));
+      I(s_int) <+ ((MOS1sourceConductance * V(s_int, s)) + (gcgs * V(s_int, g))) + (-((cdreq + ceqbs) + (MOS1type * ceqgs)));
+    }
+
+Processing device noise
+  Circuit pointer is ckt
+  Model pointer is model
+  Instance pointer is inst
+  Adding VA identifier noise:('coxSquared', 0) -> coxSquared (double)
+  Adding VA identifier noise:('tempOnoise', 0) -> tempOnoise (double)
+  Adding VA identifier noise:('tempInoise', 0) -> tempInoise (double)
+  Adding VA identifier noise:('i', 0) -> i (int)
+  Adding VA identifier noise:('vgs', 0) -> noise_vgs (double)
+  Adding VA identifier noise:('vds', 0) -> noise_vds (double)
+  Adding VA identifier noise:('vgd', 0) -> noise_vgd (double)
+  Adding VA identifier noise:('vgst', 0) -> noise_vgst (double)
+  Adding VA identifier noise:('alpha', 0) -> alpha (double)
+  Adding VA identifier noise:('beta', 0) -> beta (double)
+  Adding VA identifier noise:('Sid', 0) -> Sid (double)
+  Adding VA identifier noise:('dtemp', 0) -> noise_dtemp (double)
+  Noise density array: noizDens
+  Log noise density array: lnNdens
+  Thermal noise: rd
+     4 * (VACONSTboltz * (($temperature + noise_dtemp) * inst->MOS1drainConductance))
+  Thermal noise: rs
+     4 * (VACONSTboltz * (($temperature + noise_dtemp) * inst->MOS1sourceConductance))
+  Thermal noise: id
+     4 * (VACONSTboltz * (($temperature + noise_dtemp) * Sid))
+  Flicker noise: flicker
+    value: (model->MOS1fNcoef * exp(model->MOS1fNexp * log((fabs(inst->MOS1cd) > 1E-38) ? (fabs(inst->MOS1cd)) : (1E-38)))) / (((inst->MOS1l - (2 * model->MOS1latDiff)) * (inst->MOS1l - (2 * model->MOS1latDiff))) * sqrt(coxSquared))
+    exp: 1
+  Flicker noise: flicker
+    value: (model->MOS1fNcoef * exp(model->MOS1fNexp * log((fabs(inst->MOS1cd) > 1E-38) ? (fabs(inst->MOS1cd)) : (1E-38)))) / ((inst->MOS1w * (inst->MOS1l - (2 * model->MOS1latDiff))) * sqrt(coxSquared))
+    exp: 1
+  Flicker noise: flicker
+    value: ((model->MOS1fNcoef * inst->MOS1gm) * inst->MOS1gm) / ((inst->MOS1w * (inst->MOS1l - (2 * model->MOS1latDiff))) * sqrt(coxSquared))
+    exp: model->MOS1fNexp
+  Removing ignored local variables in namespace noise
+  Removing unused local variables
+  Removed Verilog-A name tempOnoise  :  noise:('tempOnoise', 0)
+  Removed Verilog-A name tempInoise  :  noise:('tempInoise', 0)
+  Removed Verilog-A name i  :  noise:('i', 0)
+  Translating instance setters
+     l
+     w
+     ad
+     as
+     pd
+     ps
+     nrd
+     nrs
+     temp
+     dtemp
+  Translating model setters
+     type
+     vto
+     kp
+     gamma
+     phi
+     lambda
+     rd
+     rs
+     cbd
+     cbs
+     is
+     pb
+     cgso
+     cgdo
+     cgbo
+     rsh
+     cj
+     mj
+     cjsw
+     mjsw
+     js
+     tox
+     ld
+     u0
+     fc
+     nsub
+     tpg
+     nss
+     tnom
+     kf
+     af
+     nlev
+     gdsnoi
+  Translating instance getters
+     ibd
+     ibs
+     vgs
+     vds
+     vbs
+     vbd
+     von
+     vdsat
+     sourcevcrit
+     drainvcrit
+     sourceconductance
+     drainconductance
+     gm
+     gds
+     gmb
+     gbd
+     gbs
+     c_bd
+     c_bs
+     cgs
+     cgd
+     cgb
+     cqgs
+     cqgd
+     cqgb
+     cqbd
+     cqbs
+     cbd0
+     cbdsw0
+     cbs0
+     cbssw0
+     qgs
+     qgd
+     qgb
+     qbd
+     qbs
+  Translating model getters
+  simplified defaulting candidates
+     mpar ld default= 0
+     mpar js default= 0
+     mpar is default= 1e-14
+     mpar kp default= 2e-05
+     mpar cgso default= 0
+     mpar cgdo default= 0
+     mpar cgbo default= 0
+     mpar vto default= 0
+     mpar cj default= 0
+     mpar cjsw default= 0
+     mpar pb default= 0.8
+     mpar mj default= 0.5
+     mpar mjsw default= 0.5
+     mpar fc default= 0.5
+     mpar phi default= 0.6
+     mpar lambda default= 0
+     mpar gamma default= 0
+     mpar kf default= 0
+     mpar af default= 1
+     mpar nlev default= 2
+     mpar gdsnoi default= 1
+     ipar pd default= 0
+     ipar ps default= 0
+     ipar nrd default= 1
+     ipar nrs default= 1
+     mpar u0 default= 600
+     mpar tpg default= 1
+     mpar nss default= 0
+     ipar dtemp default= 0.0
+  simple defaulting assignments
+    MOS1gateSourceOverlapCapFactor = 0
+    MOS1fwdCapDepCoeff = .5
+    MOS1lambda = 0
+    MOS1fNcoef = 0
+    MOS1nlev = 2
+    MOS1gateBulkOverlapCapFactor = 0
+    MOS1bulkCapFactor = 0
+    MOS1bulkJctPotential = .8
+    MOS1jctSatCurDensity = 0
+    MOS1bulkJctSideGradingCoeff = .5
+    MOS1transconductance = 2e-5
+    MOS1drainSquares = 1
+    MOS1phi = .6
+    MOS1gamma = 0
+    MOS1fNexp = 1
+    MOS1gateDrainOverlapCapFactor = 0
+    MOS1gdsnoi = 1
+    MOS1vt0 = 0
+    MOS1sideWallCapFactor = 0
+    MOS1latDiff = 0
+    MOS1drainPerimiter = 0
+    MOS1surfaceStateDensity = 0
+    MOS1dtemp = 0.0
+    MOS1bulkJctBotGradingCoeff = .5
+    MOS1jctSatCur = 1e-14
+    MOS1surfaceMobility = 600
+    MOS1sourcePerimiter = 0
+    MOS1gateType = 1
+    MOS1sourceSquares = 1
+  setter is trivial for mpar vto
+  setter is trivial for mpar kp
+  setter is trivial for mpar gamma
+  setter is trivial for mpar phi
+  setter is trivial for mpar lambda
+  setter is trivial for mpar rd
+  setter is trivial for mpar rs
+  setter is trivial for mpar cbd
+  setter is trivial for mpar cbs
+  setter is trivial for mpar is
+  setter is trivial for mpar pb
+  setter is trivial for mpar cgso
+  setter is trivial for mpar cgdo
+  setter is trivial for mpar cgbo
+  setter is trivial for mpar rsh
+  setter is trivial for mpar cj
+  setter is trivial for mpar mj
+  setter is trivial for mpar cjsw
+  setter is trivial for mpar mjsw
+  setter is trivial for mpar js
+  setter is trivial for mpar tox
+  setter is trivial for mpar ld
+  setter is trivial for mpar u0
+  setter is trivial for mpar fc
+  setter is trivial for mpar nsub
+  setter is trivial for mpar tpg
+  setter is trivial for mpar nss
+  setter is trivial for mpar kf
+  setter is trivial for mpar af
+  setter is trivial for mpar nlev
+  setter is trivial for mpar gdsnoi
+  setter is trivial for ipar nrd
+  setter is trivial for ipar nrs
+  setter is trivial for ipar dtemp
+  assignment counts
+    MOS1tnom : 2
+    MOS1tnomGiven : 1
+    MOS1l : 2
+    MOS1lGiven : 1
+    MOS1w : 2
+    MOS1wGiven : 1
+    MOS1drainArea : 2
+    MOS1drainAreaGiven : 1
+    MOS1sourceArea : 2
+    MOS1sourceAreaGiven : 1
+    MOS1drainPerimiter : 1
+    MOS1drainPerimiterGiven : 1
+    MOS1sourcePerimiter : 1
+    MOS1sourcePerimiterGiven : 1
+    MOS1temp : 2
+    MOS1tempGiven : 1
+    MOS1transconductance : 1
+    MOS1phi : 2
+    MOS1gamma : 1
+    MOS1vt0 : 1
+    MOS1substrateDoping : 1
+  Removed Verilog-A name MOS1drainSquares  :  inst:MOS1drainSquares
+  Removed Verilog-A name MOS1sourceSquares  :  inst:MOS1sourceSquares
+  Removed Verilog-A name MOS1dtemp  :  inst:MOS1dtemp
+  Removed Verilog-A name MOS1lambda  :  mod:MOS1lambda
+  Removed Verilog-A name MOS1drainResistance  :  mod:MOS1drainResistance
+  Removed Verilog-A name MOS1sourceResistance  :  mod:MOS1sourceResistance
+  Removed Verilog-A name MOS1capBD  :  mod:MOS1capBD
+  Removed Verilog-A name MOS1capBS  :  mod:MOS1capBS
+  Removed Verilog-A name MOS1jctSatCur  :  mod:MOS1jctSatCur
+  Removed Verilog-A name MOS1bulkJctPotential  :  mod:MOS1bulkJctPotential
+  Removed Verilog-A name MOS1gateSourceOverlapCapFactor  :  mod:MOS1gateSourceOverlapCapFactor
+  Removed Verilog-A name MOS1gateDrainOverlapCapFactor  :  mod:MOS1gateDrainOverlapCapFactor
+  Removed Verilog-A name MOS1gateBulkOverlapCapFactor  :  mod:MOS1gateBulkOverlapCapFactor
+  Removed Verilog-A name MOS1sheetResistance  :  mod:MOS1sheetResistance
+  Removed Verilog-A name MOS1bulkCapFactor  :  mod:MOS1bulkCapFactor
+  Removed Verilog-A name MOS1bulkJctBotGradingCoeff  :  mod:MOS1bulkJctBotGradingCoeff
+  Removed Verilog-A name MOS1sideWallCapFactor  :  mod:MOS1sideWallCapFactor
+  Removed Verilog-A name MOS1bulkJctSideGradingCoeff  :  mod:MOS1bulkJctSideGradingCoeff
+  Removed Verilog-A name MOS1jctSatCurDensity  :  mod:MOS1jctSatCurDensity
+  Removed Verilog-A name MOS1oxideThickness  :  mod:MOS1oxideThickness
+  Removed Verilog-A name MOS1latDiff  :  mod:MOS1latDiff
+  Removed Verilog-A name MOS1surfaceMobility  :  mod:MOS1surfaceMobility
+  Removed Verilog-A name MOS1fwdCapDepCoeff  :  mod:MOS1fwdCapDepCoeff
+  Removed Verilog-A name MOS1gateType  :  mod:MOS1gateType
+  Removed Verilog-A name MOS1surfaceStateDensity  :  mod:MOS1surfaceStateDensity
+  Removed Verilog-A name MOS1fNcoef  :  mod:MOS1fNcoef
+  Removed Verilog-A name MOS1fNexp  :  mod:MOS1fNexp
+  Removed Verilog-A name MOS1nlev  :  mod:MOS1nlev
+  Removed Verilog-A name MOS1gdsnoi  :  mod:MOS1gdsnoi
+  Removed Verilog-A name MOS1drainSquaresGiven  :  inst:MOS1drainSquaresGiven
+  Removed Verilog-A name MOS1sourceSquaresGiven  :  inst:MOS1sourceSquaresGiven
+  Removed Verilog-A name MOS1dtempGiven  :  inst:MOS1dtempGiven
+  Removed Verilog-A name MOS1vt0Given  :  mod:MOS1vt0Given
+  Removed Verilog-A name MOS1transconductanceGiven  :  mod:MOS1transconductanceGiven
+  Removed Verilog-A name MOS1gammaGiven  :  mod:MOS1gammaGiven
+  Removed Verilog-A name MOS1phiGiven  :  mod:MOS1phiGiven
+  Removed Verilog-A name MOS1lambdaGiven  :  mod:MOS1lambdaGiven
+  Removed Verilog-A name MOS1drainResistanceGiven  :  mod:MOS1drainResistanceGiven
+  Removed Verilog-A name MOS1sourceResistanceGiven  :  mod:MOS1sourceResistanceGiven
+  Removed Verilog-A name MOS1capBDGiven  :  mod:MOS1capBDGiven
+  Removed Verilog-A name MOS1capBSGiven  :  mod:MOS1capBSGiven
+  Removed Verilog-A name MOS1jctSatCurGiven  :  mod:MOS1jctSatCurGiven
+  Removed Verilog-A name MOS1bulkJctPotentialGiven  :  mod:MOS1bulkJctPotentialGiven
+  Removed Verilog-A name MOS1gateSourceOverlapCapFactorGiven  :  mod:MOS1gateSourceOverlapCapFactorGiven
+  Removed Verilog-A name MOS1gateDrainOverlapCapFactorGiven  :  mod:MOS1gateDrainOverlapCapFactorGiven
+  Removed Verilog-A name MOS1gateBulkOverlapCapFactorGiven  :  mod:MOS1gateBulkOverlapCapFactorGiven
+  Removed Verilog-A name MOS1sheetResistanceGiven  :  mod:MOS1sheetResistanceGiven
+  Removed Verilog-A name MOS1bulkCapFactorGiven  :  mod:MOS1bulkCapFactorGiven
+  Removed Verilog-A name MOS1bulkJctBotGradingCoeffGiven  :  mod:MOS1bulkJctBotGradingCoeffGiven
+  Removed Verilog-A name MOS1sideWallCapFactorGiven  :  mod:MOS1sideWallCapFactorGiven
+  Removed Verilog-A name MOS1bulkJctSideGradingCoeffGiven  :  mod:MOS1bulkJctSideGradingCoeffGiven
+  Removed Verilog-A name MOS1jctSatCurDensityGiven  :  mod:MOS1jctSatCurDensityGiven
+  Removed Verilog-A name MOS1oxideThicknessGiven  :  mod:MOS1oxideThicknessGiven
+  Removed Verilog-A name MOS1latDiffGiven  :  mod:MOS1latDiffGiven
+  Removed Verilog-A name MOS1surfaceMobilityGiven  :  mod:MOS1surfaceMobilityGiven
+  Removed Verilog-A name MOS1fwdCapDepCoeffGiven  :  mod:MOS1fwdCapDepCoeffGiven
+  Removed Verilog-A name MOS1substrateDopingGiven  :  mod:MOS1substrateDopingGiven
+  Removed Verilog-A name MOS1gateTypeGiven  :  mod:MOS1gateTypeGiven
+  Removed Verilog-A name MOS1surfaceStateDensityGiven  :  mod:MOS1surfaceStateDensityGiven
+  Removed Verilog-A name MOS1fNcoefGiven  :  mod:MOS1fNcoefGiven
+  Removed Verilog-A name MOS1fNexpGiven  :  mod:MOS1fNexpGiven
+  Removed Verilog-A name MOS1nlevGiven  :  mod:MOS1nlevGiven
+  Removed Verilog-A name MOS1gdsnoiGiven  :  mod:MOS1gdsnoiGiven
+Verilog-A model output
+  header
+  includes
+  module header
+  instance parameters
+  model parameters
+  instance opvars
+  model opvars
+  structure fields
+  local variables
+  Global constants
+  analog block header
+  instance field assignments
+     l
+     w
+     ad
+     as
+     pd
+     ps
+     nrd
+     nrs
+     temp
+     dtemp
+  model field assignments
+     type
+     vto
+     kp
+     gamma
+     phi
+     lambda
+     rd
+     rs
+     cbd
+     cbs
+     is
+     pb
+     cgso
+     cgdo
+     cgbo
+     rsh
+     cj
+     mj
+     cjsw
+     mjsw
+     js
+     tox
+     ld
+     u0
+     fc
+     nsub
+     tpg
+     nss
+     tnom
+     kf
+     af
+     nlev
+     gdsnoi
+  writing code segment setup : MOS1setup
+  writing code segment temp : MOS1temp
+  writing code segment load : MOS1load
+  writing code segment noise : MOS1noise
+  instance opvar assignments
+     ibd
+     ibs
+     vgs
+     vds
+     vbs
+     vbd
+     von
+     vdsat
+     sourcevcrit
+     drainvcrit
+     sourceconductance
+     drainconductance
+     gm
+     gds
+     gmb
+     gbd
+     gbs
+     c_bd
+     c_bs
+     cgs
+     cgd
+     cgb
+     cqgs
+     cqgd
+     cqgb
+     cqbd
+     cqbs
+     cbd0
+     cbdsw0
+     cbs0
+     cbssw0
+     qgs
+     qgd
+     qgb
+     qbd
+     qbs
+  model opvar assignments
+  conclusion
+Dumping mos1.va in models
+Dumping mos1.va in /home/arpadb/sim/VACASK/devices/spice
+
+
+// Model generated by Verilog-A Distiller.
+// (c)2025 Arpad Buermen. All rights reserved.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// 
+// SPICE flavour: ngspice
+// Version      : ngspice-44-57-gad6d3efa1
+// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
+// Date         : 2025-03-26 14:07:15 UTC
+// Module name  : sp_mos1
+// 
+// Notes:
+//   Parameter m was replaced with builtin Verilog-A parameter $mfactor.
+//
+//   All parameters and opvars refer to a single parallel instance,
+//   even if $mfactor>1.
+//
+//   Parameter off was removed. Bypassing is not available in Verilog-A. 
+//   
+//   Device type is set by the type parameter to NMOS (1) o PMOS (-1). 
+//   
+//   Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
+//   due to a conflict between is and model parameter is. To keep names 
+//   consistent all current opvars were renamed. 
+//   
+//   Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
+//   should be set via the simulator's initial conditions mechanism.
+//
+//   Simplified noise model used (ignores capacitive current).
+//   Appropriate only for small-signal noise analysis.
+//
+// SPICE variable mapping
+//   scale -> $simparam("scale", 1)
+//
+// CKTcircuit member mapping
+//    CKTdefaultMosL -> ('defl', '$simparam("defl", 1e-4)')
+//   CKTdefaultMosAD -> ('defad', '$simparam("defad", 0)')
+//           CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
+//    CKTdefaultMosW -> ('defw', '$simparam("defw", 1e-4)')
+//           CKTtemp -> (None, '$temperature')
+//        CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
+//   CKTdefaultMosAS -> ('defas', '$simparam("defas", 0)')
+//       CKTfixLimit -> ('oldlimit', '$simparam("oldlimit", 0)')
+//
+// Source files and copyright information:
+//   devsup.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1defs.h
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1987 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1par.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1mpar.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//   mos1/mos1ask.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1987 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1mask.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1987 Thomas L. Quarles
+//   mos1/mos1set.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1temp.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1load.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1985 Thomas L. Quarles
+//     Modified: 2000 AlansFixes
+//   mos1/mos1noi.c
+//     Copyright 1990 Regents of the University of California.  All rights reserved.
+//     Author: 1987 Gary W. Ng
+//     Modified: 2000 AlansFixes
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+module sp_mos1(d, g, s, b);
+  inout d, g, s, b;
+  electrical d, g, s, b, d_int, s_int;
+
+  // Instance parameters
+  (* desc = "Length", type = "instance" *) parameter real l = 0;
+  (* desc = "Width", type = "instance" *) parameter real w = 0;
+  (* desc = "Drain area", type = "instance" *) parameter real ad = 0;
+  (* desc = "Source area", type = "instance" *) parameter real as = 0;
+  (* desc = "Drain perimeter", type = "instance" *) parameter real pd = 0;
+  (* desc = "Source perimeter", type = "instance" *) parameter real ps = 0;
+  (* desc = "Drain squares", type = "instance" *) parameter real nrd = 1;
+  (* desc = "Source squares", type = "instance" *) parameter real nrs = 1;
+  (* desc = "Instance temperature", type = "instance" *) parameter real temp = 0;
+  (* desc = "Instance temperature difference", type = "instance" *) parameter real dtemp = 0.0;
+
+  // Model parameters
+  (* desc = "NMOS (1) or PMOS (-1)" *) parameter integer type = 1;
+  (* desc = "Threshold voltage" *) parameter real vto = 0;
+  aliasparam vt0 = vto;
+  (* desc = "Transconductance parameter" *) parameter real kp = 2e-05;
+  (* desc = "Bulk threshold parameter" *) parameter real gamma = 0;
+  (* desc = "Surface potential" *) parameter real phi = 0.6;
+  (* desc = "Channel length modulation" *) parameter real lambda = 0;
+  (* desc = "Drain ohmic resistance" *) parameter real rd = 0;
+  (* desc = "Source ohmic resistance" *) parameter real rs = 0;
+  (* desc = "B-D junction capacitance" *) parameter real cbd = 0;
+  (* desc = "B-S junction capacitance" *) parameter real cbs = 0;
+  (* desc = "Bulk junction sat. current" *) parameter real is = 1e-14;
+  (* desc = "Bulk junction potential" *) parameter real pb = 0.8;
+  (* desc = "Gate-source overlap cap." *) parameter real cgso = 0;
+  (* desc = "Gate-drain overlap cap." *) parameter real cgdo = 0;
+  (* desc = "Gate-bulk overlap cap." *) parameter real cgbo = 0;
+  (* desc = "Sheet resistance" *) parameter real rsh = 0;
+  (* desc = "Bottom junction cap per area" *) parameter real cj = 0;
+  (* desc = "Bottom grading coefficient" *) parameter real mj = 0.5;
+  (* desc = "Side junction cap per area" *) parameter real cjsw = 0;
+  (* desc = "Side grading coefficient" *) parameter real mjsw = 0.5;
+  (* desc = "Bulk jct. sat. current density" *) parameter real js = 0;
+  (* desc = "Oxide thickness" *) parameter real tox = 0;
+  (* desc = "Lateral diffusion" *) parameter real ld = 0;
+  (* desc = "Surface mobility" *) parameter real u0 = 600;
+  aliasparam uo = u0;
+  (* desc = "Forward bias jct. fit parm." *) parameter real fc = 0.5;
+  (* desc = "Substrate doping" *) parameter real nsub = 0;
+  (* desc = "Gate type" *) parameter integer tpg = 1;
+  (* desc = "Surface state density" *) parameter real nss = 0;
+  (* desc = "Parameter measurement temperature" *) parameter real tnom = 0;
+  (* desc = "Flicker noise coefficient" *) parameter real kf = 0;
+  (* desc = "Flicker noise exponent" *) parameter real af = 1;
+  (* desc = "Noise model selection" *) parameter integer nlev = 2;
+  (* desc = "Channel shot noise coefficient" *) parameter real gdsnoi = 1;
+
+  // Instance opvars
+  (* desc = "B-D junction current" *) real ibd;
+  (* desc = "B-S junction current" *) real ibs;
+  (* desc = "Gate-Source voltage" *) real vgs;
+  (* desc = "Drain-Source voltage" *) real vds;
+  (* desc = "Bulk-Source voltage" *) real vbs;
+  (* desc = "Bulk-Drain voltage" *) real vbd;
+  (* desc = " " *) real von;
+  (* desc = "Saturation drain voltage" *) real vdsat;
+  (* desc = "Critical source voltage" *) real sourcevcrit;
+  (* desc = "Critical drain voltage" *) real drainvcrit;
+  (* desc = "Conductance of source" *) real sourceconductance;
+  (* desc = "Conductance of drain" *) real drainconductance;
+  (* desc = "Transconductance" *) real gm;
+  (* desc = "Drain-Source conductance" *) real gds;
+  (* desc = "Bulk-Source transconductance" *) real gmb;
+  (* desc = "Bulk-Drain conductance" *) real gbd;
+  (* desc = "Bulk-Source conductance" *) real gbs;
+  (* desc = "Bulk-Drain capacitance" *) real c_bd;
+  (* desc = "Bulk-Source capacitance" *) real c_bs;
+  (* desc = "Gate-Source capacitance" *) real cgs;
+  (* desc = "Gate-Drain capacitance" *) real cgd;
+  (* desc = "Gate-Bulk capacitance" *) real cgb;
+  (* desc = "Capacitance due to gate-source charge storage" *) real cqgs;
+  (* desc = "Capacitance due to gate-drain charge storage" *) real cqgd;
+  (* desc = "Capacitance due to gate-bulk charge storage" *) real cqgb;
+  (* desc = "Capacitance due to bulk-drain charge storage" *) real cqbd;
+  (* desc = "Capacitance due to bulk-source charge storage" *) real cqbs;
+  (* desc = "Zero-Bias B-D junction capacitance" *) real cbd0;
+  (* desc = " " *) real cbdsw0;
+  (* desc = "Zero-Bias B-S junction capacitance" *) real cbs0;
+  (* desc = " " *) real cbssw0;
+  (* desc = "Gate-Source charge storage" *) real qgs;
+  (* desc = "Gate-Drain charge storage" *) real qgd;
+  (* desc = "Gate-Bulk charge storage" *) real qgb;
+  (* desc = "Bulk-Drain charge storage" *) real qbd;
+  (* desc = "Bulk-Source charge storage" *) real qbs;
+
+  // Model opvars
+
+  // Instance fields
+  real MOS1l;
+  real MOS1w;
+  real MOS1drainArea;
+  real MOS1sourceArea;
+  real MOS1drainPerimiter;
+  real MOS1sourcePerimiter;
+  real MOS1sourceConductance;
+  real MOS1drainConductance;
+  real MOS1temp;
+  real MOS1tTransconductance;
+  real MOS1tSurfMob;
+  real MOS1tPhi;
+  real MOS1tVto;
+  real MOS1tSatCur;
+  real MOS1tSatCurDens;
+  real MOS1tCbd;
+  real MOS1tCbs;
+  real MOS1tCj;
+  real MOS1tCjsw;
+  real MOS1tBulkPot;
+  real MOS1tDepCap;
+  real MOS1tVbi;
+  real MOS1von;
+  real MOS1vdsat;
+  real MOS1sourceVcrit;
+  real MOS1drainVcrit;
+  real MOS1cd;
+  real MOS1cbs;
+  real MOS1cbd;
+  real MOS1gmbs;
+  real MOS1gm;
+  real MOS1gds;
+  real MOS1gbd;
+  real MOS1gbs;
+  real MOS1capbd;
+  real MOS1capbs;
+  real MOS1Cbd;
+  real MOS1Cbdsw;
+  real MOS1Cbs;
+  real MOS1Cbssw;
+  real MOS1f2d;
+  real MOS1f3d;
+  real MOS1f4d;
+  real MOS1f2s;
+  real MOS1f3s;
+  real MOS1f4s;
+  integer MOS1mode;
+  real MOS1cgs;
+  real MOS1cgd;
+  real MOS1cgb;
+  integer MOS1lGiven = 0;
+  integer MOS1wGiven = 0;
+  integer MOS1drainAreaGiven = 0;
+  integer MOS1sourceAreaGiven = 0;
+  integer MOS1drainPerimiterGiven = 0;
+  integer MOS1sourcePerimiterGiven = 0;
+  integer MOS1tempGiven = 0;
+
+  // Model fields
+  real MOS1tnom;
+  real MOS1transconductance;
+  real MOS1oxideCapFactor;
+  real MOS1vt0;
+  real MOS1phi;
+  real MOS1gamma;
+  real MOS1substrateDoping;
+  integer MOS1type;
+  integer MOS1tnomGiven = 0;
+
+  // States
+  real MOS1vbd;
+  real MOS1vbs;
+  real MOS1vgs;
+  real MOS1vds;
+  real MOS1capgs;
+  real MOS1qgs;
+  real MOS1cqgs;
+  real MOS1capgd;
+  real MOS1qgd;
+  real MOS1cqgd;
+  real MOS1capgb;
+  real MOS1qgb;
+  real MOS1cqgb;
+  real MOS1qbd;
+  real MOS1cqbd;
+  real MOS1qbs;
+  real MOS1cqbs;
+
+  // Device setup locals
+
+  // Device temperature dependence locals
+  real egfet;
+  real egfet1;
+  real fact1;
+  real fact2;
+  real kt;
+  real kt1;
+  real arg1;
+  real ratio;
+  real ratio4;
+  real phio;
+  real pbo;
+  real gmanew;
+  real gmaold;
+  real capfact;
+  real pbfact1;
+  real pbfact;
+  real vt;
+  real vtnom;
+  real wkfngs;
+  real wkfng;
+  real fermig;
+  real fermis;
+  real vfb;
+  real czbd;
+  real czbdsw;
+  real czbs;
+  real czbssw;
+  real arg;
+  real sarg;
+  real sargsw;
+
+  // Device load locals
+  integer limited;
+  real Beta;
+  real DrainSatCur;
+  real EffectiveLength;
+  real GateBulkOverlapCap;
+  real GateDrainOverlapCap;
+  real GateSourceOverlapCap;
+  real OxideCap;
+  real SourceSatCur;
+  real cdrain;
+  real cdreq;
+  real ceq;
+  real ceqbd;
+  real ceqbs;
+  real ceqgb;
+  real ceqgd;
+  real ceqgs;
+  real evbd;
+  real evbs;
+  real gcgb;
+  real gcgd;
+  real gcgs;
+  real geq;
+  real load_sargsw;
+  real load_vbd;
+  real load_vbs;
+  real load_vds;
+  real load_vdsat;
+  real vgb;
+  real vgd;
+  real vgdo;
+  real load_vgs;
+  real load_von;
+  real load_vt;
+  real xfact;
+  integer xnrm;
+  integer xrev;
+  real capgs;
+  real capgd;
+  real capgb;
+  real load_arg;
+  real betap;
+  real load_sarg;
+  real vgst;
+  real load1_arg;
+  real load1_sarg;
+  real load2_arg;
+  real load2_sarg;
+
+  // Device noise locals
+  real coxSquared;
+  real noise_vgs;
+  real noise_vds;
+  real noise_vgd;
+  real noise_vgst;
+  real alpha;
+  real beta;
+  real Sid;
+  real noise_dtemp;
+
+  // Global constants
+  real CONSTroot2 = sqrt(2.0);
+  real CONSTvt0 = 1.38064852e-23*(27+273.15)/1.6021766208e-19;
+  real CONSTKoverQ = 1.38064852e-23/1.6021766208e-19;
+  real CONSTe = exp(1.0);
+  real VACONSTcharge = 1.6021766208e-19;
+  real VACONSTboltz = 1.38064852e-23;
+  real defad = $simparam("defad", 0);
+  real defas = $simparam("defas", 0);
+  real defl = $simparam("defl", 1e-4);
+  real defw = $simparam("defw", 1e-4);
+  real VACONST_tnom = ($simparam("tnom", 27)+273.15);
+  real cpscale = $simparam("scale", 1);
+
+  // Evaluation constants
+  real lc_oldlimit = 0;
+  real lc_gmin = 0;
+
+  // Translated function definitions
+  analog function DEVqmeyer;
+    input vgs, vgd, vgb, von, _vdsat;
+    inout capgs, capgd, capgb;
+    input phi, cox;
+    real vgs;
+    real vgd;
+    real vgb;
+    real von;
+    real _vdsat;
+    real capgs;
+    real capgd;
+    real capgb;
+    real phi;
+    real cox;
+    real vdsat;
+    real vds;
+    real vddif;
+    real vddif1;
+    real vddif2;
+    real vgst;
+    begin
+      vdsat = _vdsat;
+      vgst = vgs-von;
+      vdsat = ((vdsat>0.025) ? (vdsat) : (0.025));
+      if (vgst<=-phi) begin
+        capgb = cox/2;
+        capgs = 0;
+        capgd = 0;
+      end else if (vgst<=-phi/2) begin
+        capgb = -vgst*cox/(2*phi);
+        capgs = 0;
+        capgd = 0;
+      end else if (vgst<=0) begin
+        capgb = -vgst*cox/(2*phi);
+        capgs = vgst*cox/(1.5*phi)+cox/3;
+        vds = vgs-vgd;
+        if (vds>=vdsat) begin
+          capgd = 0;
+        end else begin
+          vddif = 2.0*vdsat-vds;
+          vddif1 = vdsat-vds;
+          vddif2 = vddif*vddif;
+          capgd = capgs*(1.0-vdsat*vdsat/vddif2);
+          capgs = capgs*(1.0-vddif1*vddif1/vddif2);
+        end
+      end else begin
+        vds = vgs-vgd;
+        vdsat = ((vdsat>0.025) ? (vdsat) : (0.025));
+        if (vdsat<=vds) begin
+          capgs = cox/3;
+          capgd = 0;
+          capgb = 0;
+        end else begin
+          vddif = 2.0*vdsat-vds;
+          vddif1 = vdsat-vds;
+          vddif2 = vddif*vddif;
+          capgd = cox*(1.0-vdsat*vdsat/vddif2)/3;
+          capgs = cox*(1.0-vddif1*vddif1/vddif2)/3;
+          capgb = 0;
+        end
+      end
+    end
+  endfunction
+
+  // Verbatim analog functions
+  analog function integer initialize_limiting;
+    integer il;
+    begin
+      il = $simparam("iniLim", -1);
+      if (il<0) begin
+        // iniLim not available, use heuristics
+        initialize_limiting = 
+          $simparam("iteration", 10)==1 && 
+          (analysis("dc") || analysis("static")) && 
+          analysis("nodeset");
+      end else begin
+        initialize_limiting = il;
+      end
+    end
+  endfunction
+
+  analog function DEVlimitOldGet;
+    input vnew, vold;
+    real vnew, vold, result;
+    begin
+      DEVlimitOldGet = vold;
+    end
+  endfunction
+
+  analog function DEVlimitNewSet;
+    input vnew, vold, new_value, limited;
+    real vnew, vold, new_value;
+    integer limited;
+    begin
+      DEVlimitNewSet = new_value;
+      if (limited) begin
+        $discontinuity(-1);
+      end
+    end
+  endfunction
+
+  analog function real DEVpnjlim;
+    input vnew, vold, vt, vcrit;
+    inout limiting_applied;
+    real vnew, vold, vt, vcrit, limited, arg;
+    integer limiting_applied;
+    
+    begin
+      limited = vnew;
+      if ((vnew > vcrit) && (abs(vnew - vold) > (vt + vt))) begin
+        // Positive vnew above vcrit, change greater than 2*vt
+        if(vold > 0) begin
+          arg = (vnew - vold) / vt;
+          if(arg > 0) begin
+            limited = vold + vt * ln(1+arg);
+            limiting_applied = 1;
+          end else begin
+            limited = vold - vt * ln(1-arg);
+            limiting_applied = 1;
+          end
+        end else begin
+          limited = vt *ln(vnew/vt);
+          limiting_applied = 1;
+        end
+      end else if (vnew<0) begin
+        // Negative vnew, use ngspice limiting
+        if (vold > 0) begin
+          arg = -1*vold-1; 
+        end else begin
+          arg = 2*vold-1;
+        end
+        if (vnew<arg) begin
+          limited = arg;
+          limiting_applied = 1;
+        end
+      end 
+      DEVpnjlim = limited;
+    end
+  endfunction
+
+  analog function real DEVfetlim;
+    input vnew, vold, vto;
+    inout limiting_applied;
+    real vnew, vold, vto, vlimited;
+    real vtsthi, vtstlo, vtox, delv, vtemp;
+    integer limiting_applied;  
+    begin
+      vlimited = vnew;
+      vtsthi = abs(2*(vold-vto))+2;
+      // vtstlo = vtsthi/2 +2;
+      vtstlo = abs(vold-vto)+1;
+      vtox = vto + 3.5;
+      delv = vnew-vold;
+      
+      if (vold >= vto) begin
+        if(vold >= vtox) begin
+          if(delv <= 0) begin
+            /* going off */
+            if(vlimited >= vtox) begin
+                if(-delv > vtstlo) begin
+                vlimited =  vold - vtstlo;
+                end
+            end else begin
+              vlimited = max(vnew,vto+2);
+            end
+          end else begin
+            /* staying on */
+            if(delv >= vtsthi) begin
+              vlimited = vold + vtsthi;
+            end
+          end
+        end else begin
+          /* middle region */
+          if(delv <= 0) begin
+            /* decreasing */
+            vlimited = max(vnew,vto-0.5);
+          end else begin
+            /* increasing */
+            vlimited = min(vnew,vto+4);
+          end
+        end
+      end else begin
+        /* off */
+        if(delv <= 0) begin
+          if(-delv >vtsthi) begin
+            vlimited = vold - vtsthi;
+          end
+        end else begin
+          vtemp = vto + 0.5;
+          if(vnew <= vtemp) begin
+            if(delv > vtstlo) begin
+              vlimited = vold + vtstlo;
+            end
+          end else begin
+            vlimited = vtemp;
+          end
+        end
+      end
+      if (vlimited!=vnew) begin
+        limiting_applied = 1;
+      end
+      DEVfetlim = vlimited;
+    end
+  endfunction
+
+  analog function real DEVlimvds;
+    input vnew, vold;
+    inout limiting_applied;
+    real vnew, vold, vlimited;
+    integer limiting_applied;
+    begin
+      if (vold >= 3.5) begin
+        if(vnew > vold) begin
+          vlimited = min(vnew, (3 * vold) + 2);
+        end else begin
+          if (vnew < 3.5) begin
+            vlimited = max(vnew, 2);
+          end else begin
+            vlimited = vnew;
+          end
+        end
+      end else begin
+        if(vnew > vold) begin
+          vlimited = min(vnew, 4);
+        end else begin
+          vlimited = max(vnew, -0.5);
+        end
+      end
+      DEVlimvds = vlimited;
+      if (vlimited!=vnew) begin
+        limiting_applied = 1;
+      end
+    end
+  endfunction
+
+  // Analog block
+  analog begin
+
+    // Instance field assignments
+    if ($param_given(l)) begin
+      MOS1l = l*cpscale;
+      MOS1lGiven = 1;
+    end
+    if ($param_given(w)) begin
+      MOS1w = w*cpscale;
+      MOS1wGiven = 1;
+    end
+    if ($param_given(ad)) begin
+      MOS1drainArea = ad*cpscale*cpscale;
+      MOS1drainAreaGiven = 1;
+    end
+    if ($param_given(as)) begin
+      MOS1sourceArea = as*cpscale*cpscale;
+      MOS1sourceAreaGiven = 1;
+    end
+    if ($param_given(pd)) begin
+      MOS1drainPerimiter = pd*cpscale;
+      MOS1drainPerimiterGiven = 1;
+    end
+    if ($param_given(ps)) begin
+      MOS1sourcePerimiter = ps*cpscale;
+      MOS1sourcePerimiterGiven = 1;
+    end
+    if ($param_given(temp)) begin
+      MOS1temp = temp+273.15;
+      MOS1tempGiven = 1;
+    end
+
+    // Model field assignments
+    MOS1type = type;
+    if ($param_given(vto)) begin
+      MOS1vt0 = vto;
+    end
+    if ($param_given(kp)) begin
+      MOS1transconductance = kp;
+    end
+    if ($param_given(gamma)) begin
+      MOS1gamma = gamma;
+    end
+    if ($param_given(phi)) begin
+      MOS1phi = phi;
+    end
+    if ($param_given(nsub)) begin
+      MOS1substrateDoping = nsub;
+    end
+    if ($param_given(tnom)) begin
+      MOS1tnom = tnom+273.15;
+      MOS1tnomGiven = 1;
+    end
+
+    // Evaluation constants
+    lc_oldlimit = $simparam("oldlimit", 0);
+    lc_gmin = $simparam("gmin", 1e-12);
+
+    // Tag: setup, function: MOS1setup
+    if (!$param_given(kp)) begin
+      MOS1transconductance = 2e-5;
+    end
+    if (!$param_given(vto)) begin
+      MOS1vt0 = 0;
+    end
+    if (!$param_given(phi)) begin
+      MOS1phi = 0.6;
+    end
+    if (!$param_given(gamma)) begin
+      MOS1gamma = 0;
+    end
+    if (!MOS1drainPerimiterGiven) begin
+      MOS1drainPerimiter = 0;
+    end
+    if (!MOS1sourcePerimiterGiven) begin
+      MOS1sourcePerimiter = 0;
+    end
+    MOS1vdsat = 0;
+    MOS1von = 0;
+    if (!(rd!=0||rsh!=0&&nrd!=0)) begin
+      V(d_int, d) <+ 0;
+    end
+    if (!(rs!=0||rsh!=0&&nrs!=0)) begin
+      V(s_int, s) <+ 0;
+    end
+
+    // Tag: temp, function: MOS1temp
+    if (!MOS1tnomGiven) begin
+      MOS1tnom = VACONST_tnom;
+    end
+    fact1 = MOS1tnom/(27.0+273.15);
+    vtnom = MOS1tnom*CONSTKoverQ;
+    kt1 = 1.38064852e-23*MOS1tnom;
+    egfet1 = 1.16-7.02e-4*MOS1tnom*MOS1tnom/(MOS1tnom+1108);
+    arg1 = -egfet1/(kt1+kt1)+1.1150877/(1.38064852e-23*(27.0+273.15+(27.0+273.15)));
+    pbfact1 = -2*vtnom*(1.5*ln(fact1)+1.6021766208e-19*arg1);
+    if (MOS1phi<=0.0) begin
+      $fatal(0, "Phi is not positive.");
+    end
+    if (!$param_given(tox)||tox==0) begin
+      MOS1oxideCapFactor = 0;
+    end else begin
+      MOS1oxideCapFactor = 3.9*8.854214871e-12/tox;
+      if (!$param_given(kp)) begin
+        MOS1transconductance = u0*MOS1oxideCapFactor*1e-4;
+      end
+      if ($param_given(nsub)) begin
+        if (MOS1substrateDoping*1e6>1.45e16) begin
+          if (!$param_given(phi)) begin
+            MOS1phi = 2*vtnom*ln(MOS1substrateDoping*1e6/1.45e16);
+            MOS1phi = ((0.1>MOS1phi) ? (0.1) : (MOS1phi));
+          end
+          fermis = MOS1type*0.5*MOS1phi;
+          wkfng = 3.2;
+          if (tpg!=0) begin
+            fermig = MOS1type*tpg*0.5*egfet1;
+            wkfng = 3.25+0.5*egfet1-fermig;
+          end
+          wkfngs = wkfng-(3.25+0.5*egfet1+fermis);
+          if (!$param_given(gamma)) begin
+            MOS1gamma = sqrt(2*11.70*8.854214871e-12*1.6021766208e-19*MOS1substrateDoping*1e6)/MOS1oxideCapFactor;
+          end
+          if (!$param_given(vto)) begin
+            vfb = wkfngs-nss*1e4*1.6021766208e-19/MOS1oxideCapFactor;
+            MOS1vt0 = vfb+MOS1type*(MOS1gamma*sqrt(MOS1phi)+MOS1phi);
+          end
+        end else begin
+          MOS1substrateDoping = 0;
+          $fatal(0, "Nsub < Ni");
+        end
+      end
+    end
+    if (!MOS1tempGiven) begin
+      MOS1temp = $temperature+dtemp;
+    end
+    vt = MOS1temp*CONSTKoverQ;
+    ratio = MOS1temp/MOS1tnom;
+    fact2 = MOS1temp/(27.0+273.15);
+    kt = MOS1temp*1.38064852e-23;
+    egfet = 1.16-7.02e-4*MOS1temp*MOS1temp/(MOS1temp+1108);
+    arg = -egfet/(kt+kt)+1.1150877/(1.38064852e-23*(27.0+273.15+(27.0+273.15)));
+    pbfact = -2*vt*(1.5*ln(fact2)+1.6021766208e-19*arg);
+    if (!MOS1drainAreaGiven) begin
+      MOS1drainArea = defad;
+    end
+    if (!MOS1lGiven) begin
+      MOS1l = defl;
+    end
+    if (!MOS1sourceAreaGiven) begin
+      MOS1sourceArea = defas;
+    end
+    if (!MOS1wGiven) begin
+      MOS1w = defw;
+    end
+    if (MOS1l-2*ld<=0) begin
+      $warning("effective channel length less than zero");
+    end
+    ratio4 = ratio*sqrt(ratio);
+    MOS1tTransconductance = MOS1transconductance/ratio4;
+    MOS1tSurfMob = u0/ratio4;
+    phio = (MOS1phi-pbfact1)/fact1;
+    MOS1tPhi = fact2*phio+pbfact;
+    MOS1tVbi = MOS1vt0-MOS1type*(MOS1gamma*sqrt(MOS1phi))+0.5*(egfet1-egfet)+MOS1type*0.5*(MOS1tPhi-MOS1phi);
+    MOS1tVto = MOS1tVbi+MOS1type*MOS1gamma*sqrt(MOS1tPhi);
+    MOS1tSatCur = is*exp(-egfet/vt+egfet1/vtnom);
+    MOS1tSatCurDens = js*exp(-egfet/vt+egfet1/vtnom);
+    pbo = (pb-pbfact1)/fact1;
+    gmaold = (pb-pbo)/pbo;
+    capfact = 1/(1+mj*(4e-4*(MOS1tnom-(27.0+273.15))-gmaold));
+    MOS1tCbd = cbd*capfact;
+    MOS1tCbs = cbs*capfact;
+    MOS1tCj = cj*capfact;
+    capfact = 1/(1+mjsw*(4e-4*(MOS1tnom-(27.0+273.15))-gmaold));
+    MOS1tCjsw = cjsw*capfact;
+    MOS1tBulkPot = fact2*pbo+pbfact;
+    gmanew = (MOS1tBulkPot-pbo)/pbo;
+    capfact = 1+mj*(4e-4*(MOS1temp-(27.0+273.15))-gmanew);
+    MOS1tCbd = MOS1tCbd * (capfact);
+    MOS1tCbs = MOS1tCbs * (capfact);
+    MOS1tCj = MOS1tCj * (capfact);
+    capfact = 1+mjsw*(4e-4*(MOS1temp-(27.0+273.15))-gmanew);
+    MOS1tCjsw = MOS1tCjsw * (capfact);
+    MOS1tDepCap = fc*MOS1tBulkPot;
+    if (MOS1tSatCurDens==0||MOS1drainArea==0||MOS1sourceArea==0) begin
+      MOS1drainVcrit = vt*ln(vt/(CONSTroot2*MOS1tSatCur));
+      MOS1sourceVcrit = MOS1drainVcrit;
+    end else begin
+      MOS1drainVcrit = vt*ln(vt/(CONSTroot2*MOS1tSatCurDens*MOS1drainArea));
+      MOS1sourceVcrit = vt*ln(vt/(CONSTroot2*MOS1tSatCurDens*MOS1sourceArea));
+    end
+    if ($param_given(cbd)) begin
+      czbd = MOS1tCbd;
+    end else begin
+      if ($param_given(cj)) begin
+        czbd = MOS1tCj*MOS1drainArea;
+      end else begin
+        czbd = 0;
+      end
+    end
+    if ($param_given(cjsw)) begin
+      czbdsw = MOS1tCjsw*MOS1drainPerimiter;
+    end else begin
+      czbdsw = 0;
+    end
+    arg = 1-fc;
+    sarg = exp(-mj*ln(arg));
+    sargsw = exp(-mjsw*ln(arg));
+    MOS1Cbd = czbd;
+    MOS1Cbdsw = czbdsw;
+    MOS1f2d = czbd*(1-fc*(1+mj))*sarg/arg+czbdsw*(1-fc*(1+mjsw))*sargsw/arg;
+    MOS1f3d = czbd*mj*sarg/arg/MOS1tBulkPot+czbdsw*mjsw*sargsw/arg/MOS1tBulkPot;
+    MOS1f4d = czbd*MOS1tBulkPot*(1-arg*sarg)/(1-mj)+czbdsw*MOS1tBulkPot*(1-arg*sargsw)/(1-mjsw)-MOS1f3d/2*(MOS1tDepCap*MOS1tDepCap)-MOS1tDepCap*MOS1f2d;
+    if ($param_given(cbs)) begin
+      czbs = MOS1tCbs;
+    end else begin
+      if ($param_given(cj)) begin
+        czbs = MOS1tCj*MOS1sourceArea;
+      end else begin
+        czbs = 0;
+      end
+    end
+    if ($param_given(cjsw)) begin
+      czbssw = MOS1tCjsw*MOS1sourcePerimiter;
+    end else begin
+      czbssw = 0;
+    end
+    arg = 1-fc;
+    sarg = exp(-mj*ln(arg));
+    sargsw = exp(-mjsw*ln(arg));
+    MOS1Cbs = czbs;
+    MOS1Cbssw = czbssw;
+    MOS1f2s = czbs*(1-fc*(1+mj))*sarg/arg+czbssw*(1-fc*(1+mjsw))*sargsw/arg;
+    MOS1f3s = czbs*mj*sarg/arg/MOS1tBulkPot+czbssw*mjsw*sargsw/arg/MOS1tBulkPot;
+    MOS1f4s = czbs*MOS1tBulkPot*(1-arg*sarg)/(1-mj)+czbssw*MOS1tBulkPot*(1-arg*sargsw)/(1-mjsw)-MOS1f3s/2*(MOS1tDepCap*MOS1tDepCap)-MOS1tDepCap*MOS1f2s;
+    if ($param_given(rd)) begin
+      if (rd!=0) begin
+        MOS1drainConductance = 1.0/rd;
+      end else begin
+        MOS1drainConductance = 0;
+      end
+    end else if ($param_given(rsh)) begin
+      if (rsh!=0) begin
+        MOS1drainConductance = 1.0/(rsh*nrd);
+      end else begin
+        MOS1drainConductance = 0;
+      end
+    end else begin
+      MOS1drainConductance = 0;
+    end
+    if ($param_given(rs)) begin
+      if (rs!=0) begin
+        MOS1sourceConductance = 1.0/rs;
+      end else begin
+        MOS1sourceConductance = 0;
+      end
+    end else if ($param_given(rsh)) begin
+      if (rsh!=0&&nrs!=0) begin
+        MOS1sourceConductance = 1.0/(rsh*nrs);
+      end else begin
+        MOS1sourceConductance = 0;
+      end
+    end else begin
+      MOS1sourceConductance = 0;
+    end
+
+    // Tag: load, function: MOS1load
+    xfact = 0.0;
+    capgs = 0.0;
+    capgd = 0.0;
+    capgb = 0.0;
+    load_vt = CONSTKoverQ*MOS1temp;
+    EffectiveLength = MOS1l-2*ld;
+    if (MOS1tSatCurDens==0||MOS1drainArea==0||MOS1sourceArea==0) begin
+      DrainSatCur = MOS1tSatCur;
+      SourceSatCur = MOS1tSatCur;
+    end else begin
+      DrainSatCur = MOS1tSatCurDens*MOS1drainArea;
+      SourceSatCur = MOS1tSatCurDens*MOS1sourceArea;
+    end
+    GateSourceOverlapCap = cgso*MOS1w;
+    GateDrainOverlapCap = cgdo*MOS1w;
+    GateBulkOverlapCap = cgbo*EffectiveLength;
+    Beta = MOS1tTransconductance*MOS1w/EffectiveLength;
+    OxideCap = MOS1oxideCapFactor*EffectiveLength*MOS1w;
+    limited = 0;
+    /* Previous vgs, vds, vbs, and vbd */
+    MOS1vgs = MOS1type * $limit(V(g, s_int), DEVlimitOldGet);
+    MOS1vds = MOS1type * $limit(V(d_int, s_int), DEVlimitOldGet);
+    MOS1vbs = MOS1type * $limit(V(b, s_int), DEVlimitOldGet);
+    MOS1vbd = MOS1type * $limit(V(b, d_int), DEVlimitOldGet);
+    
+    /* Previous mode */
+    if (MOS1vds >= 0) begin
+        /* normal mode */
+        MOS1mode = 1;
+    end else begin
+        /* inverse mode */
+        MOS1mode = -1;
+    end
+    
+    /* Recompute previous von */
+    if ((MOS1mode==1?MOS1vbs:MOS1vbd) <= 0 ) begin
+        load_sarg=sqrt(MOS1tPhi-(MOS1mode==1?MOS1vbs:MOS1vbd));
+    end else begin
+        load_sarg=sqrt(MOS1tPhi);
+        load_sarg=load_sarg-(MOS1mode?MOS1vbs:MOS1vbd)/(load_sarg+load_sarg);
+        load_sarg=max(0,load_sarg);
+    end
+    MOS1von=(MOS1tVbi*MOS1type)+MOS1gamma*load_sarg;
+    load_vbs = MOS1type*V(b, s_int);
+    load_vgs = MOS1type*V(g, s_int);
+    load_vds = MOS1type*V(d_int, s_int);
+    load_vbd = load_vbs-load_vds;
+    vgd = load_vgs-load_vds;
+    vgdo = MOS1vgs-MOS1vds;
+    if (!(MOS1mode>=0)) begin
+
+    end
+    load_von = MOS1type*MOS1von;
+    if (MOS1vds>=0) begin
+      load_vgs = DEVfetlim(load_vgs, MOS1vgs, load_von, limited);
+      load_vds = load_vgs-vgd;
+      load_vds = DEVlimvds(load_vds, MOS1vds, limited);
+      vgd = load_vgs-load_vds;
+    end else begin
+      vgd = DEVfetlim(vgd, vgdo, load_von, limited);
+      load_vds = load_vgs-vgd;
+      if (!lc_oldlimit) begin
+        load_vds = -DEVlimvds(-load_vds, -MOS1vds, limited);
+      end
+      load_vgs = vgd+load_vds;
+    end
+    if (load_vds>=0) begin
+      load_vbs = DEVpnjlim(load_vbs, MOS1vbs, load_vt, MOS1sourceVcrit, limited);
+      load_vbd = load_vbs-load_vds;
+    end else begin
+      load_vbd = DEVpnjlim(load_vbd, MOS1vbd, load_vt, MOS1drainVcrit, limited);
+      load_vbs = load_vbd+load_vds;
+    end
+    if (initialize_limiting()) begin
+        load_vbs = -1;
+        load_vgs = MOS1type * MOS1tVto;
+        load_vds = 0;
+        load_vbd = load_vbs - load_vds;
+    end
+    
+    load_vgs = MOS1type * $limit(V(g, s_int), DEVlimitNewSet, MOS1type * load_vgs, limited);
+    load_vds = MOS1type * $limit(V(d_int, s_int), DEVlimitNewSet, MOS1type * load_vds, limited);
+    load_vbs = MOS1type * $limit(V(b, s_int), DEVlimitNewSet, MOS1type * load_vbs, limited);
+    load_vbd = MOS1type * $limit(V(b, d_int), DEVlimitNewSet, MOS1type * load_vbd, limited);
+    load_vbd = load_vbs-load_vds;
+    vgd = load_vgs-load_vds;
+    vgb = load_vgs-load_vbs;
+    if (load_vbs<=-3*load_vt) begin
+      MOS1gbs = lc_gmin/$mfactor;
+      MOS1cbs = -SourceSatCur;
+    end else begin
+      evbs = exp(((709.0<load_vbs/load_vt) ? (709.0) : (load_vbs/load_vt)));
+      MOS1gbs = SourceSatCur*evbs/load_vt+lc_gmin/$mfactor;
+      MOS1cbs = SourceSatCur*(evbs-1)+lc_gmin/$mfactor*load_vbs;
+    end
+    if (load_vbd<=-3*load_vt) begin
+      MOS1gbd = lc_gmin/$mfactor;
+      MOS1cbd = -DrainSatCur;
+    end else begin
+      evbd = exp(((709.0<load_vbd/load_vt) ? (709.0) : (load_vbd/load_vt)));
+      MOS1gbd = DrainSatCur*evbd/load_vt+lc_gmin/$mfactor;
+      MOS1cbd = DrainSatCur*(evbd-1)+lc_gmin/$mfactor*load_vbd;
+    end
+    if (load_vds>=0) begin
+      MOS1mode = 1;
+    end else begin
+      MOS1mode = -1;
+    end
+    if (((MOS1mode==1) ? (load_vbs) : (load_vbd))<=0) begin
+      load_sarg = sqrt(MOS1tPhi-((MOS1mode==1) ? (load_vbs) : (load_vbd)));
+    end else begin
+      load_sarg = sqrt(MOS1tPhi);
+      load_sarg = load_sarg-((MOS1mode==1) ? (load_vbs) : (load_vbd))/(load_sarg+load_sarg);
+      load_sarg = ((0>load_sarg) ? (0) : (load_sarg));
+    end
+    load_von = MOS1tVbi*MOS1type+MOS1gamma*load_sarg;
+    vgst = ((MOS1mode==1) ? (load_vgs) : (vgd))-load_von;
+    load_vdsat = ((vgst>0) ? (vgst) : (0));
+    if (load_sarg<=0) begin
+      load_arg = 0;
+    end else begin
+      load_arg = MOS1gamma/(load_sarg+load_sarg);
+    end
+    if (vgst<=0) begin
+      cdrain = 0;
+      MOS1gm = 0;
+      MOS1gds = 0;
+      MOS1gmbs = 0;
+    end else begin
+      betap = Beta*(1+lambda*(load_vds*MOS1mode));
+      if (vgst<=load_vds*MOS1mode) begin
+        cdrain = betap*vgst*vgst*0.5;
+        MOS1gm = betap*vgst;
+        MOS1gds = lambda*Beta*vgst*vgst*0.5;
+        MOS1gmbs = MOS1gm*load_arg;
+      end else begin
+        cdrain = betap*(load_vds*MOS1mode)*(vgst-0.5*(load_vds*MOS1mode));
+        MOS1gm = betap*(load_vds*MOS1mode);
+        MOS1gds = betap*(vgst-load_vds*MOS1mode)+lambda*Beta*(load_vds*MOS1mode)*(vgst-0.5*(load_vds*MOS1mode));
+        MOS1gmbs = MOS1gm*load_arg;
+      end
+    end
+    MOS1von = MOS1type*load_von;
+    MOS1vdsat = MOS1type*load_vdsat;
+    MOS1cd = MOS1mode*cdrain-MOS1cbd;
+    if (MOS1Cbs!=0||MOS1Cbssw!=0) begin
+      if (load_vbs<MOS1tDepCap) begin
+        load1_arg = 1-load_vbs/MOS1tBulkPot;
+        if (mj==mjsw) begin
+          if (mj==0.5) begin
+            load_sargsw = 1/sqrt(load1_arg);
+            load1_sarg = load_sargsw;
+          end else begin
+            load_sargsw = exp(-mj*ln(load1_arg));
+            load1_sarg = load_sargsw;
+          end
+        end else begin
+          if (mj==0.5) begin
+            load1_sarg = 1/sqrt(load1_arg);
+          end else begin
+            load1_sarg = exp(-mj*ln(load1_arg));
+          end
+          if (mjsw==0.5) begin
+            load_sargsw = 1/sqrt(load1_arg);
+          end else begin
+            load_sargsw = exp(-mjsw*ln(load1_arg));
+          end
+        end
+        MOS1qbs = MOS1tBulkPot*(MOS1Cbs*(1-load1_arg*load1_sarg)/(1-mj)+MOS1Cbssw*(1-load1_arg*load_sargsw)/(1-mjsw));
+        MOS1capbs = MOS1Cbs*load1_sarg+MOS1Cbssw*load_sargsw;
+      end else begin
+        MOS1qbs = MOS1f4s+load_vbs*(MOS1f2s+load_vbs*(MOS1f3s/2));
+        MOS1capbs = MOS1f2s+MOS1f3s*load_vbs;
+      end
+    end else begin
+      MOS1qbs = 0;
+      MOS1capbs = 0;
+    end
+    if (MOS1Cbd!=0||MOS1Cbdsw!=0) begin
+      if (load_vbd<MOS1tDepCap) begin
+        load2_arg = 1-load_vbd/MOS1tBulkPot;
+        if (mj==0.5&&mjsw==0.5) begin
+          load_sargsw = 1/sqrt(load2_arg);
+          load2_sarg = load_sargsw;
+        end else begin
+          if (mj==0.5) begin
+            load2_sarg = 1/sqrt(load2_arg);
+          end else begin
+            load2_sarg = exp(-mj*ln(load2_arg));
+          end
+          if (mjsw==0.5) begin
+            load_sargsw = 1/sqrt(load2_arg);
+          end else begin
+            load_sargsw = exp(-mjsw*ln(load2_arg));
+          end
+        end
+        MOS1qbd = MOS1tBulkPot*(MOS1Cbd*(1-load2_arg*load2_sarg)/(1-mj)+MOS1Cbdsw*(1-load2_arg*load_sargsw)/(1-mjsw));
+        MOS1capbd = MOS1Cbd*load2_sarg+MOS1Cbdsw*load_sargsw;
+      end else begin
+        MOS1qbd = MOS1f4d+load_vbd*(MOS1f2d+load_vbd*MOS1f3d/2);
+        MOS1capbd = MOS1f2d+load_vbd*MOS1f3d;
+      end
+    end else begin
+      MOS1qbd = 0;
+      MOS1capbd = 0;
+    end
+    geq = 0;
+    MOS1cqbd = ddt(MOS1qbd);
+    ceq = MOS1cqbd;
+    MOS1gbd = MOS1gbd + (geq);
+    MOS1cbd = MOS1cbd + (MOS1cqbd);
+    MOS1cd = MOS1cd - (MOS1cqbd);
+    geq = 0;
+    MOS1cqbs = ddt(MOS1qbs);
+    ceq = MOS1cqbs;
+    MOS1gbs = MOS1gbs + (geq);
+    MOS1cbs = MOS1cbs + (MOS1cqbs);
+    MOS1vbs = load_vbs;
+    MOS1vbd = load_vbd;
+    MOS1vgs = load_vgs;
+    MOS1vds = load_vds;
+    if (MOS1mode>0) begin
+      DEVqmeyer(load_vgs, vgd, vgb, load_von, load_vdsat, MOS1capgs, MOS1capgd, MOS1capgb, MOS1tPhi, OxideCap);
+    end else begin
+      DEVqmeyer(vgd, load_vgs, vgb, load_von, load_vdsat, MOS1capgd, MOS1capgs, MOS1capgb, MOS1tPhi, OxideCap);
+    end
+    capgs = MOS1capgs+MOS1capgs+GateSourceOverlapCap;
+    capgd = MOS1capgd+MOS1capgd+GateDrainOverlapCap;
+    capgb = MOS1capgb+MOS1capgb+GateBulkOverlapCap;
+    if (capgs==0) begin
+      MOS1cqgs = 0;
+    end
+    if (capgd==0) begin
+      MOS1cqgd = 0;
+    end
+    if (capgb==0) begin
+      MOS1cqgb = 0;
+    end
+    gcgs = 0;
+    ceqgs = capgs*ddt(load_vgs);
+    gcgd = 0;
+    ceqgd = capgd*ddt(vgd);
+    gcgb = 0;
+    ceqgb = capgb*ddt(vgb);
+    ceqbs = MOS1type*MOS1cbs;
+    ceqbd = MOS1type*MOS1cbd;
+    if (MOS1mode>=0) begin
+      xnrm = 1;
+      xrev = 0;
+      cdreq = MOS1type*cdrain;
+    end else begin
+      xnrm = 0;
+      xrev = 1;
+      cdreq = -MOS1type*cdrain;
+    end
+    
+    // Residuals
+    I(d) <+ MOS1drainConductance*V(d, d_int);
+    I(g) <+ gcgb*V(g, b)+gcgd*V(g, d_int)+gcgs*V(g, s_int)+MOS1type*(ceqgs+ceqgb+ceqgd);
+    I(s) <+ MOS1sourceConductance*V(s, s_int);
+    I(b) <+ gcgb*V(b, g)+(ceqbs+ceqbd-MOS1type*ceqgb);
+    I(d_int) <+ MOS1drainConductance*V(d_int, d)+gcgd*V(d_int, g)+-(ceqbd-cdreq+MOS1type*ceqgd);
+    I(s_int) <+ MOS1sourceConductance*V(s_int, s)+gcgs*V(s_int, g)+-(cdreq+ceqbs+MOS1type*ceqgs);
+
+    // Tag: noise, function: MOS1noise
+    if (MOS1oxideCapFactor==0.0) begin
+      coxSquared = 3.9*8.854214871e-12/1e-7;
+    end else begin
+      coxSquared = MOS1oxideCapFactor;
+    end
+    coxSquared = coxSquared * (coxSquared);
+    if (MOS1tempGiven) begin
+      noise_dtemp = MOS1temp-$temperature+(MOS1tnom-273.15);
+    end else begin
+      noise_dtemp = dtemp;
+    end
+    I(d_int, d) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS1drainConductance)), "rd");
+    I(s_int, s) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS1sourceConductance)), "rs");
+    if (nlev<3) begin
+      Sid = 2.0/3.0*abs(MOS1gm);
+    end else begin
+      noise_vds = MOS1vds;
+      noise_vgs = MOS1vgs;
+      noise_vgd = noise_vgs-noise_vds;
+      noise_vgst = ((MOS1mode==1) ? (noise_vgs) : (noise_vgd))-MOS1type*MOS1von;
+      if (noise_vgst>0) begin
+        if (noise_vgst<=noise_vds*MOS1mode) begin
+          alpha = 0.0;
+        end else begin
+          alpha = 1.0-noise_vds*MOS1mode/(MOS1type*MOS1vdsat);
+        end
+        beta = MOS1tTransconductance*MOS1w/(MOS1l-2*ld);
+        Sid = 2.0/3.0*beta*noise_vgst*(1.0+alpha+alpha*alpha)/(1.0+alpha)*gdsnoi;
+      end else begin
+        Sid = 0.0;
+      end
+    end
+    I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*Sid)), "id");
+    if (nlev==0) begin
+      I(d_int, s_int) <+ flicker_noise(kf*exp(af*ln(((abs(MOS1cd)>1E-38) ? (abs(MOS1cd)) : (1E-38))))/((MOS1l-2*ld)*(MOS1l-2*ld)*sqrt(coxSquared)), 1, "flicker");
+    end else if (nlev==1) begin
+      I(d_int, s_int) <+ flicker_noise(kf*exp(af*ln(((abs(MOS1cd)>1E-38) ? (abs(MOS1cd)) : (1E-38))))/(MOS1w*(MOS1l-2*ld)*sqrt(coxSquared)), 1, "flicker");
+    end else if (nlev==2||nlev==3) begin
+      I(d_int, s_int) <+ flicker_noise(kf*MOS1gm*MOS1gm/(MOS1w*(MOS1l-2*ld)*sqrt(coxSquared)), af, "flicker");
+    end
+
+    // Instance opvar computation
+    ibd = MOS1cbd;
+    ibs = MOS1cbs;
+    vgs = MOS1vgs;
+    vds = MOS1vds;
+    vbs = MOS1vbs;
+    vbd = MOS1vbd;
+    von = MOS1von;
+    vdsat = MOS1vdsat;
+    sourcevcrit = MOS1sourceVcrit;
+    drainvcrit = MOS1drainVcrit;
+    sourceconductance = MOS1sourceConductance;
+    drainconductance = MOS1drainConductance;
+    gm = MOS1gm;
+    gds = MOS1gds;
+    gmb = MOS1gmbs;
+    gbd = MOS1gbd;
+    gbs = MOS1gbs;
+    c_bd = MOS1capbd;
+    c_bs = MOS1capbs;
+    cgs = 2*MOS1capgs;
+    cgs = cgs + (cgso*MOS1w);
+    cgd = 2*MOS1capgd;
+    cgd = cgd + (cgdo*MOS1w);
+    cgb = 2*MOS1capgb;
+    cgb = cgb + (cgbo*(MOS1l-2*ld));
+    cqgs = MOS1cqgs;
+    cqgd = MOS1cqgd;
+    cqgb = MOS1cqgb;
+    cqbd = MOS1cqbd;
+    cqbs = MOS1cqbs;
+    cbd0 = MOS1Cbd;
+    cbdsw0 = MOS1Cbdsw;
+    cbs0 = MOS1Cbs;
+    cbssw0 = MOS1Cbssw;
+    qgs = MOS1qgs;
+    qgd = MOS1qgd;
+    qgb = MOS1qgb;
+    qbd = MOS1qbd;
+    qbs = MOS1qbs;
+
+    // Model opvar computation
+
+  end
+endmodule
+This is vacask 0.2.2-13-g299cf0f-dirty.
+(c)2023-2024 EDA Lab FE Uni-Lj, Arpad Buermen
+https://codeberg.org/arpadbuermen/VACASK
+
+Simulating: Compiled file information dumper for mos1.va
+OSDI device sp_mos1 : /home/arpadb/sim/VADistiller/models/validate_mos1/mos1.osdi : 0
+  Nodes (terminals+internals=11, terminals=4):
+    d, units "V", residual units "", resistive
+    g, units "V", residual units "", resistive+limiting
+    s, units "V", residual units "", resistive
+    b, units "V", residual units "", resistive+limiting
+    d_int, units "V", residual units "", resistive+limiting
+    s_int, units "V", residual units "", resistive+limiting
+    implicit_equation_0, units "", residual units "", resistive, reactive+limiting
+    implicit_equation_1, units "", residual units "", resistive, reactive+limiting
+    implicit_equation_2, units "", residual units "", resistive, reactive+limiting
+    implicit_equation_3, units "", residual units "", resistive, reactive+limiting
+    implicit_equation_4, units "", residual units "", resistive, reactive+limiting
+  Collapsible node pairs:
+    d_int, d
+    s_int, s
+  Model inputs:
+    d_int - d
+    s_int - s
+    g - s_int
+    d_int - s_int
+    b - s_int
+    b - d_int
+    g - b
+    g - d_int
+    implicit_equation_0 - (ground)
+    implicit_equation_1 - (ground)
+    implicit_equation_2 - (ground)
+    implicit_equation_3 - (ground)
+    implicit_equation_4 - (ground)
+  Jacobian entries (48 nonzeros, 37 resistive, 13 reactive):
+    (d, d): resistive
+    (d, d_int): resistive
+    (g, g): resistive
+    (g, b): resistive
+    (g, d_int): resistive
+    (g, s_int): resistive
+    (g, implicit_equation_2): resistive
+    (g, implicit_equation_3): resistive
+    (g, implicit_equation_4): resistive
+    (s, s): resistive
+    (s, s_int): resistive
+    (b, g): resistive
+    (b, b): resistive
+    (b, d_int): resistive
+    (b, s_int): resistive
+    (b, implicit_equation_0): resistive
+    (b, implicit_equation_1): resistive
+    (b, implicit_equation_4): resistive
+    (d_int, d): resistive
+    (d_int, g): resistive
+    (d_int, b): resistive
+    (d_int, d_int): resistive
+    (d_int, s_int): resistive
+    (d_int, implicit_equation_0): resistive
+    (d_int, implicit_equation_3): resistive
+    (s_int, g): resistive
+    (s_int, s): resistive
+    (s_int, b): resistive
+    (s_int, d_int): resistive
+    (s_int, s_int): resistive
+    (s_int, implicit_equation_1): resistive
+    (s_int, implicit_equation_2): resistive
+    (implicit_equation_0, b): reactive
+    (implicit_equation_0, d_int): reactive
+    (implicit_equation_0, s_int): reactive
+    (implicit_equation_0, implicit_equation_0): resistive constant
+    (implicit_equation_1, b): reactive
+    (implicit_equation_1, s_int): reactive
+    (implicit_equation_1, implicit_equation_1): resistive constant
+    (implicit_equation_2, g): reactive
+    (implicit_equation_2, s_int): reactive
+    (implicit_equation_2, implicit_equation_2): resistive constant
+    (implicit_equation_3, g): reactive
+    (implicit_equation_3, d_int): reactive
+    (implicit_equation_3, implicit_equation_3): resistive constant
+    (implicit_equation_4, g): reactive
+    (implicit_equation_4, b): reactive
+    (implicit_equation_4, implicit_equation_4): resistive constant
+  Number of internal states: 4
+  Model parameters:
+    id=0: $mfactor: "Multiplier (Verilog-A $mfactor)"
+    id=1: l: "Length"
+    id=2: w: "Width"
+    id=3: ad: "Drain area"
+    id=4: as: "Source area"
+    id=5: pd: "Drain perimeter"
+    id=6: ps: "Source perimeter"
+    id=7: nrd: "Drain squares"
+    id=8: nrs: "Source squares"
+    id=9: temp: "Instance temperature"
+    id=10: dtemp: "Instance temperature difference"
+    id=11: type: "NMOS (1) or PMOS (-1)"
+    id=12: vto: "Threshold voltage"
+      Aliases: vt0 
+    id=13: kp: "Transconductance parameter"
+    id=14: gamma: "Bulk threshold parameter"
+    id=15: phi: "Surface potential"
+    id=16: lambda: "Channel length modulation"
+    id=17: rd: "Drain ohmic resistance"
+    id=18: rs: "Source ohmic resistance"
+    id=19: cbd: "B-D junction capacitance"
+    id=20: cbs: "B-S junction capacitance"
+    id=21: is: "Bulk junction sat. current"
+    id=22: pb: "Bulk junction potential"
+    id=23: cgso: "Gate-source overlap cap."
+    id=24: cgdo: "Gate-drain overlap cap."
+    id=25: cgbo: "Gate-bulk overlap cap."
+    id=26: rsh: "Sheet resistance"
+    id=27: cj: "Bottom junction cap per area"
+    id=28: mj: "Bottom grading coefficient"
+    id=29: cjsw: "Side junction cap per area"
+    id=30: mjsw: "Side grading coefficient"
+    id=31: js: "Bulk jct. sat. current density"
+    id=32: tox: "Oxide thickness"
+    id=33: ld: "Lateral diffusion"
+    id=34: u0: "Surface mobility"
+      Aliases: uo 
+    id=35: fc: "Forward bias jct. fit parm."
+    id=36: nsub: "Substrate doping"
+    id=37: tpg: "Gate type"
+    id=38: nss: "Surface state density"
+    id=39: tnom: "Parameter measurement temperature"
+    id=40: kf: "Flicker noise coefficient"
+    id=41: af: "Flicker noise exponent"
+    id=42: nlev: "Noise model selection"
+    id=43: gdsnoi: "Channel shot noise coefficient"
+  Instance parameters:
+    id=0: $mfactor: "Multiplier (Verilog-A $mfactor)"
+    id=1: l: "Length"
+    id=2: w: "Width"
+    id=3: ad: "Drain area"
+    id=4: as: "Source area"
+    id=5: pd: "Drain perimeter"
+    id=6: ps: "Source perimeter"
+    id=7: nrd: "Drain squares"
+    id=8: nrs: "Source squares"
+    id=9: temp: "Instance temperature"
+    id=10: dtemp: "Instance temperature difference"
+  Opvars:
+    id=44: ibd: "B-D junction current"
+    id=45: ibs: "B-S junction current"
+    id=46: vgs: "Gate-Source voltage"
+    id=47: vds: "Drain-Source voltage"
+    id=48: vbs: "Bulk-Source voltage"
+    id=49: vbd: "Bulk-Drain voltage"
+    id=50: von: " "
+    id=51: vdsat: "Saturation drain voltage"
+    id=52: sourcevcrit: "Critical source voltage"
+    id=53: drainvcrit: "Critical drain voltage"
+    id=54: sourceconductance: "Conductance of source"
+    id=55: drainconductance: "Conductance of drain"
+    id=56: gm: "Transconductance"
+    id=57: gds: "Drain-Source conductance"
+    id=58: gmb: "Bulk-Source transconductance"
+    id=59: gbd: "Bulk-Drain conductance"
+    id=60: gbs: "Bulk-Source conductance"
+    id=61: c_bd: "Bulk-Drain capacitance"
+    id=62: c_bs: "Bulk-Source capacitance"
+    id=63: cgs: "Gate-Source capacitance"
+    id=64: cgd: "Gate-Drain capacitance"
+    id=65: cgb: "Gate-Bulk capacitance"
+    id=66: cqgs: "Capacitance due to gate-source charge storage"
+    id=67: cqgd: "Capacitance due to gate-drain charge storage"
+    id=68: cqgb: "Capacitance due to gate-bulk charge storage"
+    id=69: cqbd: "Capacitance due to bulk-drain charge storage"
+    id=70: cqbs: "Capacitance due to bulk-source charge storage"
+    id=71: cbd0: "Zero-Bias B-D junction capacitance"
+    id=72: cbdsw0: " "
+    id=73: cbs0: "Zero-Bias B-S junction capacitance"
+    id=74: cbssw0: " "
+    id=75: qgs: "Gate-Source charge storage"
+    id=76: qgd: "Gate-Drain charge storage"
+    id=77: qgb: "Gate-Bulk charge storage"
+    id=78: qbd: "Bulk-Drain charge storage"
+    id=79: qbs: "Bulk-Source charge storage"
+  Noise contributions:
+    rd : d_int - d
+    rs : s_int - s
+    id : d_int - s_int
+    flicker : d_int - s_int
+    flicker : d_int - s_int
+    flicker : d_int - s_int
+  Model structure size   : 360 bytes
+  Instance structure size: 1816 bytes
+
+Validation started
+Preparing for validation
+Copying model
+Building model
+Dumping model information with VACASK.
+Removing old results
+   acnva.raw
+   acn.raw
+   noisenva.raw
+   trannva.raw
+   noisen.raw
+   trann.raw
+Dumping files:
+   testn.cir
+   testnva.cir
+   testp.cir
+   testpva.cir
+   testnamp.cir
+   testnampva.cir
+   testpamp.cir
+   testpampva.cir
+   testninv.cir
+   testninvva.cir
+   testpinv.cir
+   testpinvva.cir
+Running:
+   /usr/local/bin/ngspice -b testnamp.cir
+
+     Note: No compatibility mode selected!
+
+
+     Circuit: * amp
+
+     Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+     Using SPARSE 1.3 as Direct Linear Solver
+     Operating point simulation skipped by 'uic',
+       now using transient initial conditions.
+
+     No. of Data Rows : 19901
+     binary raw file "trann.raw"
+     Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+     Using SPARSE 1.3 as Direct Linear Solver
+
+     No. of Data Rows : 751
+     binary raw file "acn.raw"
+     Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+     Using SPARSE 1.3 as Direct Linear Solver
+
+     No. of Data Rows : 451
+
+     No. of Data Rows : 1
+     binary raw file "noisen.raw"
+     Note: Simulation executed from .control section 
+
+   /usr/local/bin/ngspice -b testnampva.cir
+
+     Note: No compatibility mode selected!
+
+
+     Circuit: * amp
+
+     Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+     Using SPARSE 1.3 as Direct Linear Solver
+     Operating point simulation skipped by 'uic',
+       now using transient initial conditions.
+      Reference value :  2.44078e-02      Reference value :  5.21978e-02      Reference value :  9.41178e-02      Reference value :  1.49168e-01
+     No. of Data Rows : 19901
+     binary raw file "trannva.raw"
+     Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+     Using SPARSE 1.3 as Direct Linear Solver
+      Reference value :  1.00000e-01
+     No. of Data Rows : 751
+     binary raw file "acnva.raw"
+     Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+     Using SPARSE 1.3 as Direct Linear Solver
+
+     No. of Data Rows : 451
+
+     No. of Data Rows : 1
+     binary raw file "noisenva.raw"
+     ASCII raw file "dbg.raw"
+     Note: Simulation executed from .control section 
+
+Collecting results:
+   acnva.raw
+   acn.raw
+   noisenva.raw
+   trannva.raw
+   noisen.raw
+   trann.raw
+Verifying
+  Comparing trann.raw and trannva.raw
+     v(d) .. v(d) :  max delta/tol= 4.22e-03 ndx= 19823 scl1= 0.19924960000005848 OK
+     i(vdd) .. i(vdd) :  max delta/tol= 9.29e-03 ndx= 1723 scl1= 0.018249599999999425 OK
+  Comparing acn.raw and acnva.raw
+     v(d) .. v(d) :  OK
+     i(vdd) .. i(vdd) :  max delta/tol= 5.04e-06 ndx= 153 OK
+  Comparing noisen.raw and noisenva.raw
+     onoise_spectrum .. onoise_spectrum :  max delta/tol= 5.01e-06 ndx= 299 OK
+     onoise_m1 .. onoise_n1 :  max delta/tol= 5.01e-06 ndx= 285 OK
+     onoise_m1_rd .. onoise_n1_rd : second vector onoise_n1_rd is trivial

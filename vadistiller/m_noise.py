@@ -224,6 +224,33 @@ class NoiseMixin:
         # (they may have been renamed by local declaration processing)
         dens_var, log_dens_var = self._get_noise_arrays(noise_func)
 
+        # Prepare local variables for merged source PSD and exponent
+        # Store in dictionary with source name as key holding a list with
+        # - contrib ref AST (None for now)
+        # - PSD local variable name
+        # - exponent local variable name
+        merged_sources = {}
+        if "merge_noise" in self.cfg:
+            for merged_name, merged_type in self.cfg["merge_noise"].items():
+                # PSD local variable name
+                psd_var = merged_name+"_psd"
+                # Register it
+                key = self._c_add("noise", psd_var, { "type": "double", "init": "0" }, with_index=True)
+                psd_var = self._va_add("noise", key)
+
+                if merged_type=="flicker":
+                    # Exponent local variable name
+                    exp_var = merged_name+"_exp"
+                    # Register it
+                    key = self._c_add("noise", exp_var, { "type": "double", "init": "1" }, with_index=True)
+                    exp_var = self._va_add("noise", key)
+                else:
+                    # No exponent variable
+                    exp_var = None
+                
+                # Build flicker noise entry
+                merged_sources[merged_name] = [ None, psd_var, exp_var ]
+
         # Collect expressions, dump noise contributions
         # Find flicker noise sources (ones with N_GAIN for 4th NevalSrc argument)
         # NevalSrc() calls for flicker noise are removed. 
@@ -281,18 +308,43 @@ class NoiseMixin:
                     print("  Thermal noise:", noise_source_names[ndx])
                     print("    ", compiler.dump_c(expr))
 
-                # Replace noise evaluation call with Verilog-A noise contribution
-                placement.replace(
-                    c_ast.Assignment("<+", 
-                        contrib_ref, 
-                        c_ast.FuncCall(
-                            c_ast.ID("white_noise"), c_ast.ExprList([
-                                expr, 
-                                c_ast.Constant("string", "\""+noise_source_names[ndx]+"\"")
-                            ])
+                nsrcname = noise_source_names[ndx]
+                if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                    merge_type = self.cfg["merge_noise"][nsrcname]
+                    # Check type compatibility
+                    if merge_type!="white":
+                        print(compiler.dump_c(node))
+                        raise Exception("Attempt to merge white noise into a flicker noise source.")
+                    
+                    # Store reference or check it
+                    nref, psd, ex = merged_sources[nsrcname]
+                    if nref is None:
+                        merged_sources[nsrcname][0] = contrib_ref
+                    elif not astlib.compare_nodes(contrib_ref, merged_sources[nsrcname][0]):
+                        print(compiler.dump_c(node))
+                        raise Exception("Incompatible noise contribution reference. Cannot merge.")
+                    
+                    # Assign to PSD variable
+                    _, psd_var, _ = merged_sources[nsrcname]
+                    placement.replace(
+                        c_ast.Compound([
+                            c_ast.Assignment("=", c_ast.ID(psd_var), expr), 
+                        ])
+                    )
+                else:
+                    # Replace noise evaluation call with Verilog-A noise contribution
+                    placement.replace(
+                        c_ast.Assignment("<+", 
+                            contrib_ref, 
+                            c_ast.FuncCall(
+                                c_ast.ID("white_noise"), c_ast.ExprList([
+                                    expr, 
+                                    c_ast.Constant("string", "\""+nsrcname+"\"")
+                                ])
+                            )
                         )
                     )
-                )
+
             elif evaluate.eval_const(node.args.exprs[3]) == self.code2pflag["SHOTNOISE"]:
                 # Shot noise
                 # Construct 2 q expr_param
@@ -307,18 +359,42 @@ class NoiseMixin:
                     print("  Shot noise:", noise_source_names[ndx])
                     print("    ", compiler.dump_c(expr))
 
-                # Replace noise evaluation call with Verilog-A noise contribution
-                placement.replace(
-                    c_ast.Assignment("<+", 
-                        contrib_ref, 
-                        c_ast.FuncCall(
-                            c_ast.ID("white_noise"), c_ast.ExprList([
-                                expr, 
-                                c_ast.Constant("string", "\""+noise_source_names[ndx]+"\"")
-                            ])
+                nsrcname = noise_source_names[ndx]
+                if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                    merge_type = self.cfg["merge_noise"][nsrcname]
+                    # Check type compatibility
+                    if merge_type!="white":
+                        print(compiler.dump_c(node))
+                        raise Exception("Attempt to merge white noise into a flicker noise source.")
+                    
+                    # Store reference or check it
+                    nref, psd, ex = merged_sources[nsrcname]
+                    if nref is None:
+                        merged_sources[nsrcname][0] = contrib_ref
+                    elif not astlib.compare_nodes(contrib_ref, merged_sources[nsrcname][0]):
+                        print(compiler.dump_c(node))
+                        raise Exception("Incompatible noise contribution reference. Cannot merge.")
+                    
+                    # Assign to PSD variable
+                    _, psd_var, _ = merged_sources[nsrcname]
+                    placement.replace(
+                        c_ast.Compound([
+                            c_ast.Assignment("=", c_ast.ID(psd_var), expr), 
+                        ])
+                    )
+                else:
+                    # Replace noise evaluation call with Verilog-A noise contribution
+                    placement.replace(
+                        c_ast.Assignment("<+", 
+                            contrib_ref, 
+                            c_ast.FuncCall(
+                                c_ast.ID("white_noise"), c_ast.ExprList([
+                                    expr, 
+                                    c_ast.Constant("string", "\""+nsrcname+"\"")
+                                ])
+                            )
                         )
                     )
-                )
             else:
                 # Flicker noise
                 # Store noise output reference (i.e. I(a, b))
@@ -391,18 +467,43 @@ class NoiseMixin:
                 print("    value:", compiler.dump_c(expr))
                 print("    exp:", compiler.dump_c(nexp))
             
-            # Create contribution, replace noise density assignment with it
-            placement.replace(
-                c_ast.Assignment("<+", 
-                    flicker_contribs[ndx], 
-                    c_ast.FuncCall(
-                        c_ast.ID("flicker_noise"), c_ast.ExprList([
-                            expr, nexp, 
-                            c_ast.Constant("string", "\""+noise_source_names[ndx]+"\"")
-                        ])
+            nsrcname = noise_source_names[ndx]
+            if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                merge_type = self.cfg["merge_noise"][nsrcname]
+                # Check type compatibility
+                if merge_type!="flicker":
+                    print(compiler.dump_c(node))
+                    raise Exception("Attempt to merge flicker noise into a white noise source.")
+                
+                # Store reference or check it
+                nref, psd, ex = merged_sources[nsrcname]
+                if nref is None:
+                    merged_sources[nsrcname][0] = flicker_contribs[ndx]
+                elif not astlib.compare_nodes(flicker_contribs[ndx], merged_sources[nsrcname][0]):
+                    print(compiler.dump_c(node))
+                    raise Exception("Incompatible noise contribution reference. Cannot merge.")
+                
+                # Assign to PSD and exponent variable
+                _, psd_var, exp_var = merged_sources[nsrcname]
+                placement.replace(
+                    c_ast.Compound([
+                        c_ast.Assignment("=", c_ast.ID(psd_var), expr), 
+                        c_ast.Assignment("=", c_ast.ID(exp_var), nexp)
+                    ])
+                )
+            else:
+                # Create contribution, replace noise density assignment with it
+                placement.replace(
+                    c_ast.Assignment("<+", 
+                        flicker_contribs[ndx], 
+                        c_ast.FuncCall(
+                            c_ast.ID("flicker_noise"), c_ast.ExprList([
+                                expr, nexp, 
+                                c_ast.Constant("string", "\""+nsrcname+"\"")
+                            ])
+                        )
                     )
                 )
-            )
 
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(noise_func, in_ckt_var, "lconst")
@@ -452,7 +553,34 @@ class NoiseMixin:
             ifstmt.cond = evaluate.remove_inv_seq(c_ast.UnaryOp("!", ifstmt.cond))
             ifstmt.iftrue = blk
 
-        # TODO: merge noise sources  
+        # Add merged noise source contributions
+        for nsname, (nsref, psd_var, psd_exp) in merged_sources.items():
+            nstype = self.cfg["merge_noise"][nsname]
+            if nstype=="flicker":
+                noise_func.body.block_items.append(
+                    c_ast.Assignment("<+", 
+                        nsref, 
+                        c_ast.FuncCall(
+                            c_ast.ID("flicker_noise"), c_ast.ExprList([
+                                c_ast.ID(psd_var), c_ast.ID(exp_var), 
+                                c_ast.Constant("string", "\""+nsname+"\"")
+                            ])
+                        )
+                    )
+                )
+            elif nstype=="white":
+                noise_func.body.block_items.append(
+                    c_ast.Assignment("<+", 
+                        nsref, 
+                        c_ast.FuncCall(
+                            c_ast.ID("white_noise"), c_ast.ExprList([
+                                c_ast.ID(psd_var), 
+                                c_ast.Constant("string", "\""+nsname+"\"")
+                            ])
+                        )
+                    )
+                )
+
         # print(compiler.dump_c(noise_func))
         
 

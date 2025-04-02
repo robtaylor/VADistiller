@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# JFET configuration and conversion
+# MOSFET level 1 configuration and conversion
 
 import re, importlib
 from pycparser import c_ast
@@ -10,6 +10,8 @@ from pycparser import c_ast
 from vadistiller import astlib, transform, compiler, valimit
 
 common = importlib.import_module("xlat_cfg")
+
+# TODO: handle simplified noise model with only DC current
 
 config = {
     # Input files
@@ -66,6 +68,9 @@ consistent all current opvars were renamed.
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
+
+Noise scaling with $mfactor for flicker noise does not match that 
+of Ngspice because inconsistent equations are used for nlev=
 """, 
     "va_file": "mos1.va", 
     "va_module": "sp_mos1", 
@@ -281,6 +286,11 @@ end
         ("inst", "MOS1gbs"), 
         ("inst", "MOS1gbd"), 
     ], 
+    # Noise source merging (name, type)
+    # Type can be either flicker or white. 
+    "merge_noise": {
+        "flicker": "flicker", 
+    }, 
     # Model structure variable for opvar setter translation
     "opvar_model_var": "model", 
 }

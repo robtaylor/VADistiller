@@ -185,8 +185,11 @@ class VAOutputMixin:
             name = cn["vaname"]
             
             # Do not initialize locals
-            txt += (" "*ind) + t + " " + name
-            # txt += (" "*ind) + t + " " + nsname + " = 0"
+            if "init" in cn:
+                txt += (" "*ind) + t + " " + name + " = " + cn["init"]
+            else:
+                txt += (" "*ind) + t + " " + name
+            
             txt += ";\n"
         
         return txt

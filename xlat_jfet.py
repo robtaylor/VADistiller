@@ -226,6 +226,11 @@ end
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
     }, 
+    # Noise source merging (name, type)
+    # Type can be either flicker or white. 
+    "merge_noise": {
+        "id": "white", 
+    },
 }
 
 validation = {
