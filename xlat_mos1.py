@@ -47,15 +47,21 @@ config = {
         "load": [
             # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
             ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
-        ]
-        # "noise": [
-        # 	# Use JFETdcCurrent grafted field instead of DIOcurrent state 
-        # 	# to get the resistive part of the current 
-        # 	(
-        # 		"*(ckt->CKTstate0 + inst->JFETcd);", 
-        # 		"inst->JFETdcCurrent;"
-        # 	), 
-        # ] if common.config["simplified_noise"]==True else []
+            # Store DC current separately before capacitive current is added to it
+			# We need it in noise analysis
+			(
+				"here->MOS1cd=here->MOS1mode * cdrain - here->MOS1cbd;", 
+				"here->MOS1dcCurrent=here->MOS1mode * cdrain - here->MOS1cbd; here->MOS1cd=here->MOS1dcCurrent;"
+			), 
+        ], 
+        "noise": [
+        	# Use MOS1dcCurrent grafted field instead of MOS1cd  
+        	# to get the resistive part of the current 
+        	(
+        		"inst->MOS1cd;", 
+        		"inst->MOS1dcCurrent;"
+        	), 
+        ] if common.config["simplified_noise"]==True else []
     }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -69,8 +75,11 @@ consistent all current opvars were renamed.
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
-Noise scaling with $mfactor for flicker noise does not match that 
-of Ngspice because inconsistent equations are used for nlev=
+Noise model excludes Meyer capacitance currents from the drain 
+current that is used for computing noise. This is a SPICE3 feature. 
+Simplified noise model also excludes the capacitive current of the 
+B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
+equations do not go away even if simplified noise model is used. 
 """, 
     "va_file": "mos1.va", 
     "va_module": "sp_mos1", 
@@ -109,7 +118,7 @@ of Ngspice because inconsistent equations are used for nlev=
             ("int", "MOS1type"), 
         ], 
         "inst": [
-            # ("double", "JFETdcCurrent"), 
+            ("double", "MOS1dcCurrent"), 
         ], 
     }, 
     # Model and instance parameters table
