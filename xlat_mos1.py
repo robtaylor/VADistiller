@@ -66,13 +66,19 @@ config = {
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
-Device type is set by the type parameter to NMOS (1) o PMOS (-1). 
+Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 
-Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
-due to a conflict between is and model parameter is. To keep names 
-consistent all current opvars were renamed. 
+Opvars rs and rd were removed due to a conflict with model parameters. 
+Their inverses are available as sourceconductance and drainconductance 
+opvars. 
 
-Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
+Opvars cbd and cbs were renamed to c_bd and c_bs due to a conflict 
+with model parameters. 
+
+Meyer charge is not computed and therefore not available. Opvars qgs, 
+qgd, and qgb were removed. 
+
+Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
 Noise model excludes Meyer capacitance currents from the drain 
@@ -145,7 +151,11 @@ equations do not go away even if simplified noise model is used.
             # Conflicting with model params, useless, remove
             re.compile("^rs$"), 
             re.compile("^rd$"), 
-            
+            # Meyer charge is not computed 
+            # SPICE numerically integrates Meyer capacitance, we do not
+            re.compile("^qgs$"), 
+            re.compile("^qgd$"), 
+            re.compile("^qgb$"), 
         ]+([
             # Opvars that might add implicit equations
             re.compile("^ig$"), re.compile("^id$"), 
@@ -367,7 +377,7 @@ validation = {
         "testnamp.cir": """
             * Amp
             .model nm nmos level=1
-            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.001
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=1 
             + cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 
@@ -397,7 +407,7 @@ validation = {
         "testnampva.cir": """
             * Amp
             .model nm sp_mos1 type=1
-            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.001
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=1 
             + cgso=2.8e-10 cgdo=2.8e-10 cj=5.75e-5 cjsw=2.48e-10 

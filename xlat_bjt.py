@@ -121,7 +121,7 @@ config = {
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
-Device type is set by the type parameter to NPN (1) o PNP (-1). 
+Device type is set by the type parameter to NPN (1) or PNP (-1). 
 
 Model parameter subs chooses whether the device is vertical 
 (1, default) or lateral (-1). 

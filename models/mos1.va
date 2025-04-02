@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-58-g7b1ecb261
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-04-02 08:16:49 UTC
+// Date         : 2025-04-02 17:14:10 UTC
 // Module name  : sp_mos1
 // 
 // Notes:
@@ -16,19 +16,26 @@
 //
 //   Parameter off was removed. Bypassing is not available in Verilog-A. 
 //   
-//   Device type is set by the type parameter to NMOS (1) o PMOS (-1). 
+//   Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 //   
-//   Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
-//   due to a conflict between is and model parameter is. To keep names 
-//   consistent all current opvars were renamed. 
+//   Opvars rs and rd were removed due to a conflict with model parameters. 
+//   Their inverses are available as sourceconductance and drainconductance 
+//   opvars. 
 //   
-//   Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
+//   Opvars cbd and cbs were renamed to c_bd and c_bs due to a conflict 
+//   with model parameters. 
+//   
+//   Meyer charge is not computed and therefore not available. Opvars qgs, 
+//   qgd, and qgb were removed. 
+//   
+//   Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 //   should be set via the simulator's initial conditions mechanism. 
 //   
 //   Noise model excludes Meyer capacitance currents from the drain 
 //   current that is used for computing noise. This is a SPICE3 feature. 
 //   Simplified noise model also excludes the capacitive current of the 
-//   B-D diode.
+//   B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
+//   equations do not go away even if simplified noise model is used.
 //
 //   Simplified noise model used (ignores capacitive current).
 //   Appropriate only for small-signal noise analysis.
@@ -37,14 +44,14 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
-//       CKTfixLimit -> ('oldlimit', '$simparam("oldlimit", 0)')
-//           CKTtemp -> (None, '$temperature')
-//        CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //    CKTdefaultMosL -> ('defl', '$simparam("defl", 1e-4)')
+//        CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
+//           CKTtemp -> (None, '$temperature')
 //   CKTdefaultMosAS -> ('defas', '$simparam("defas", 0)')
 //           CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
-//    CKTdefaultMosW -> ('defw', '$simparam("defw", 1e-4)')
 //   CKTdefaultMosAD -> ('defad', '$simparam("defad", 0)')
+//       CKTfixLimit -> ('oldlimit', '$simparam("oldlimit", 0)')
+//    CKTdefaultMosW -> ('defw', '$simparam("defw", 1e-4)')
 //
 // Source files and copyright information:
 //   devsup.c
@@ -178,9 +185,6 @@ module sp_mos1(d, g, s, b);
   (* desc = " " *) real cbdsw0;
   (* desc = "Zero-Bias B-S junction capacitance" *) real cbs0;
   (* desc = " " *) real cbssw0;
-  (* desc = "Gate-Source charge storage" *) real qgs;
-  (* desc = "Gate-Drain charge storage" *) real qgd;
-  (* desc = "Gate-Bulk charge storage" *) real qgb;
   (* desc = "Bulk-Drain charge storage" *) real qbd;
   (* desc = "Bulk-Source charge storage" *) real qbs;
 
@@ -1153,11 +1157,11 @@ module sp_mos1(d, g, s, b);
     
     // Residuals
     I(d) <+ MOS1drainConductance*V(d, d_int);
-    I(g) <+ gcgb*V(g, b)+gcgd*V(g, d_int)+gcgs*V(g, s_int)+MOS1type*(ceqgs+ceqgb+ceqgd);
+    I(g) <+ gcgd*V(g, d_int)+gcgs*V(g, s_int)+gcgb*V(g, b)+MOS1type*(ceqgs+ceqgb+ceqgd);
     I(s) <+ MOS1sourceConductance*V(s, s_int);
     I(b) <+ MOS1gbs*V(b, s_int)+MOS1gbd*V(b, d_int)+gcgb*V(b, g)+(ceqbs+ceqbd-MOS1type*ceqgb);
-    I(d_int) <+ MOS1drainConductance*V(d_int, d)+MOS1gbd*V(d_int, b)+gcgd*V(d_int, g)+-(ceqbd-cdreq+MOS1type*ceqgd);
-    I(s_int) <+ MOS1sourceConductance*V(s_int, s)+MOS1gbs*V(s_int, b)+gcgs*V(s_int, g)+-(cdreq+ceqbs+MOS1type*ceqgs);
+    I(d_int) <+ gcgd*V(d_int, g)+MOS1drainConductance*V(d_int, d)+MOS1gbd*V(d_int, b)+-(ceqbd-cdreq+MOS1type*ceqgd);
+    I(s_int) <+ MOS1gbs*V(s_int, b)+MOS1sourceConductance*V(s_int, s)+gcgs*V(s_int, g)+-(cdreq+ceqbs+MOS1type*ceqgs);
 
     // Tag: noise, function: MOS1noise
     if (MOS1oxideCapFactor==0.0) begin
@@ -1240,9 +1244,6 @@ module sp_mos1(d, g, s, b);
     cbdsw0 = MOS1Cbdsw;
     cbs0 = MOS1Cbs;
     cbssw0 = MOS1Cbssw;
-    qgs = MOS1qgs;
-    qgd = MOS1qgd;
-    qgb = MOS1qgb;
     qbd = MOS1qbd;
     qbs = MOS1qbs;
 

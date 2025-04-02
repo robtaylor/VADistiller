@@ -53,7 +53,7 @@ config = {
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
-Device type is set by the type parameter to NJF (1) o PJF (-1). 
+Device type is set by the type parameter to NJF (1) or   PJF (-1). 
 
 Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
 due to a conflict between is and model parameter is. To keep names 
