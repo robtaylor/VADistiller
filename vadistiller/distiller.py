@@ -183,7 +183,13 @@ class VADistiller(
         (const for global constants or lconst for load function constants)
 	* numint_cddt .. dictionary of NIintegrate() calls that should be handled 
 	  as c ddt(v) instead of default ddt(q). Capacitance variable name 
-	  is the key and voltage variable name is the value. 
+	  is the key. Values are tuples holding 
+    * voltage variable name given as a tuple of the form 
+      * (namespace, name) for ordinary namespace members or 
+      * (namespace, name, index) for local variables
+    * scaling factor to multiply voltage with before ddt(). After ddt() 
+      the result is divided by this factor. Must not be zero. Same syntax 
+      as for voltage variable must be used. If None scaling is not applied. 
 	* opvar_model_var .. model structure pointer variable for translating 
 	  instance parameter getters (opvar assignment). If None, no translation 
 	  of model structure fields is performed. 

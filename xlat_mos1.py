@@ -123,6 +123,7 @@ equations do not go away even if simplified noise model is used.
         ], 
         "inst": [
             ("double", "MOS1dcCurrent"), 
+            ("double", "meyer_scale"), 
         ], 
     }, 
     # Model and instance parameters table
@@ -219,7 +220,7 @@ equations do not go away even if simplified noise model is used.
         valimit.DEVlimvds
     ], 
     # Do not tag reactive part of model
-    "tag_react_model": False, 
+    "tag_react_model": True, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
@@ -264,6 +265,10 @@ end
 [#load,0,vbs#] = [#mod,MOS1type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbs#], [#load,0,limited#]);
 [#load,0,vbd#] = [#mod,MOS1type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
+        "PLACEHOLDER_REACT_BEFORE": """
+[#inst,meyer_scale#] = ([#load,0,OxideCap#]!=0)?[#load,0,OxideCap#]:1;
+        """, 
+        "PLACEHOLDER_REACT_AFTER": "", 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -287,9 +292,9 @@ end
         #   (namespace, name) for ordinary namespace members or 
         #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        ("load", "capgs", 0): ("load", "vgs", 0), 
-        ("load", "capgd", 0): ("load", "vgd", 0), 
-        ("load", "capgb", 0): ("load", "vgb", 0), 
+        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "meyer_scale")), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "meyer_scale")), 
+        ("load", "capgb", 0): (("load", "vgb", 0), ("inst", "meyer_scale")), 
     }, 
     # Jacobian terms to ignore (not removed from residuals)
     "exclude_jacobian_terms" : [
@@ -520,72 +525,75 @@ validation = {
             .endc
             .end
         """, 
-        "testninv.cir": """
-            * Inverter
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 2k
-            j1 d g 0 nf m=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+        "testinv.cir": """
+            * CMOS inverter
+            .model nm nmos level=1
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + gamma=0.4 
+            + nsub=35e14 uo=700 vto=1 
+            + cgso=2.8e-10 cgdo=2.8e-10 
+            + cj=5.75e-5 cjsw=2.48e-10 
+            + pb=0.7 mj=0.5
+            + mjsw=0.3 kf=0.032f af=1
+
+            .model pm pmos level=1
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + gamma=0.4 
+            + nsub=35e14 uo=700 vto=-1 
+            + cgso=2.8e-10 cgdo=2.8e-10 
+            + cj=5.75e-5 cjsw=2.48e-10 
+            + pb=0.7 mj=0.5
+            + mjsw=0.3 kf=0.032f af=1
+            
+            vdd 10 0 5
+            rsup 10 1 0.1
+            m1 out in 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
+            m2 out in 1 1 pm w=200u l=50u m=2 nrs=1 nrd=1
+            r1 out 0 r=100k
+            vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
+            
+            .options trtol=3.5 reltol=1e-6
             .control
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
-                write traninvn.raw
+                tran 50p 5u 0 50p uic
+                write traninv.raw
                 *rusage all
             .endc
             .end
         """, 
-        "testninvva.cir": """
-            * Inverter - Verilog-A
-            .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 2k
-            n1 d g 0 nf _mfactor=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+        "testinvva.cir": """
+            * CMOS inverter - Verilog-A
+            .model nm sp_mos1 type=1
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + gamma=0.4 
+            + nsub=35e14 uo=700 vto=1 
+            + cgso=2.8e-10 cgdo=2.8e-10 
+            + cj=5.75e-5 cjsw=2.48e-10 
+            + pb=0.7 mj=0.5
+            + mjsw=0.3 kf=0.032f af=1
+
+            .model pm sp_mos1 type=-1
+            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + gamma=0.4 
+            + nsub=35e14 uo=700 vto=-1 
+            + cgso=2.8e-10 cgdo=2.8e-10 
+            + cj=5.75e-5 cjsw=2.48e-10 
+            + pb=0.7 mj=0.5
+            + mjsw=0.3 kf=0.032f af=1
+
+            vdd 10 0 5
+            rsup 10 1 0.1
+            n1 out in 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
+            n2 out in 1 1 pm w=200u l=50u m=2 nrs=1 nrd=1
+            r1 out 0 r=100k
+            vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
+            
+            .options trtol=2.5 reltol=1e-6
             .control
-                pre_osdi jfet.osdi
+                pre_osdi mos1.osdi
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
-                write traninvnva.raw
-                *rusage all
-            .endc
-            .end
-        """, 
-        "testpinv.cir": """
-            * Inverter
-            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 2k
-            j1 d g 1 pf m=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
-            .control
-                set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
-                write traninvp.raw
-                *rusage all
-            .endc
-            .end
-        """, 
-        "testpinvva.cir": """
-            * Inverter - Verilog-A
-            .model pf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 2k
-            n1 d g 1 pf _mfactor=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
-            rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
-            .control
-                pre_osdi jfet.osdi
-                set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
-                write traninvpva.raw
+                tran 50p 5u 0 50p uic
+                write traninvva.raw
                 *rusage all
             .endc
             .end
@@ -600,10 +608,8 @@ validation = {
         ["$(NGSPICE)", "-b", "testnampva.cir"], 
         ["$(NGSPICE)", "-b", "testpamp.cir"], 
         ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        # ["$(NGSPICE)", "-b", "testninv.cir"], 
-        # ["$(NGSPICE)", "-b", "testninvva.cir"], 
-        # ["$(NGSPICE)", "-b", "testpinv.cir"], 
-        # ["$(NGSPICE)", "-b", "testpinvva.cir"], 
+        ["$(NGSPICE)", "-b", "testinv.cir"], 
+        ["$(NGSPICE)", "-b", "testinvva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -683,30 +689,18 @@ validation = {
                 ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninvn.raw", 0, "time"), 
-        #     "file2": ("traninvnva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(d)", "v(d)", 1e-6, "global"), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, "global"), 
-        #     ]
-        # },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninvp.raw", 0, "time"), 
-        #     "file2": ("traninvpva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(d)", "v(d)", 1e-6, "global"), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, "global"), 
-        #     ]
-        # },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninv.raw", 0, "time"), 
+            "file2": ("traninvva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(out)", "v(out)", 1e-6, "global"), 
+                ("i(vdd)", "i(vdd)", 1e-12, "global"), 
+            ]
+        },
     ]
 }
 

@@ -347,10 +347,14 @@ class LoadMixin:
                 va2tup[cap_var] in self.cfg["numint_cddt"]
             ): 
                 # Voltage variable tuple
-                volt_var_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
+                volt_var_tup, scale_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
 
                 # Resolve to VA name
                 volt_var = self._resolve_to_va(*volt_var_tup)
+                if scale_tup is not None:
+                    scale_var = self._resolve_to_va(*scale_tup)
+                else:
+                    scale_var is None
                 
                 # Handle as c ddt(v) - this is the way Meyer capacitances are handled
                 # Remove assignments to current variable
@@ -368,6 +372,25 @@ class LoadMixin:
                     p1.replace(c_ast.EmptyStatement())
                 
                 # Prepare block
+                if scale_var is not None:
+                    ddt_blk = c_ast.BinaryOp("/", 
+                        c_ast.FuncCall(c_ast.ID("ddt"), 
+                            c_ast.ExprList([
+                                c_ast.BinaryOp("*", 
+                                    c_ast.ID(scale_var), 
+                                    c_ast.ID(volt_var)
+                                )
+                            ])
+                        ), 
+                        c_ast.ID(scale_var)
+                    )
+                else:
+                    ddt_blk = c_ast.FuncCall(c_ast.ID("ddt"), 
+                        c_ast.ExprList([
+                            c_ast.ID(volt_var)
+                        ])
+                    )
+                    
                 blk = c_ast.Compound([
                     # gcap_var = 0;
                     compiler.ccex(gcap_var+" = 0"), 
@@ -377,9 +400,7 @@ class LoadMixin:
                         c_ast.BinaryOp(
                             "*", 
                             c_ast.ID(cap_var), 
-                            c_ast.FuncCall(c_ast.ID("ddt"), 
-                                c_ast.ExprList([c_ast.ID(volt_var)])
-                            )
+                            ddt_blk
                         )
                     )
                 ])

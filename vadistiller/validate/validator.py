@@ -400,7 +400,7 @@ class Validator:
                 if refcomp=="point":
                     a = np.where(a1>a2, a1, a2)
                 else:
-                    a = max(a1.max(), a2.max())
+                    a = max(a1.max(), a2.max())*np.ones(a1.shape[0])
                 a = a * reltol
                 tol = np.where(a>abstol, a, abstol)
                 
@@ -422,7 +422,7 @@ class Validator:
                         if not pair.get("interpolate", False):
                             print(" scl2=", s2[pos], end="")
                         
-                if (np.abs(delta)<=tol).all():
+                if (abs_delta<=tol).all():
                     if self.debug>0:
                         print(" OK")
                 else:
@@ -447,7 +447,7 @@ class Validator:
                         fig1.axes[0].legend(loc="upper right")
                         
                         fig1.axes[1].set_title("Difference vs tolerance")
-                        fig1.axes[1].semilogy(np.real(s1), np.abs(v2i-v1), label="abs("+vn1+" - "+vn2+")")
+                        fig1.axes[1].semilogy(np.real(s1), abs_delta, label="abs("+vn1+" - "+vn2+")")
                         fig1.axes[1].semilogy(np.real(s1), tol, label="tolerance", color="red")
                         fig1.axes[1].legend(loc="upper right")
 
