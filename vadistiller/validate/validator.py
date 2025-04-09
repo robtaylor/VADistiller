@@ -46,9 +46,9 @@ class Validator:
         * vector name (first file)
         * vector name (second file)
         * absolute tolerance used in comparison
-        * optional relative tolerance reference (string)
-          * point .. uses value at individual components as reference 
-          * global .. uses absolute maximum across whole vector as reference
+        * optional settings given in a dictionary with following keys
+          * tolref .. tolerance reference, point or global
+          * dtw .. use dynamic time warp for comparison
     """
     def __init__(self, config, dstlcfg, debug=0):
         self.cfg = config
@@ -240,7 +240,36 @@ class Validator:
         
         os.chdir(cwd)
         return True
+    
+    def _common_scale(self, s1, s2):
+        """
+        Returns a common scale from s1 and s2. 
 
+        First determines the intersection of both scales. 
+
+        Then merges the points of both scales within the intersection. 
+
+        Returns None if there is no common scale interval. 
+        """
+        if s1[0]<s2[0]:
+            low = s2[0]
+        else:
+            low = s1[0]
+        if s1[-1]>s2[-1]:
+            hi = s2[-1]
+        else:
+            hi = s1[-1]
+        
+        # Filter points
+        s1x = s1[np.where((s1>=low)&(s1<=hi))[0]]
+        s2x = s2[np.where((s2>=low)&(s2<=hi))[0]]
+
+        if s1x.shape[0]==0 or s2x.shape[0]==0:
+            return None
+
+        # Merge
+        return np.union1d(s1x, s2x)
+        
     def _compare(self):
         """
         Compare results.  
@@ -279,13 +308,14 @@ class Validator:
                 
             f2 = self.result[fn2].get(n2)
 
-            # Initial skip, apply to both scales
+            # Assume skip 0, if not given
             skip1 = pair.get("skip", 0)
             skip2 = pair.get("skip", 0)
-            
+
             # Get scales, if available
             have_scale = False
             if len(pair["file1"])>2 and len(pair["file2"])>2:
+                # Get scale names
                 have_scale = True
                 sn1 = pair["file1"][2]
                 sn2 = pair["file2"][2]
@@ -296,7 +326,8 @@ class Validator:
                     os.chdir(cwd)
                     return False
                 
-                s1 = f1[sn1]
+                # Use only real part of scale
+                s1 = np.real(f1[sn1])
 
                 if sn2 not in f2.names:
                     if self.debug>0:
@@ -304,50 +335,52 @@ class Validator:
                     os.chdir(cwd)
                     return False
                 
-                s2 = f2[sn2]
+                # Use only real part of scale
+                s2 = np.real(f2[sn2])
 
-                # We are interpolating onto the scale of the first file. 
-                # Scale of the second file must be monotonically increasing. 
-                if not np.all(np.diff(s2)>0):
-                    if self.debug>0:
-                        print("  scale of second file not monotonically increasing")
+                # Apply skip
+                if s1.shape[0]<=skip1:
+                    print("  first scale has no points after skipping initial points")
                     os.chdir(cwd)
                     return False
-
-                # Check if first file's scale start lies outside second file's scale, adjust skip
-                if s1[skip1]<s2[skip2]:
-                    # Adjust skip1
-                    ndxs = np.where(s1>=s2[skip2])[0]
-                    if ndxs.shape[0]<1:
-                        if self.debug>0:
-                            print("  cannot adjust skip for first scale")
-                        os.chdir(cwd)
-                        return False
-                    skip1 = ndxs[0]
-                    
-                # Check if the first file's scale lies outside the second file's scale. 
-                # If yes, interpolation is not possible. 
-                if s1.max()>s2.max():
-                    if self.debug>0:
-                        print("  second file scale end lies outside of the first file scale end")
+                if s2.shape[0]<=skip1:
+                    print("  second scale has no points after skipping initial points")
                     os.chdir(cwd)
                     return False
-
                 s1 = s1[skip1:]
                 s2 = s2[skip2:]
+                
+                # Construct common scale
+                s = self._common_scale(s1, s2)
+                if s is None:
+                    print("  cannot construct common scale")
+                    os.chdir(cwd)
+                    return False
+                
             else:
-                s1, s2 = None, None
+                # Scale vector must be given for both plots, but is not
+                # No commomn scale
+                s = None
             
             # Go through all vectors
             for vspec in vecs:
-                if len(vspec)==3:
-                    vn1, vn2, abstol = vspec 
-                    refcomp = "point"
-                else:
-                    vn1, vn2, abstol, refcomp = vspec 
+                # Vector names
+                vn1 = vspec[0]
+                vn2 = vspec[1]
 
+                # Tolerance
+                abstol = vspec[2]
+
+                # Extract auxiliary data
+                aux_data = {} if len(vspec)==3 else vspec[3]
+                
+                # Tolerance reference mode (point or global), default is point
+                refcomp = aux_data.get("tolref", "point")
+
+                # Vectors
                 if self.debug>0:
                     print("    ", vn1, "..", vn2, ": ", end="")
+
                 if vn1 not in f1.names:
                     if self.debug>0:
                         print("vector", vn1, "not found in", fn1)
@@ -364,22 +397,10 @@ class Validator:
                 
                 v2 = f2[vn2]
 
+                # Scale points were skipped before
+                # Skip vector points
                 v1 = v1[skip1:]
                 v2 = v2[skip2:]
-
-                if have_scale and pair.get("interpolate", False):
-                    # We have defined scales, interpolate from f2 to scale of f1
-                    v2i = np.interp(s1, s2, v2)
-                    s2i = s1
-                else:
-                    # No interpolation, compare lengths
-                    v2i = v2
-                    s2i = s2
-                    if not (v1.shape == v2.shape):
-                        if self.debug>0:
-                            print("vector sizes do not match.")
-                        os.chdir(cwd)
-                        return False
 
                 if pair.get("trivial_allowed", False)==False:
                     # Trivial vectors are an error
@@ -388,40 +409,123 @@ class Validator:
                             print("first vector", vn1, "is trivial")
                         os.chdir(cwd)
                         return False
-                    if (v2i==0).all():
+                    if (v2==0).all():
                         if self.debug>0:
                             print("second vector", vn2, "is trivial")
                         os.chdir(cwd)
                         return False
 
-                # Compare components
-                a1 = np.abs(v1)
-                a2 = np.abs(v2i)
-                if refcomp=="point":
-                    a = np.where(a1>a2, a1, a2)
+                if s is None:
+                    # No interpolation, check vector length
+                    if not (v1.shape == v2.shape):
+                        if self.debug>0:
+                            print("vector sizes do not match.")
+                        os.chdir(cwd)
+                        return False
+                    
+                    # Construct artificial scale
+                    s1 = np.arange(v1.shape[0])
+                    s2 = np.arange(v2.shape[0])
+                    s = np.arange(v1.shape[0])
+                    v1i = v1
+                    v2i = v2
                 else:
-                    a = max(a1.max(), a2.max())*np.ones(a1.shape[0])
-                a = a * reltol
+                    # Interpolate
+                    v1i = np.interp(s, s1, v1)
+                    v2i = np.interp(s, s2, v2)
+                
+                # Compare components
+                if aux_data.get("dtw", False):
+                    # Dynamic time warping, import dtwsub n demand
+                    import dtwsub
+                    t1w, t2w, i1, if2 = dtwsub.subpixel_dtw(s, v1i, v2i)
+
+                    # alignment = dtw.dtw(
+                    #     v1i, v2i, 
+                    #     window_type="sakoechiba", window_args={"window_size": 20}
+                    # )
+                    # i1 = alignment.index1
+                    # i2 = alignment.index2
+                    # Maximal scale shift along path
+                    dt = np.abs(t1w-t2w).max()
+                    # Values to compare
+                    a1 = np.interp(t1w, s, v1i)
+                    a2 = np.interp(t2w, s, v2i)
+                    
+                    import matplotlib.pyplot as plt 
+                    plt.subplot(4,1,1)
+                    plt.plot(t1w, t1w-t2w)
+                    plt.subplot(4,1,2)
+                    plt.plot(t1w, a1)
+                    plt.plot(t2w, a2)
+                    plt.plot(s, v1i, marker='.')
+                    plt.plot(s, v2i, marker='.')
+                    plt.subplot(4,1,3)
+                    plt.plot(t1w, np.abs(a1-a2))
+                    plt.subplot(4,1,4)
+                    plt.plot(t1w, a1, marker='.')
+                    plt.plot(t2w, a2, marker='.')
+                    plt.show()
+                else:
+                    # No time warping
+                    i1 = np.arange(s.shape[0])
+                    if2 = np.arange(s.shape[0])
+                    dt = 0.0
+                    # Values to compare
+                    a1 = np.abs(v1i)
+                    a2 = np.abs(v2i)
+                
+                # Delta along path
+                delta = a1-a2
+                    
+                # Tolerance reference
+                if refcomp=="point":
+                    # Pointwise reference
+                    tolref = np.where(a1>a2, a1, a2)
+                else:
+                    # Global reference
+                    tolref = max(a1.max(), a2.max())*np.ones(a1.shape[0])
+                
+                # Tolerance, bound below by absolute tolerance
+                a = tolref * reltol
                 tol = np.where(a>abstol, a, abstol)
                 
-                delta = v1-v2i
+                # Absolute difference
                 abs_delta = np.abs(delta)
+                # Absolute difference wrt tolerance
                 abs_delta_tol = np.abs(delta/tol)
+                # Maximal absolute difeference wrt tolerance
                 max_delta_tol = abs_delta_tol.max()
                 
                 # Indices where abs(delta/tol) is maximal
                 ndxs = np.where(abs_delta_tol==max_delta_tol)[0] 
+
+                # Indices of maximal difference in v1i, v2i
+                pos1 = ndxs[0]
+                pos2 = ndxs[0]
+
+                # pos1, pos2 of maximal difference is not the same when DTW is used
+                if aux_data.get("dtw", False):
+                    pos1 = i1[pos1]
+                    pos2 = if2[pos2]
                 
                 # If abs(delta)>abstol at any of these indices, report details
                 if (abs_delta[ndxs]>=abstol).any():
                     pos = ndxs[0]
-                    print(" max delta/tol= {:.2e}".format(max_delta_tol), "ndx=", pos, end="")
+                    print(
+                        " max delta/tol= {:.2e}".format(max_delta_tol), 
+                        "ndx={:d}/{:f}".format(pos1, pos2), 
+                        end=""
+                    )
                     if have_scale:
-                        print(" scl1=", s1[pos], end="")
-                        # Print scl2 only if no interpolation is used
-                        if not pair.get("interpolate", False):
-                            print(" scl2=", s2[pos], end="")
-                        
+                        # pos2 may be fractional
+                        sp2 = np.interp(pos2, np.arange(s.shape[0]), s)
+                        print(" scl={:e}/{:e}".format(s[pos1], sp2), end="")
+                    
+                    if aux_data.get("dtw", False):
+                        print(" dscl={:e}".format(dt), end="")
+
+                # Check 
                 if (abs_delta<=tol).all():
                     if self.debug>0:
                         print(" OK")
@@ -432,23 +536,25 @@ class Validator:
                         import matplotlib.pyplot as plt 
 
                         fig1, ax1 = plt.subplots(2, 1, figsize=(6,9), dpi=100)
-                        fig1.axes[0].set_title("Differing waveforms (%s,%d)-(%s,%d)" % (fn1, n1, fn2, n2))
+                        fig1.axes[0].set_title("Differing waveforms ({:s},{:d})-({:s},{:d})".format(fn1, n1, fn2, n2))
                         if s1 is None:
                             # Default integer scale
                             s1 = np.arange(v1.shape[0])
                             s2i = np.arange(v2i.shape[0])
                         
                         if v1.dtype.kind == 'c' or v2i.dtype.kind == 'c':
-                            fig1.axes[0].plot(np.real(s1), np.abs(v1), label=vn1+" "+fn1)
-                            fig1.axes[0].plot(np.real(s2i), np.abs(v2i), label=vn2+" "+fn2)
+                            # Complex vectors, assume real scale, plot absolute
+                            fig1.axes[0].plot(np.real(s), np.abs(v1i), label=vn1+" "+fn1)
+                            fig1.axes[0].plot(np.real(s), np.abs(v2i), label=vn2+" "+fn2)
                         else:
-                            fig1.axes[0].plot(np.real(s1), v1, label=vn1+" "+fn1)
-                            fig1.axes[0].plot(np.real(s2i), v2i, label=vn2+" "+fn2)
+                            # Real vectors
+                            fig1.axes[0].plot(np.real(s), v1i, marker='.', label=vn1+" "+fn1)
+                            fig1.axes[0].plot(np.real(s), v2i, marker='.', label=vn2+" "+fn2)
                         fig1.axes[0].legend(loc="upper right")
                         
                         fig1.axes[1].set_title("Difference vs tolerance")
-                        fig1.axes[1].semilogy(np.real(s1), abs_delta, label="abs("+vn1+" - "+vn2+")")
-                        fig1.axes[1].semilogy(np.real(s1), tol, label="tolerance", color="red")
+                        fig1.axes[1].semilogy(np.real(s[i1]), abs_delta, marker='.', label="abs("+vn1+" - "+vn2+")")
+                        fig1.axes[1].semilogy(np.real(s[i1]), tol, marker='.', label="tolerance", color="red")
                         fig1.axes[1].legend(loc="upper right")
 
                         plt.show()

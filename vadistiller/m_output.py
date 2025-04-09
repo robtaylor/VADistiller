@@ -732,7 +732,7 @@ class VAOutputMixin:
             # Only global constants
             if cname!="const":
                 continue
-            const_name, _ = self.cfg["ckt_member_translate"][member]
+            const_name, _ = self.cfg["ckt_member_translate"][member][:2]
             # Inline replacement, no constant
             if const_name is None:
                 continue
@@ -741,7 +741,7 @@ class VAOutputMixin:
             if desc["verbatim"] is None:
                 continue
             txt += (" "*ind) + self.vaTypeMap[desc["type"]]+" "+desc["vaname"]+" = "+desc["verbatim"]+";\n"
-
+            
         # Encountered cp variables that map to global constants
         for varname, cname in sorted(list(self.data["cp_vars"])):
             const_name, xl = self.cfg["cp_var_translate"][varname]

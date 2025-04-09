@@ -347,7 +347,7 @@ class LoadMixin:
                 va2tup[cap_var] in self.cfg["numint_cddt"]
             ): 
                 # Voltage variable tuple
-                volt_var_tup, scale_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
+                volt_var_tup, scale_tup, unscale_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
 
                 # Resolve to VA name
                 volt_var = self._resolve_to_va(*volt_var_tup)
@@ -355,6 +355,10 @@ class LoadMixin:
                     scale_var = self._resolve_to_va(*scale_tup)
                 else:
                     scale_var is None
+                if unscale_tup is not None:
+                    unscale_var = self._resolve_to_va(*unscale_tup)
+                else:
+                    unscale_var is None
                 
                 # Handle as c ddt(v) - this is the way Meyer capacitances are handled
                 # Remove assignments to current variable
@@ -371,25 +375,30 @@ class LoadMixin:
                 for n1, p1, _ in Hierarchy(load_func).matches(node=pat, wildcard="_"):
                     p1.replace(c_ast.EmptyStatement())
                 
-                # Prepare block
+                # Prepare ddt block
                 if scale_var is not None:
-                    ddt_blk = c_ast.BinaryOp("/", 
-                        c_ast.FuncCall(c_ast.ID("ddt"), 
-                            c_ast.ExprList([
-                                c_ast.BinaryOp("*", 
-                                    c_ast.ID(scale_var), 
-                                    c_ast.ID(volt_var)
-                                )
-                            ])
-                        ), 
-                        c_ast.ID(scale_var)
+                    ddt_expr = c_ast.FuncCall(c_ast.ID("ddt"), 
+                        c_ast.ExprList([
+                            c_ast.BinaryOp("*", 
+                                c_ast.ID(scale_var), 
+                                c_ast.ID(volt_var)
+                            )
+                        ])
                     )
                 else:
-                    ddt_blk = c_ast.FuncCall(c_ast.ID("ddt"), 
+                    ddt_expr = c_ast.FuncCall(c_ast.ID("ddt"), 
                         c_ast.ExprList([
                             c_ast.ID(volt_var)
                         ])
                     )
+                
+                if unscale_var is not None:
+                    ddt_blk = c_ast.BinaryOp("/", 
+                        ddt_expr, 
+                        c_ast.ID(unscale_var)
+                    )
+                else:
+                    ddt_blk = ddt_expr
                     
                 blk = c_ast.Compound([
                     # gcap_var = 0;

@@ -60,6 +60,8 @@ class VADistiller(
         in the code where a ckt member os referenced. 
       * string holding Verilog-A expression into which the ckt member is translated. 
         C AST IDs will be abused for storing these strings in the AST. 
+      * an optional string specifying the forced C namespace for this ckt member. 
+        This is for forcing load local $simparams to become constant $simparams. 
     * cp_var_translate .. translation of cp_getvar() calls. Same as ckt_member_translate. 
       If the string into which the cp_getvar() call is translated is None, default 
       translation is performed, i.e. constant name is equal to cp_getvar name, 
@@ -188,8 +190,12 @@ class VADistiller(
       * (namespace, name) for ordinary namespace members or 
       * (namespace, name, index) for local variables
     * scaling factor to multiply voltage with before ddt(). After ddt() 
-      the result is divided by this factor. Must not be zero. Same syntax 
-      as for voltage variable must be used. If None scaling is not applied. 
+      the result is divided by unscaling factor. Same syntax as for 
+      voltage variable must be used. 
+      If None scaling is not applied. 
+    * unscaling_factor for dividing the ddt() result. Must not be 0. 
+      Same syntax as for voltage variable must be used. 
+      If None, unscaling is not applied. 
 	* opvar_model_var .. model structure pointer variable for translating 
 	  instance parameter getters (opvar assignment). If None, no translation 
 	  of model structure fields is performed. 
@@ -293,6 +299,7 @@ class VADistiller(
 
         # Set of ckt structure fields that were encountered and translated
         # Each field is a pair (field name, C namespace)
+        # Firlds that are not stored in a variable have None namespace
         self.data["ckt_members"] = set()
 
         # List of function definitions that will be dumped

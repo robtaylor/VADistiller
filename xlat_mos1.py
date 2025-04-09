@@ -124,6 +124,7 @@ equations do not go away even if simplified noise model is used.
         "inst": [
             ("double", "MOS1dcCurrent"), 
             ("double", "meyer_scale"), 
+            ("double", "meyer_unscale"), 
         ], 
     }, 
     # Model and instance parameters table
@@ -266,7 +267,13 @@ end
 [#load,0,vbd#] = [#mod,MOS1type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
         "PLACEHOLDER_REACT_BEFORE": """
-[#inst,meyer_scale#] = ([#load,0,OxideCap#]!=0)?[#load,0,OxideCap#]:1;
+if ([#load,0,OxideCap#]==0) begin
+    [#inst,meyer_scale#] = 0;
+    [#inst,meyer_unscale#] = 1;
+end else begin
+    [#inst,meyer_scale#] = [#load,0,OxideCap#];
+    [#inst,meyer_unscale#] = [#load,0,OxideCap#];
+end
         """, 
         "PLACEHOLDER_REACT_AFTER": "", 
     }, 
@@ -292,9 +299,9 @@ end
         #   (namespace, name) for ordinary namespace members or 
         #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "meyer_scale")), 
-        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "meyer_scale")), 
-        ("load", "capgb", 0): (("load", "vgb", 0), ("inst", "meyer_scale")), 
+        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale")), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale")), 
+        ("load", "capgb", 0): (("load", "vgb", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale")), 
     }, 
     # Jacobian terms to ignore (not removed from residuals)
     "exclude_jacobian_terms" : [
@@ -528,7 +535,7 @@ validation = {
         "testinv.cir": """
             * CMOS inverter
             .model nm nmos level=1
-            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + rsh=8 tox=500e-10 ld=0.21e-6 lambda=0.05
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=1 
             + cgso=2.8e-10 cgdo=2.8e-10 
@@ -537,7 +544,7 @@ validation = {
             + mjsw=0.3 kf=0.032f af=1
 
             .model pm pmos level=1
-            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + rsh=8 tox=500e-10 ld=0.21e-6 lambda=0.05
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=-1 
             + cgso=2.8e-10 cgdo=2.8e-10 
@@ -552,10 +559,12 @@ validation = {
             r1 out 0 r=100k
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
-            .options trtol=3.5 reltol=1e-6
+            * Need very tight tolerances because LTE and numerical integration 
+            * are different in builting SPICE3 models with Meyer capacitances. 
+            .options trtol=1.5 reltol=1e-7 
             .control
                 set filetype=binary
-                tran 50p 5u 0 50p uic
+                tran 5p 5u 0 5n uic
                 write traninv.raw
                 *rusage all
             .endc
@@ -564,7 +573,7 @@ validation = {
         "testinvva.cir": """
             * CMOS inverter - Verilog-A
             .model nm sp_mos1 type=1
-            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + rsh=8 tox=500e-10 ld=0.21e-6 lambda=0.05
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=1 
             + cgso=2.8e-10 cgdo=2.8e-10 
@@ -573,7 +582,7 @@ validation = {
             + mjsw=0.3 kf=0.032f af=1
 
             .model pm sp_mos1 type=-1
-            + rsh=8 tox=50e-10 ld=0.21e-6 lambda=0.05
+            + rsh=8 tox=500e-10 ld=0.21e-6 lambda=0.05
             + gamma=0.4 
             + nsub=35e14 uo=700 vto=-1 
             + cgso=2.8e-10 cgdo=2.8e-10 
@@ -588,11 +597,11 @@ validation = {
             r1 out 0 r=100k
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
-            .options trtol=2.5 reltol=1e-6
+            .options trtol=1.5 reltol=1e-7 
             .control
                 pre_osdi mos1.osdi
                 set filetype=binary
-                tran 50p 5u 0 50p uic
+                tran 5p 5u 0 5n uic
                 write traninvva.raw
                 *rusage all
             .endc
@@ -697,8 +706,8 @@ validation = {
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("v(out)", "v(out)", 1e-6, "global"), 
-                ("i(vdd)", "i(vdd)", 1e-12, "global"), 
+                ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
             ]
         },
     ]
@@ -723,6 +732,3 @@ def customize(dstl, config):
     pat = compiler.ccex("ckt->CKTgmin")
     for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
         p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
-    
-
-    

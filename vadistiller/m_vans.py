@@ -28,8 +28,9 @@ class VANamespaceMixin:
             # Get descriptor
             if member not in self.cfg["ckt_member_translate"]:
                 continue
-            const_name, xl = self.cfg["ckt_member_translate"][member]
-
+            tpl = self.cfg["ckt_member_translate"][member]
+            const_name, xl = tpl[:2]
+            
             # If no const_name, skip it
             if const_name is None:
                 continue

@@ -35,7 +35,7 @@ what = [
     "dio", 
     "jfet", 
 	"bjt", 
-	# "mos1", 
+	"mos1", 
 ]
 
 # Converter configuration
@@ -123,7 +123,7 @@ config = {
 		"CKTdefaultMosW":  ("defw", '$simparam("defw", 1e-4)'), 
 		"CKTdefaultMosAD":  ("defad", '$simparam("defad", 0)'), 
 		"CKTdefaultMosAS":  ("defas", '$simparam("defas", 0)'), 
-		"CKTfixLimit":  ("oldlimit", '$simparam("oldlimit", 0)'), 
+		"CKTfixLimit":  ("oldlimit", '$simparam("oldlimit", 0)', 'const'), 
     }, 
     # Tag reactive part of the model by default
     "tag_react_model": True, 

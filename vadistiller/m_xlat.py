@@ -197,27 +197,36 @@ class TranslationMixin:
         C namespace in data["ckt_members"]. 
         """
         xlat = {}
+
+        # Map from member -> C namespace name
+        cname_map = {}
         
         # We are going to abuse C AST identifiers for Verilog-A function calls
-        for member, (const_name, xl) in self.cfg["ckt_member_translate"].items():
+        for member, tup in self.cfg["ckt_member_translate"].items():
+            const_name, xl = tup[:2]
+            use_cname = cname
+            if len(tup)>2:
+                use_cname = tup[2]
             if const_name is None:
                 xlat[("circuit", member)] = xl
             else: 
-                if const_name in self.cname[cname]:
+                if const_name in self.cname[use_cname]:
                     # Exists, check for constant redefinition
-                    if self.cname[cname][const_name]["verbatim"] != xl:
+                    if self.cname[use_cname][const_name]["verbatim"] != xl:
                         raise Exception("Redefinition of constant "+const_name)
-                    vaname = self.cname[cname][const_name]["vaname"]
+                    vaname = self.cname[use_cname][const_name]["vaname"]
                 else:
                     # Register it
-                    tag = self._c_add(cname, const_name, { "type": "double", "verbatim": xl })
+                    tag = self._c_add(use_cname, const_name, { "type": "double", "verbatim": xl })
                     if tag is None:
-                        raise Exception("Failed to register ckt member "+member+" in "+cname)
+                        raise Exception("Failed to register ckt member "+member+" in "+use_cname)
                     # Register vaname
-                    vaname = self._va_add(cname, tag)
+                    vaname = self._va_add(use_cname, tag)
                 
                 xlat[("circuit", member)] = vaname
+                cname_map[member] = use_cname
         
+        # Translate into vaname (stored in variable) or xl (not stored)
         xl = transform.StructRefTranslator(
             { ckt_var: "circuit" }, 
             xlat
@@ -225,7 +234,8 @@ class TranslationMixin:
         xl(ast)
         
         for _, member in xl.encountered:
-            self.data["ckt_members"].add((member, cname))
+            used_cname = cname_map.get(member, None)
+            self.data["ckt_members"].add((member, used_cname))
 
     def _state_access_pattern(self, ckt_var, instance_var, ndx, state_def, explicit_zero=False):
         """

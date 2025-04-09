@@ -915,8 +915,8 @@ validation = {
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("v(c)", "v(c)", 1e-6, "global"), 
-                ("i(vcc)", "i(vcc)", 1e-12, "global"), 
+                ("v(c)", "v(c)", 1e-6, {"tolref": "global"}), 
+                ("i(vcc)", "i(vcc)", 1e-12, {"tolref": "global"}), 
             ]
         },
         {	
@@ -927,8 +927,8 @@ validation = {
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("v(c)", "v(c)", 1e-6, "global"), 
-                ("i(vcc)", "i(vcc)", 1e-12, "global"), 
+                ("v(c)", "v(c)", 1e-6, {"tolref": "global"}), 
+                ("i(vcc)", "i(vcc)", 1e-12, {"tolref": "global"}), 
             ]
         },
         {	
