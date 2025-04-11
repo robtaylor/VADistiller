@@ -527,7 +527,12 @@ class NoiseMixin:
         # Translate states from state vector
         self._translate_states(noise_func, in_ckt_var, instance_var)
 
+        if self.has_goto(noise_func):
+            print(compiler.dump_c(noise_func))
+            raise Exception("Unhandled goto found in noise function.")
+        
         # Cleanup
+        self._remove_labels(noise_func)
         self._cleanup_statements(noise_func)
 
         # If first statement is 

@@ -278,6 +278,7 @@ class VAOutputMixin:
             )
 
             # Cleanup
+            self._remove_labels(script)
             self._cleanup_statements(script)
 
             txt += dumper(out) + "\n"
@@ -372,6 +373,7 @@ class VAOutputMixin:
             ckt_var, obj_var, val_var, script = p["script"]
 
             # Cleanup
+            self._remove_labels(script)
             self._cleanup_statements(script)
 
             txt = dumper(script) + "\n"

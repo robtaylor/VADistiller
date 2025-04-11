@@ -1032,7 +1032,12 @@ class LoadMixin:
         # Translate output
         self._process_messages(load_func)
         
+        if self.has_goto(load_func):
+            print(compiler.dump_c(load_func))
+            raise Exception("Unhandled goto found in load function.")
+
         # Cleanup
+        self._remove_labels(load_func)
         self._cleanup_statements(load_func)
 
         # Add residual contributions block at the end

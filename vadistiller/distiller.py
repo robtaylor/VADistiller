@@ -4,7 +4,7 @@
 
 from . import m_loading, m_basics, m_structs, m_params, m_vans
 from . import m_setup, m_temp, m_load, m_noise, m_xlat, m_msgs
-from . import m_opt_par, m_output, m_toplevel
+from . import m_opt_par, m_output, m_toplevel, m_goto
 
 class VADistiller(
     # Derive class from mixins
@@ -21,7 +21,8 @@ class VADistiller(
     m_msgs.MessagesMixin, 
     m_opt_par.OptParMixin, 
     m_output.VAOutputMixin, 
-    m_toplevel.ToplevelMixin
+    m_toplevel.ToplevelMixin, 
+    m_goto.GotoMixin
 ):
     """
     Main Verilog-A Distiller class.  

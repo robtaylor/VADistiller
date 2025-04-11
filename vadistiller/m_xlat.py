@@ -644,7 +644,12 @@ class TranslationMixin:
         
         # Currently we do not handle block-local declarations
 
+        if self.has_goto(funcdef):
+            print(compiler.dump_c(funcdef))
+            raise Exception("Unhandled goto found in function "+funcname)
+
         # Cleanup
+        self._remove_labels(funcdef)
         self._cleanup_statements(funcdef, keep_return=True)
 
         # Add opaque arg declarations

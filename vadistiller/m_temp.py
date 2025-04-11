@@ -66,7 +66,14 @@ class TempMixin:
 
         # Translate output
         self._process_messages(temp_func)
+
+        if self.has_goto(temp_func):
+            print(compiler.dump_c(temp_func))
+            raise Exception("Unhandled goto found in temp function.")
         
         # Cleanup
+        self._remove_labels(temp_func)
         self._cleanup_statements(temp_func)
+
+        
 
