@@ -728,6 +728,23 @@ def customize(dstl, config):
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
 
+    # Troublesome if-goto part
+    # Tail merge troublesome if    
+    cond_pat = compiler.ccex("model->MOS2maxDriftVel <= 0")
+    ifnode, placement, _ = astlib.Hierarchy(lfunc).first(
+        lambda node: isinstance(node, c_ast.If) and 
+        astlib.compare_nodes(cond_pat, node.cond)
+    )
+    dstl._if_tail_merge(placement)
+    dstl._merge_if_goto(lfunc, "line610")
+    dstl._goto_if_tail_block_transform(lfunc, "line610")
+    stmts = dstl._get_labelled_if_block_statements(lfunc, "line610")
+    for n, p, _ in astlib.Hierarchy(lfunc).matches(
+        lambda node: isinstance(node, c_ast.Goto) and 
+        node.name == "line610"
+    ):
+        p.replace(c_ast.Compound(stmts))
+    
     # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
     pat = compiler.ccex("ckt->CKTgmin")
     for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):

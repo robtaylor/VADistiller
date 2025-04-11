@@ -436,6 +436,9 @@ class SetupMixin:
         # Translate output 
         self._process_messages(setup_func)
 
+        # Check if labels are reachable
+        self._check_label_reachability(setup_func)
+
         if self.has_goto(setup_func):
             print(compiler.dump_c(setup_func))
             raise Exception("Unhandled goto found in setup function.")

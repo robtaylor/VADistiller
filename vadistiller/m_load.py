@@ -1032,6 +1032,12 @@ class LoadMixin:
         # Translate output
         self._process_messages(load_func)
         
+        # Check if labels are reachable
+        self._check_label_reachability(load_func)
+
+        # Transform gotos
+        self._transform_gotos(load_func)
+
         if self.has_goto(load_func):
             print(compiler.dump_c(load_func))
             raise Exception("Unhandled goto found in load function.")

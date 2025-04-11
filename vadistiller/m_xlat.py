@@ -644,6 +644,9 @@ class TranslationMixin:
         
         # Currently we do not handle block-local declarations
 
+        # Check if labels are reachable
+        self._check_label_reachability(funcdef)
+
         if self.has_goto(funcdef):
             print(compiler.dump_c(funcdef))
             raise Exception("Unhandled goto found in function "+funcname)
