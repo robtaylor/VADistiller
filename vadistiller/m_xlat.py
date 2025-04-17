@@ -354,23 +354,30 @@ class TranslationMixin:
             if len(args)==2:
                 cname, name = args
                 ndx = None
+                spec = (cname, name)
             elif len(args)==3:
                 cname, ndx, name = args
                 ndx = int(ndx)
+                spec = (cname, (name, ndx))
             else:
                 raise Exception("Placeholder "+sub+" has incorrect format")
             
             if cname not in self.cname:
                 raise Exception("Namespace "+cname+" not found")
             
-            if len(args)==2:
-                if name not in self.cname[cname]:
-                    raise Exception("Name "+name+" not found in namespace "+cname)
-                nsname = self.cname[cname][name]["vaname"]
-            else:
-                if (name, ndx) not in self.cname[cname]:
-                    raise Exception("Name "+name+" not found in namespace "+cname+" (index="+str(ndx)+")")
-                nsname = self.cname[cname][(name, ndx)]["vaname"]
+            # Check for replacement spec
+            if spec in self.cname_replacements:
+                spec = self.cname_replacements[spec]
+            elif spec in self.cname_replacements_flags:
+                spec = self.cname_replacements_flags[spec]
+            
+            # Get cname and key
+            cname, key = spec
+
+            # Get VA name
+            if key not in self.cname[cname]:
+                raise Exception("Key "+str(key)+"not found in namespace "+cname)
+            nsname = self.cname[cname][key]["vaname"]
 
             frag = m.string[:m.start()] + nsname + m.string[m.end():]
 

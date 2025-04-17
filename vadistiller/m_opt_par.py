@@ -335,17 +335,28 @@ class OptParMixin:
             if "defaulting" in p and p["defaulting"] is not None:
                 p["defaulting"].replace(c_ast.EmptyStatement())
 
+            # Store removed field key
+            removed_key = self.vanames[vaname]
+
             # Remove structure field from namespace
             self._va_remove(vaname)
 
             # Remove setter (prevents generation of field assignment code)
             p["script"] = None
 
+            # Add to translator of eliminated cname entries
+            self.cname_replacements[removed_key] = (ns, p["name"])
+
             # Create translator
             pfield_xlat[vaname] = p["name"]
 
+        if self.debug:
+            print("  Eliminated structure members")
+            for key, replacement in self.cname_replacements.items():
+                print("    ", key, "->", replacement)
+        
         # Find given flag fields that will be replaced with $param_given(name). 
-        # Such given flags must never be assigned to to. 
+        # Such given flags must never be assigned to. 
         # Remove given flag field for parameter descriptor. 
         # Remove structure field from namespace. 
         given_xlat = {}
@@ -364,12 +375,22 @@ class OptParMixin:
             # Remove givenFlag from p
             del p["givenFlag"]
 
+            # Remember key
+            key = self.vanames[vaname]
+
             # Remove from C and VA namespace
             self._va_remove(vaname)
 
+            self.cname_replacements_flags[key] = (ns, p["name"])
+
             # Add to translator vaname -> param name
             given_xlat[vaname] = p["name"]
-
+        
+        if self.debug:
+            print("  Eliminated given flags")
+            for key, replacement in self.cname_replacements_flags.items():
+                print("    ", key, "->", "$param_given", replacement)
+        
         # Do the translation in setters/getters, simplify code
         for kind in [ "mptab", "iptab" ]:
             for p in self.data[kind]:

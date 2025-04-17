@@ -238,7 +238,7 @@ equations do not go away even if simplified noise model is used.
 [#state,MOS2vbd#] = [#mod,MOS2type#] * $limit(V(b, d_int), DEVlimitOldGet);
 
 /* Simplified von value used in limiting, does not require introduction of a hidden state */
-[#load,0,factor#] = 0.125*[#mpar,delta#]*2.0*3.14159265358979323846*(11.7 * 8.854214871e-12)/ 
+[#load,0,factor#] = 0.125*[#mod,MOS2narrowFactor#]*2.0*3.14159265358979323846*(11.7 * 8.854214871e-12)/ 
                     [#load,0,OxideCap#]*[#load,0,EffectiveLength#];
 [#load,0,vbin#] = [#inst,MOS2tVbi#]*[#mod,MOS2type#]+[#load,0,factor#]*[#load,0,phiMinVbs#];
 [#load,0,von#] = [#load,0,vbin#];

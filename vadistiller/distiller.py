@@ -389,6 +389,15 @@ class VADistiller(
         # Conflicting local variables are renamed into 
         # <C namespace prefix><occurrence index>_<C name>. 
         self.vanames = {}
+
+        # Translator of eliminated cname entries
+        # Keys are tuples (cname, key) of eliminated entries, 
+        # values are replacements in form of (cname, key). 
+        self.cname_replacements = {}
+
+        # Translator of eliminated given flags
+        # Same key, value meaning as for cname_replacements
+        self.cname_replacements_flags = {}
         
         # Initialize distiller
         self._prepare_basics()
