@@ -514,7 +514,7 @@ class NodeVisitor:
             if visitor is None:
                 if self._strict:
                     print(dump_c(node))
-                    raise Exception(str(node.coord)+" : Unsupported node")
+                    raise Exception(str(node.coord)+" : Unsupported node "+str(type(node)))
                 else:
                     visitor = self.visit_children
 

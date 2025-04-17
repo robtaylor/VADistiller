@@ -296,7 +296,7 @@ class GotoMixin:
 
         # Register destination variable if there are targeted labels
         if len(label_vars)>0:
-            key = self._c_add(cname, "goto_destination", { "type": "int" }, with_index=True)
+            key = self._c_add(cname, "goto_destination", { "type": "int", "init": "-1" }, with_index=True)
             goto_destination = self._va_add(cname, key)
 
         # For each goto go up hierarchy, split trailing blocks and wrap obtained fragments. 
@@ -380,11 +380,11 @@ class GotoMixin:
                         ):
                             enclosed_labels.add(lnode.name)
                         # Create condition
-                        cond = c_ast.BinaryOp("<", c_ast.ID("goto_destination"), c_ast.Constant("int", "0"))
+                        cond = c_ast.BinaryOp("<", c_ast.ID(goto_destination), c_ast.Constant("int", "0"))
                         for l in enclosed_labels:
                             cond = c_ast.BinaryOp("||", cond, c_ast.BinaryOp(
                                 "==", 
-                                c_ast.ID("goto_destination"), 
+                                c_ast.ID(goto_destination), 
                                 c_ast.ID(label_vars[l])
                                 )
                             )
@@ -433,6 +433,16 @@ class GotoMixin:
                 )
             )
         
+        # Insert goto_destination = -1 at all labels
+        for n, p, _ in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Label) and
+            node.name in label_vars
+        ):
+            n.stmt = c_ast.Compound([
+                c_ast.Assignment("=", c_ast.ID(goto_destination), c_ast.Constant("ini", "-1")), 
+                n.stmt
+            ])
+
         with open("after.txt", "w") as f:
             f.write(compiler.dump_c(ast))
         

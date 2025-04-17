@@ -920,7 +920,7 @@ def if_continue_tail_transform(ast):
         # Put trailing sttements under if
         n.iftrue = c_ast.Compound(trailing)
 
-def unroll_for(placement, has_exit_cond=True, count=None):
+def unroll_for(placement, has_exit_cond=True, count=None, keep_counter=True):
     """
     Unroll for loops with a fixed number of iterations.  
 
@@ -930,6 +930,9 @@ def unroll_for(placement, has_exit_cond=True, count=None):
     *count* is the number of times the loop should be unrolled. 
     None means that the number of times will be deduced from 
     start and stop value. 
+
+    *keep_counter* forces the counter variable to be included 
+    in the unrolled loop. 
 
     Takes for loop's placement as input. 
     """
@@ -994,44 +997,66 @@ def unroll_for(placement, has_exit_cond=True, count=None):
         ii = start
         
         # Cannot replace counter with concrete values
-        if ii is None:
+        if keep_counter:
             blk.append(init)
         
         for _ in range(repetitions):
-            # Can we replace counter with concrete values
+            loop_iter =  c_ast.Compound([copy.deepcopy(stmt)])
+            # Can we replace counter with concrete values 
             if ii is not None:
-                # Yes
-                loop_iter =  c_ast.Compound([copy.deepcopy(stmt)])
-                # Replace ii
+                # Yes, replace it
                 for n1, pl1, _ in Hierarchy(loop_iter).matches(
                     lambda node: isinstance(node, c_ast.ID) and 
                     node.name==counter_name                     
                 ):
                     pl1.replace(c_ast.Constant("int", str(ii)))
-            else:
-                # No
-                loop_iter =  c_ast.Compound(copy.deepcopy([stmt, nxt]))
             
+            # We cannot replace counter with concrete values or we want to keep the counter
+            if ii is None or keep_counter: 
+                # Add counter increment statement
+                incr_iter = copy.deepcopy(nxt)
+                # Can we replace counter with concrete value
+                if ii is not None:
+                    # Do it, but only on RHS
+                    for n1, pl1, _ in Hierarchy(incr_iter).matches(
+                        lambda node: isinstance(node, c_ast.Assignment)
+                    ):
+                        for n2, pl2, _ in Hierarchy(n1.rvalue).matches(
+                            lambda node: isinstance(node, c_ast.ID) and 
+                            node.name==counter_name      
+                        ):
+                            pl2.replace(c_ast.Constant("int", str(ii)))
+                loop_iter.block_items.append(incr_iter)
+            
+            # Start with no condition
             test_cond = None
-            if start is None or end is None:
-                # Loop stops depending on some variable whose value is not known before runtime
+
+            # Loop stops depending on some variable whose value is not known before runtime
+            # or we are forced to keep the counter variable. 
+            if start is None or end is None or keep_counter:
+                # Add loop condition. 
                 test_cond = cond
             
+            # Do we have an exit condition (if .. break as last statement in loop)
             if has_exit_cond:
+                # Add negated exit ondition
                 if test_cond is None:
                     test_cond = c_ast.UnaryOp("!", exit_cond)
                 else: 
                     test_cond = c_ast.BinaryOp("&&", test_cond, c_ast.UnaryOp("!", exit_cond))
 
+            # Unrolled loop body wrapped in condition
             if test_cond is not None:
-                blk.append(c_ast.If(test_cond, loop_iter, None))
+                blk.append(c_ast.If(copy.deepcopy(test_cond), loop_iter, None))
             else:
                 blk.append(loop_iter)
             
             if ii is not None:
                 ii += 1
-
+            
+        print(dump_c(c_ast.Compound(blk)))
         placement.replace(c_ast.Compound(blk))
+        
 
 def scalarize_indexed_arrays(ast):
     """
