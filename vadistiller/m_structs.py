@@ -294,7 +294,7 @@ class StructsMixin:
                         print("  Adding", c_namespace, "field", name, "of type", type_name)
                     self._c_add(c_namespace, name, { "type": type_name })
 
-    def _graft_fields(self, grafts, cname, warn=True):
+    def _graft_fields(self, grafts, cname, warn=True, map_now=False):
         """
         Graft structure fields specified in *grafts* into namespace *cname*. 
 
@@ -304,14 +304,36 @@ class StructsMixin:
         
         If *warn* is False does not warn when replacing an existing field. 
         """
-        for type_name, name in grafts:
+        for graft in grafts:
+            type_name, name = graft[:2]
+            dim = None
+            ndx = None
+            init = None
+            if len(graft)>2:
+                dim = graft[2]
+            if len(graft)>3:
+                ndx = graft[3]
+            if len(graft)>4:
+                init = graft[4]
+
+            key = name if ndx is None else (name, ndx)
             if name in self.cname[cname]:
                 if self.debug>0 and warn:
-                    print("  Warning: replacing an existing field", name, "in", cname)
+                    print("  Warning: replacing an existing field", key, "in", cname)
             if self.debug>0:
-                print("  Grafting field", name, "of type", type_name, "into", cname)
-            
-            self.cname[cname][name] = { "type": type_name }
-            
+                print("  Grafting field", key, "of type", type_name, "dim=", dim, "into", cname, "init=", init)
 
-    
+            content = { "type": type_name }
+            if dim is not None:
+                content["dim"] = dim
+            if init is not None:
+                content["init"] = init
+                
+            self.cname[cname][key] = content
+
+            # Map to VA namespace now
+            if map_now:
+                vaname = self._va_add(cname, key)
+                if warn and vaname!=name:
+                    print("Warning: grafted field name changed "+name+" -> "+vaname)
+            

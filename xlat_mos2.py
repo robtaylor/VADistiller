@@ -31,12 +31,12 @@ config = {
     "tree_patches": {
         "ask": [
             # opvars access model parameters
-            ("MOS1modPtr(here);", "model;"), 
+            ("MOS2modPtr(here);", "model;"), 
         ], 
         "setup": [
             # Weird given flag that is always 0
-            ("here->MOS1vdsatGiven;", "0;"), 
-            ("here->MOS1vonGiven;", "0;"), 
+            ("here->MOS2vdsatGiven;", "0;"), 
+            # ("here->MOS1vonGiven;", "0;"), 
         ], 
         "temp": [
             # No need to do return after $fatal()
@@ -96,8 +96,8 @@ equations do not go away even if simplified noise model is used.
     ], 
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": { 
-        "drain": "d_int", 
-        "source": "s_int"
+        "internal#drain": "d_int", 
+        "internal#source": "s_int"
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
     "flows_xlat": {}, 
@@ -118,7 +118,7 @@ equations do not go away even if simplified noise model is used.
     # Graft c namespace entries
     "graft_cname": {
         "mod": [
-            # MOS1type was removed when we ignored nmos and pmos parameters
+            # MOS2type was removed when we ignored nmos and pmos parameters
             ("int", "MOS2type"), 
         ], 
         "inst": [
@@ -126,6 +126,11 @@ equations do not go away even if simplified noise model is used.
             ("double", "meyer_scale"), 
             ("double", "meyer_unscale"), 
         ], 
+        "load": [
+            # These two arrays are global, need to graft them
+            ("double", "sig1", 4, 0, [ "1", "-1", "1", "-1" ]), 
+            ("double", "sig2", 4, 0, [ "1", "1", "-1", "-1" ]), 
+        ]
     }, 
     # Model and instance parameters table
     "model_params_table": "MOS2mPTable", 
@@ -197,8 +202,8 @@ equations do not go away even if simplified noise model is used.
             "type": "int", 
             "opvar": False, 
             "default": "1",
-            "member_name" : "MOS1type", 
-            "vascript": "MOS1type = type;", 
+            "member_name" : "MOS2type", 
+            "vascript": "MOS2type = type;", 
         }, 
     },
     "graft_instance_params": {}, 
@@ -227,44 +232,32 @@ equations do not go away even if simplified noise model is used.
         # Retrieves the previous state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
 /* Previous vgs, vds, vbs, and vbd */
-[#state,MOS1vgs#] = [#mod,MOS1type#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,MOS1vds#] = [#mod,MOS1type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,MOS1vbs#] = [#mod,MOS1type#] * $limit(V(b, s_int), DEVlimitOldGet);
-[#state,MOS1vbd#] = [#mod,MOS1type#] * $limit(V(b, d_int), DEVlimitOldGet);
+[#state,MOS2vgs#] = [#mod,MOS2type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,MOS2vds#] = [#mod,MOS2type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,MOS2vbs#] = [#mod,MOS2type#] * $limit(V(b, s_int), DEVlimitOldGet);
+[#state,MOS2vbd#] = [#mod,MOS2type#] * $limit(V(b, d_int), DEVlimitOldGet);
 
-/* Previous mode */
-if ([#state,MOS1vds#] >= 0) begin
-    /* normal mode */
-    [#inst,MOS1mode#] = 1;
-end else begin
-    /* inverse mode */
-    [#inst,MOS1mode#] = -1;
-end
-
-/* Recompute previous von */
-if (([#inst,MOS1mode#]==1?[#state,MOS1vbs#]:[#state,MOS1vbd#]) <= 0 ) begin
-    [#load,0,sarg#]=sqrt([#inst,MOS1tPhi#]-([#inst,MOS1mode#]==1?[#state,MOS1vbs#]:[#state,MOS1vbd#]));
-end else begin
-    [#load,0,sarg#]=sqrt([#inst,MOS1tPhi#]);
-    [#load,0,sarg#]=[#load,0,sarg#]-([#inst,MOS1mode#]?[#state,MOS1vbs#]:[#state,MOS1vbd#])/([#load,0,sarg#]+[#load,0,sarg#]);
-    [#load,0,sarg#]=max(0,[#load,0,sarg#]);
-end
-[#inst,MOS1von#]=([#inst,MOS1tVbi#]*[#mod,MOS1type#])+[#mod,MOS1gamma#]*[#load,0,sarg#];
+/* Simplified von value used in limiting, does not require introduction of a hidden state */
+[#load,0,factor#] = 0.125*[#mpar,delta#]*2.0*3.14159265358979323846*(11.7 * 8.854214871e-12)/ 
+                    [#load,0,OxideCap#]*[#load,0,EffectiveLength#];
+[#load,0,vbin#] = [#inst,MOS2tVbi#]*[#mod,MOS2type#]+[#load,0,factor#]*[#load,0,phiMinVbs#];
+[#load,0,von#] = [#load,0,vbin#];
+[#inst,MOS2von#] = [#mod,MOS2type#]*von;
         """, 
         # Stores the new state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
     [#load,0,vbs#] = -1;
-    [#load,0,vgs#] = [#mod,MOS1type#] * [#inst,MOS1tVto#];
+    [#load,0,vgs#] = [#mod,MOS2type#] * [#inst,MOS2tVto#];
     [#load,0,vds#] = 0;
     [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
 end
 
-[#load,0,vgs#] = [#mod,MOS1type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vds#] = [#mod,MOS1type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vds#], [#load,0,limited#]);
-[#load,0,vbs#] = [#mod,MOS1type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbs#], [#load,0,limited#]);
-[#load,0,vbd#] = [#mod,MOS1type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS1type#] * [#load,0,vbd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,MOS2type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,MOS2type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vbs#] = [#mod,MOS2type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vbs#], [#load,0,limited#]);
+[#load,0,vbd#] = [#mod,MOS2type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
         "PLACEHOLDER_REACT_BEFORE": """
 if ([#load,0,OxideCap#]==0) begin
@@ -279,10 +272,10 @@ end
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
-        ( "setup", "MOS1setup" ), 
-        ( "temp", "MOS1temp" ), 
-        ( "load", "MOS1load" ), 
-        ( "noise", "MOS1noise" ), 
+        ( "setup", "MOS2setup" ), 
+        ( "temp", "MOS2temp" ), 
+        ( "load", "MOS2load" ), 
+        ( "noise", "MOS2noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {}, 
@@ -745,7 +738,28 @@ def customize(dstl, config):
     ):
         p.replace(c_ast.Compound(stmts))
     
+    # Unroll first inner loop
+    fl = transform.find_for(lfunc, 2)
+    transform.if_continue_tail_transform(fl.node())
+    transform.unroll_for(fl, has_exit_cond=False)
+
+    # Unroll second inner loop (first loop is unrolled, so 
+    # the second loop has not the index of the first one)
+    fl = transform.find_for(lfunc, 2)
+    transform.if_continue_tail_transform(fl.node())
+    transform.unroll_for(fl, has_exit_cond=False, count=8)
+    
     # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
     pat = compiler.ccex("ckt->CKTgmin")
     for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
         p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
+
+def customize_post(dstl, config):
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    transform.scalarize_indexed_arrays(lfunc)
+    dstl.scalarize_indexed_array_assignments(lfunc, "load")
+    print(compiler.dump_c(lfunc))
+    # 1/0
+
+    

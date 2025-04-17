@@ -134,6 +134,27 @@ class VANamespaceMixin:
         """
         if name in self.cname[cname]:
             del self.cname[cname][name]
+    
+    def _va_comp_check(self, name, n=None):
+        """
+        Check if all VA names of the form *name*_number where
+        number is 0..n-1 are not taken. 
+
+        If *n* is None checks if the name is not taken. 
+
+        Returns None if there is not conflict. 
+
+        In case of conflict returns existing VA name. 
+        """
+        if n is None:
+            return name if name in self.vanames else None
+
+        for ii in range(n):
+            comp = name + "_" + str(n)
+            if comp in self.vanames:
+                return comp
+
+        return None
 
     def _va_add(self, cname, name):
         """
@@ -165,10 +186,14 @@ class VANamespaceMixin:
         else:
             vaname = name
             ndx = None
-        
+
+        # Is it an array
+        size = self.cname[cname][name].get("dim", None)
         prefix = self.prefix[cname] if cname in self.prefix else None
         # Do we need disambiguation? 
-        if vaname in self.vanames:
+        # if vaname in self.vanames:
+        existing = self._va_comp_check(vaname, size)
+        if existing is not None:
             # Can we disambiguate? 
             if prefix is not None:
                 # Add prefix
@@ -182,14 +207,22 @@ class VANamespaceMixin:
                 else:
                     vaname = prefix+"_"+vaname
 
-        if vaname in self.vanames:
-            data = self.vanames[vaname]
-            raise Exception("Symbol "+vaname+" conflicts with an existing symbol "+data[1]+" from C namespace "+data[0])
+        # if vaname in self.vanames:
+        existing = self._va_comp_check(vaname, size)
+        if existing is not None:
+            data = self.vanames[existing]
+            if size is None:
+                raise Exception("Symbol "+vaname+" conflicts with an existing symbol "+data[1]+" from C namespace "+data[0])
+            else: 
+                raise Exception("Symbol "+vaname+", array size="+str(size)+" conflicts with an existing symbol "+data[1]+" from C namespace "+data[0])
         
         self.vanames[vaname] = (cname, name)
         if self.debug>0:
             typename = self.cname[cname][name]["type"]
-            print("  Adding VA identifier "+cname+":"+str(name), "->", vaname, "("+typename+")")
+            if size is None:
+                print("  Adding VA identifier "+cname+":"+str(name), "->", vaname, "("+typename+")")
+            else:
+                print("  Adding VA identifier "+cname+":"+str(name), "array size=",str(size), "->", vaname, "("+typename+")")
         
         self.cname[cname][name]["vaname"] = vaname
         
@@ -239,15 +272,28 @@ class VANamespaceMixin:
             # Catch all declarations
             xlator = {}
             for ii, stmt in enumerate(blk.block_items):
+                name = None
+                type_name = None
+                size = None
                 if (
                     isinstance(stmt, c_ast.Decl) and
                     isinstance(stmt.type, c_ast.TypeDecl) and
                     isinstance(stmt.type.type, c_ast.IdentifierType)
                 ):
+                    # Scalar
                     name = stmt.name
                     type_name = stmt.type.type.names
-                    if not isinstance(type_name, list):
-                        continue
+                elif (
+                    isinstance(stmt, c_ast.Decl) and
+                    isinstance(stmt.type, c_ast.ArrayDecl) and
+                    isinstance(stmt.type.type, c_ast.TypeDecl)
+                ):
+                    # Array
+                    name = stmt.name
+                    type_name = stmt.type.type.type.names
+                    size = int(stmt.type.dim.value)
+                
+                if name is not None and isinstance(type_name, list):    
                     # Unwrap
                     type_name = type_name[0]
                     # Leave unknown types unchanged
@@ -257,12 +303,16 @@ class VANamespaceMixin:
                         continue
                     
                     # Add to namespace, disambiguate with index
-                    key = self._c_add(cname, name, { "type": type_name, "block": blk_ndx }, with_index=True)
+                    if size is None: 
+                        key = self._c_add(cname, name, { "type": type_name, "block": blk_ndx }, with_index=True)
+                    else:
+                        key = self._c_add(cname, name, { "type": type_name, "block": blk_ndx, "dim": size }, with_index=True)
                     
                     # Now add to Verilog-A namespace
                     vaname = self._va_add(cname, key)
-                    
+
                     # Remove declaration, replace with initialization
+                    # Array initialization is not handled at this time
                     if stmt.init is not None:
                         blk.block_items[ii] = c_ast.Assignment("=", 
                             c_ast.ID(vaname), stmt.init
@@ -273,10 +323,12 @@ class VANamespaceMixin:
                     # Create translator if needed
                     if vaname != name:
                         xlator[name] = vaname
-                    
             # Translate variables in this block
             xlator = transform.VariableTranslator(xlator)
             xlator(blk)
 
             blk_ndx += 1 
-    
+
+        # Graft stuff
+        if cname in self.cfg["graft_cname"]:
+            self._graft_fields(self.cfg["graft_cname"][cname], cname, map_now=True)

@@ -118,6 +118,9 @@ class VADistiller(
       C namespace name is the key. Values are lists of tuples with members
       * C type
       * C name
+      * optional array size (None means it is a scalar)
+      * optional block index (for local variables)
+      * optional initializer (None meand no initializer)
     * model_params_table .. model parameter table name
     * instance_params_table .. instance parameter table name
     * ignore .. dictionary of C namespace entries to ignore.
@@ -322,8 +325,11 @@ class VADistiller(
         # namespace, but they all have the 'type' member which can be 
         # 'int', 'double', 'node'. Mapped C namespace members also have the 
         # 'vaname' member that specifies the corresponding Verilog-A name. 
+        # If variable is a 1-D array, 'dim' specifies its size. 
+        # Higher diemnsional arrays are not supported. 
         # The 'init' member can be specified for local variables to set 
         # the value (raw string) to which the variable is initialized. 
+        # For arrays this is a list of strings. 
         # Reserved C namespaces 
         #   const    .. global constants
         #   lconst   .. load function constants (updated before each load)

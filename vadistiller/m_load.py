@@ -1036,7 +1036,7 @@ class LoadMixin:
         self._check_label_reachability(load_func)
 
         # Transform gotos
-        self._transform_gotos(load_func)
+        self._transform_gotos(load_func, "load")
 
         if self.has_goto(load_func):
             print(compiler.dump_c(load_func))

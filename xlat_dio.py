@@ -482,4 +482,6 @@ def customize(dstl, config):
 def customize_post(dstl, config):
     # Unroll for loop in DIOtemp
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
-    transform.unroll_for(tfunc)
+    fl = transform.find_for(tfunc, 0)
+    transform.unroll_for(fl, has_exit_cond=True)
+    

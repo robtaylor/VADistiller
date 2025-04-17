@@ -185,7 +185,53 @@ class GotoMixin:
                 return stmts
 
         return None
-          
+    
+    # Do not use - may wrap labels into an if/else branch
+    # which makes the goto transformation impossible. 
+    def _if_goto_tail_wrap(self, ast):
+        """
+        Transform 
+            { ... if (cond) goto label; ... }
+        into 
+            { ... if (cond) goto label; else { ... } }
+        """
+        # Ifs that were processed
+        flagged = set()
+        done = False
+        
+        # Handle all ifs that match the pattern
+        while not done:
+            # Look for compounds
+            for n, p, _ in Hierarchy(ast).matches(
+                lambda node: isinstance(node, c_ast.Compound)
+            ):
+                # First unprocessed if that matches the pattern
+                n1, p1, _ = Hierarchy(n).first(
+                    lambda node: isinstance(node, c_ast.If) and 
+                        node not in flagged and (
+                        isinstance(node.iftrue, c_ast.Goto) or
+                        (
+                            isinstance(node.iftrue, c_ast.Compound) and
+                            len(node.iftrue.block_items)>0 and 
+                            isinstance(node.iftrue.block_items[0], c_ast.Goto)
+                        ) 
+                    )
+                )
+
+                # No such if
+                if n1 is None:
+                    done = True
+                    break
+                
+                # Collect tail statements
+                if isinstance(p1.parent, c_ast.Compound):
+                    flagged.add(n1)
+                    tail = p1.parent.block_items[p1.ndx+1:]
+                    if len(tail)>0:
+                        # Wrap in else
+                        p1.parent.block_items = p1.parent.block_items[:p1.ndx+1]
+                        n1.iffalse = c_ast.Compound(tail)
+
     def _check_label_reachability(self, ast):
         """
         For all gotos check if the corresponding labels are later on 
@@ -220,53 +266,63 @@ class GotoMixin:
                 print(compiler.dump_c(p.parent))
                 raise Exception("Label is not reachable in a simple way.")
         
-    def _transform_gotos(self, ast):
+    def _transform_gotos(self, ast, cname):
         """
-        Transform gotos into ifs.
+        Transform gotos into ifs. Creates constants in *cname* namespace. 
         """
-        # Look for gotos, register destination labels
-        labels = {}
+        with open("before.txt", "w") as f:
+            f.write(compiler.dump_c(ast))
+        
+        # Look for gotos, register destination labels that are targeted by gotos
+        label_vars = {}
         ndx = 0
         for n, p, _ in Hierarchy(ast).matches(
             lambda node: isinstance(node, c_ast.Goto)
         ):
             name = n.name
-            if name not in labels:
-                labels[name] = ndx
+            if name not in label_vars:
+                key = self._c_add(cname, name, { "type": "int", "init": str(ndx) }, with_index=True)
+                label_var = self._va_add(cname, key)
+                label_vars[name] = label_var
                 ndx += 1
 
-        # Remove all unregistered labels
+        # Find last label
+        last_label = None
         for n, p, _ in Hierarchy(ast).matches(
-            lambda node: isinstance(node, c_ast.Label)
+            lambda node: isinstance(node, c_ast.Label) and
+            node.name in label_vars
         ):
-            if n.name not in labels:
-                p.replace(n.stmt)
+            last_label = n.name
 
-        # For each goto
-        # Go up the history and wrap all subsequent statements in a block in ifs
-        # If condition for now is goto_destination<0 (no goto). 
-        # Remember all inserted ifs. 
+        # Register destination variable if there are targeted labels
+        if len(label_vars)>0:
+            key = self._c_add(cname, "goto_destination", { "type": "int" }, with_index=True)
+            goto_destination = self._va_add(cname, key)
 
-        # Set of processed gotos
-        processed_gotos = set()
+        # For each goto go up hierarchy, split trailing blocks and wrap obtained fragments. 
+        # If a statement is a wrapped block, skip it. 
+        # Fragment starting with last label is not wrapped if it is the last fragment in a block. 
+        # Do it iteratively, one goto at a time
+        
+        # Wrapped blocks
+        # Key is block, value is a set of enclosed labels
+        wrapped_blocks = {}
 
-        # Set of processed blocks
-        processed_blocks = set()
         while True:
-            # Get first unprocessed goto
+            # Find first goto
             n, p, h = Hierarchy(ast).first(
-                lambda node: isinstance(node, c_ast.Goto) and 
-                n not in processed_gotos
+                lambda node: isinstance(node, c_ast.Goto)
             )
 
             # No more gotos, done
             if n is None:
                 break
 
-            # Mark goto as processed
-            processed_gotos.add(n)
-            
-            # Wrap blocks after goto
+            # Get label
+            goto_label = n.name
+
+            # Go up hierarchy from that goto, 
+            # stop when a block with destination label is reached
             for pl in reversed(h):
                 parent = pl.parent
                 ndx = pl.ndx
@@ -275,78 +331,111 @@ class GotoMixin:
                 if not isinstance(parent, c_ast.Compound):
                     continue
                 
-                # Empty block, continue
+                # Ignore empty blocks
                 if len(parent.block_items)==0:
                     continue
 
-                # No trailing statements, continue
+                # Ignore blocks with no trailing statements
                 if len(parent.block_items)==ndx+1:
                     continue
 
-                # If first statement is a wrapped block, we are done
-                if parent.block_items[ndx+1] in processed_blocks:
-                    break
-                
-                # Split subsequent statements into blocks, where all blocks
-                # but the first one must start with a label
-                blks = []
-                blk = []
-                first = True
+                # Go through trailing statements, collect fragments
+                # Split at labels. Wrapped blocks are treated as fragments. 
+                # Fragments contains lists of statements or statements (for wrapped blocks)
+                fragments = []
+                fragment = []
+                finished = False
                 for stmt in parent.block_items[ndx+1:]:
-                    # New block, append to list of blocks if it is not empty
-                    if isinstance(stmt, c_ast.Label) and len(blk)>0:
-                        blks.append(blk)
-                        blk = []
-                    
-                    first = False
-                    blk.append(stmt)
-                if len(blk)>0:
-                    blks.append(blk)
+                    if stmt in wrapped_blocks:
+                        # Trailing statement is a wrapped block
+                        if len(fragment)>0:
+                            fragments.append(fragment)
+                            fragment = []
+                        fragments.append(stmt)
+                    elif isinstance(stmt, c_ast.Label) and stmt.name in label_vars:
+                        # Found a label that is targeted by a goto  
+                        if len(fragment)>0:
+                            fragments.append(fragment)
+                        # Start new fragment at label
+                        fragment = [stmt]
+                    else:
+                        # Ordinary statement
+                        fragment.append(stmt)
 
-                if len(blks)==0:
-                    continue
-                
-                # Wrap each block into an if
-                wrapped = [ 
-                    c_ast.If(
-                        c_ast.BinaryOp("<", c_ast.ID("goto_destination"), c_ast.Constant("int", "0")), 
-                        c_ast.Compound(blk), None
-                    ) for blk in blks 
-                ]
+                if len(fragment)>0:
+                    fragments.append(fragment)
 
-                # Add to processed blocks
-                for w in wrapped:
-                    processed_blocks.add(w)
-                
-                # Replace trailing statements with wrapped blocks
-                parent.block_items = parent.block_items[:ndx+1]+wrapped
+                # Wrap fragments that are not already wrapped
+                wrapped = []
+                trailing = []
+                for ii, fragment in enumerate(fragments):
+                    if isinstance(fragment, list):
+                        # Not wrapped yet, create a compound
+                        f_comp = c_ast.Compound(fragment)
+                        enclosed_labels = set()
+                        # Go down the fragment, look for labels
+                        for lnode, _, _ in Hierarchy(f_comp).matches(
+                            lambda node: isinstance(node, c_ast.Label) and
+                            node.name in label_vars
+                        ):
+                            enclosed_labels.add(lnode.name)
+                        # Create condition
+                        cond = c_ast.BinaryOp("<", c_ast.ID("goto_destination"), c_ast.Constant("int", "0"))
+                        for l in enclosed_labels:
+                            cond = c_ast.BinaryOp("||", cond, c_ast.BinaryOp(
+                                "==", 
+                                c_ast.ID("goto_destination"), 
+                                c_ast.ID(label_vars[l])
+                                )
+                            )
+                        
+                        # If last fragment is unwrapped (a list) and 
+                        # the first statement is the last label, do not wrap
+                        if (
+                            ii==len(fragments)-1 and 
+                            isinstance(fragment, list) and
+                            len(fragment)>0 and 
+                            isinstance(fragment[0], c_ast.Label) and
+                            fragment[0].name==last_label
+                        ):
+                            # Do not wrap, treat as wrapped fragment 
+                            trailing = fragment
+                        else:
+                            # Wrap
+                            wb = c_ast.If(cond, f_comp, None)
+                            wrapped.append(wb)
+                            wrapped_blocks[wb] = enclosed_labels
+                            finished = True
+                    else:
+                        # Already wrapped, just add it
+                        wrapped.append(fragment)
+                        if fragment not in wrapped_blocks:
+                            raise Exception("Already wrapped fragment should be in the list.")
+                        
+                        enclosed_labels = wrapped_blocks[fragment]
 
-        # Go through wrapped blocks, collect all labels, update condition
-        for blk in processed_blocks:
-            wrapped_labels = set()
-            for n, p, h in Hierarchy(blk).matches(
-                lambda node: isinstance(node, c_ast.Label)
-            ):
-                wrapped_labels.add(n.name)
+                    # If enclosed labels contains destination, we are done
+                    if goto_label in enclosed_labels:
+                        finished = True
 
-            # Update condition
-            cond = blk.cond
-            for l in wrapped_labels:
-                label_ndx = labels[l]
-                cond = c_ast.BinaryOp("||", cond, c_ast.BinaryOp(
-                    "==", 
-                    c_ast.ID("goto_destination"), 
-                    c_ast.Constant("int", str(label_ndx))
+                # Done wrapping, reconstruct parent
+                parent.block_items = parent.block_items[:ndx+1]+wrapped+trailing
+
+                # If last label was reached, we are done wrapping
+                if finished:
+                    break
+            
+            # Replace goto
+            p.replace(
+                c_ast.Assignment(
+                    "=", c_ast.ID(goto_destination), 
+                    c_ast.ID(label_vars[goto_label])
                 )
             )
-            blk.cond = cond
-
-        print(compiler.dump_c(ast))
-        1/0
-
-        # Replace goto with destination variable assignment
-
-        # Register destination variable
+        
+        with open("after.txt", "w") as f:
+            f.write(compiler.dump_c(ast))
+        
 
 
     

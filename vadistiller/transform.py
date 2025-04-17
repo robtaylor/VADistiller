@@ -20,7 +20,10 @@ __all__ = [
     "eliminate_assignments", "remove_mfactor_scaling", 
     "find_if_chain_active_branch", 
     "remove_loop", "eliminate_loop", "eliminate_assignment", 
-	"case_to_if", "dereference_call_arguments"
+	"case_to_if", "dereference_call_arguments", 
+    "find_for", "if_continue_tail_transform", 
+    "unroll_for", 
+    "scalarize_indexed_arrays"
 ] 
 
 #- Split chain assignments into a sequence of single assignments
@@ -709,61 +712,6 @@ def eliminate_assignment(ast, name, ndx):
             break
         ii += 1
 
-
-def unroll_for(ast):
-    """
-    Unroll for loops with a fixed number of iterations.  
-    """
-    pat = ccblk("for(_ = _ ; _ < _ ; _++) _;")
-    for node, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
-        # Extract parts of for loop
-        init = node.init
-        cond = node.cond
-        nxt = node.next
-        stmt = node.stmt
-
-        # Translate nxt++ into nxt = nxt + 1
-        if isinstance(nxt, c_ast.UnaryOp) and nxt.op in [ "++", "p++"]:
-            nxt = c_ast.Assignment("=", 
-                nxt.expr, 
-                c_ast.BinaryOp("+", nxt.expr, c_ast.Constant("int", "1"))
-            )
-
-        start = None
-        end = None
-        count = None
-        # Get initial loop counter value
-        if isinstance(init, c_ast.Assignment):
-            start = evaluate.eval_const(init.rvalue)
-        else:
-            # Cannot get start value, skip this for
-            continue 
-
-        # Get stop value
-        if isinstance(cond, c_ast.BinaryOp) and cond.op=="<":
-            end = evaluate.eval_const(cond.right)-1
-            count = end-start
-        else:
-            # Cannot get stop value, skip this for
-            continue
-        
-        # Last statement in the loop should be an if/break or if/goto. 
-        # Remove it and extract the condition. 
-        if isinstance(stmt.block_items[-1], c_ast.If):
-            exit_cond = stmt.block_items[-1].cond
-            stmt.block_items = stmt.block_items[:-1]
-        
-        # Unroll
-        blk = []
-        blk.append(init)
-        for _ in range(count):
-            blk.append(c_ast.If(c_ast.UnaryOp("!", exit_cond), 
-                c_ast.Compound([stmt, nxt]), 
-                None
-            ))
-
-        placement.replace(c_ast.Compound(blk))
-
 def case_to_if(ast):
 	"""
 	Converts swict-case statements into chains of if statements.  
@@ -928,4 +876,172 @@ def dereference_call_arguments(ast, func_name, arg_indices):
 			if ii>=len(node.args.exprs):
 				break
 			node.args.exprs[ii] = c_ast.UnaryOp("*", node.args.exprs[ii])
-	
+
+def find_for(ast, n):
+    """
+    Find *n*-th for loop. 
+    
+    Return placement or None if not found. 
+    """
+    cnt = 0
+    found = None
+    for _, pl, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.For)
+    ):
+        if n==cnt:
+            return pl
+
+        cnt += 1
+    
+    return None
+
+def if_continue_tail_transform(ast):
+    """
+    Transform
+      { if (cond) continue; ... }
+    into
+      { if (!cond) { ... } }
+    """
+    while True:
+        n, p, h = Hierarchy(ast).first(
+            lambda node: isinstance(node, c_ast.If) and 
+            isinstance(node.iftrue, c_ast.Continue)
+        )
+        if n is None:
+            return
+        
+        # Negate condition
+        n.cond = c_ast.UnaryOp("!", n.cond)
+
+        # Collect trailing statements, assume parent is Compound
+        trailing = p.parent.block_items[p.ndx+1:]
+        p.parent.block_items = p.parent.block_items[:p.ndx+1]
+
+        # Put trailing sttements under if
+        n.iftrue = c_ast.Compound(trailing)
+
+def unroll_for(placement, has_exit_cond=True, count=None):
+    """
+    Unroll for loops with a fixed number of iterations.  
+
+    If *has_exit_cond* is True the last staement of the loop 
+    is an if-break for leaving the loop. 
+
+    *count* is the number of times the loop should be unrolled. 
+    None means that the number of times will be deduced from 
+    start and stop value. 
+
+    Takes for loop's placement as input. 
+    """
+    node = placement.node()
+    found = False
+    if compare_nodes(node, ccblk("for(_ = _ ; _ < _ ; _++) _;"), "_"):
+        init = node.init
+        cond = node.cond
+        nxt = node.next
+        stmt = node.stmt
+        found = True
+    elif compare_nodes(node, ccblk("for(_ = _ ; _ <= _ ; _++) _;"), "_"):
+        init = node.init
+        cond = node.cond
+        nxt = node.next
+        stmt = node.stmt
+        found = True
+
+    if found:
+        # Translate nxt++ into nxt = nxt + 1
+        if isinstance(nxt, c_ast.UnaryOp) and nxt.op in [ "++", "p++"]:
+            nxt = c_ast.Assignment("=", 
+                nxt.expr, 
+                c_ast.BinaryOp("+", nxt.expr, c_ast.Constant("int", "1"))
+            )
+
+        start = None
+        end = None
+        # Get initial loop counter value
+        if isinstance(init, c_ast.Assignment):
+            start = evaluate.eval_const(init.rvalue)
+
+        if start is None and count is None:
+            raise Exception("Cannot unroll for loop. Need count.") 
+
+        # Get stop value
+        if isinstance(cond, c_ast.BinaryOp) and cond.op=="<":
+            end = evaluate.eval_const(cond.right)-1
+        elif isinstance(cond, c_ast.BinaryOp) and cond.op=="<=":
+            end = evaluate.eval_const(cond.right)
+            
+        if end is None and count is None:
+            raise Exception("Cannot unroll for loop. Need count.")
+        
+        # Counter name
+        counter_name = cond.left.name 
+
+        # How many times to unroll
+        if count is None:
+            repetitions = end-start+1
+        else:
+            repetitions = count
+
+        # Last statement in the loop should be an if/break or if/goto. 
+        # Remove it and extract the condition. 
+        if has_exit_cond and isinstance(stmt.block_items[-1], c_ast.If):
+            exit_cond = stmt.block_items[-1].cond
+            stmt.block_items = stmt.block_items[:-1]
+        
+        # Unroll
+        blk = []
+        ii = start
+        
+        # Cannot replace counter with concrete values
+        if ii is None:
+            blk.append(init)
+        
+        for _ in range(repetitions):
+            # Can we replace counter with concrete values
+            if ii is not None:
+                # Yes
+                loop_iter =  c_ast.Compound([copy.deepcopy(stmt)])
+                # Replace ii
+                for n1, pl1, _ in Hierarchy(loop_iter).matches(
+                    lambda node: isinstance(node, c_ast.ID) and 
+                    node.name==counter_name                     
+                ):
+                    pl1.replace(c_ast.Constant("int", str(ii)))
+            else:
+                # No
+                loop_iter =  c_ast.Compound(copy.deepcopy([stmt, nxt]))
+            
+            test_cond = None
+            if start is None or end is None:
+                # Loop stops depending on some variable whose value is not known before runtime
+                test_cond = cond
+            
+            if has_exit_cond:
+                if test_cond is None:
+                    test_cond = c_ast.UnaryOp("!", exit_cond)
+                else: 
+                    test_cond = c_ast.BinaryOp("&&", test_cond, c_ast.UnaryOp("!", exit_cond))
+
+            if test_cond is not None:
+                blk.append(c_ast.If(test_cond, loop_iter, None))
+            else:
+                blk.append(loop_iter)
+            
+            if ii is not None:
+                ii += 1
+
+        placement.replace(c_ast.Compound(blk))
+
+def scalarize_indexed_arrays(ast):
+    """
+    Converts a[i] into a_i where i is an integer. 
+    """
+    pat = ccex("_[_]")
+    for n, p, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
+        var = n.name.name
+        ndx = evaluate.eval_expr(n.subscript)
+        if ndx is not None:
+            p.replace(
+                c_ast.ID(var+"_"+str(ndx))
+            )

@@ -183,14 +183,24 @@ class VAOutputMixin:
         for cname, cn in self.cname[category].items():
             t = self.vaTypeMap[cn["type"]]
             name = cn["vaname"]
+            dim = cn.get("dim", None)
             
-            # Do not initialize locals
-            if "init" in cn:
-                txt += (" "*ind) + t + " " + name + " = " + cn["init"]
+            # Initialize locals if init is given in c namespace
+            if dim is None:
+                # Scalar
+                if "init" in cn:
+                    txt += (" "*ind) + t + " " + name + " = " + cn["init"]
+                else:
+                    txt += (" "*ind) + t + " " + name
+                txt += ";\n"
             else:
-                txt += (" "*ind) + t + " " + name
-            
-            txt += ";\n"
+                # Array
+                for ii in range(dim):
+                    if "init" in cn:
+                        txt += (" "*ind) + t + " " + name + "_" + str(ii) + " = " + cn["init"][ii]
+                    else:
+                        txt += (" "*ind) + t + " " + name + "_" + str(ii) 
+                    txt += ";\n"
         
         return txt
 

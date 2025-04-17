@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 import re
+import copy
 from pycparser import c_ast
 
 from .astlib import *
@@ -723,3 +724,43 @@ class TranslationMixin:
             for _, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
                 placement.replace(c_ast.EmptyStatement())
         
+    def scalarize_indexed_array_assignments(self, ast, cname):
+        """
+        Converts a[i]=... into
+        if i==0 a[0]=... else if i==1 a[1]=... ...
+        """
+        
+        pat = compiler.ccblk("_[_] = _;")
+        for n, p, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
+            var = n.lvalue.name.name
+            ndx_expr = n.lvalue.subscript
+            rvalue = n.rvalue
+
+            cname, key = self.vanames[var]
+            cn = self.cname[cname]
+            info = cn[key]
+            dim = info["dim"]
+            
+            chain = None
+            last_if = None
+            for ii in range(dim):
+                ifnode = c_ast.If(
+                    c_ast.BinaryOp(
+                        "==", 
+                        copy.deepcopy(ndx_expr), 
+                        c_ast.Constant("int", str(ii))
+                    ), 
+                    c_ast.Assignment(
+                        "=", 
+                        c_ast.ID(var+"_"+str(ii)), 
+                        copy.deepcopy(rvalue)
+                    ), 
+                    None
+                )
+                if chain is None:
+                    chain = ifnode
+                else:
+                    last_if.iffalse = ifnode
+                last_if = ifnode
+
+            p.replace(chain)
