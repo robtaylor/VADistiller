@@ -270,8 +270,8 @@ class GotoMixin:
         """
         Transform gotos into ifs. Creates constants in *cname* namespace. 
         """
-        with open("before.txt", "w") as f:
-            f.write(compiler.dump_c(ast))
+        # with open("before.txt", "w") as f:
+        #     f.write(compiler.dump_c(ast))
         
         # Look for gotos, register destination labels that are targeted by gotos
         label_vars = {}
@@ -443,8 +443,8 @@ class GotoMixin:
                 n.stmt
             ])
 
-        with open("after.txt", "w") as f:
-            f.write(compiler.dump_c(ast))
+        # with open("after.txt", "w") as f:
+        #     f.write(compiler.dump_c(ast))
         
 
 

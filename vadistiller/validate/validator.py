@@ -105,7 +105,7 @@ class Validator:
             print("Building model")
         cmdline = [ self.cfg["compiler"], "--allow", "variant_const_simparam", self.dstlcfg["va_file"] ]
         try:
-            subprocess.run(cmdline, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+            subprocess.run(cmdline, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True)
         except subprocess.CalledProcessError as e:
             print("Verilog-A compiler error:")
             print(textwrap.indent(e.stderr.decode("utf-8"), " "*2))
@@ -203,7 +203,7 @@ class Validator:
                 print("  ", " ".join(cmdline))
             try:
                 # ret = subprocess.run(cmdline, capture_output=True, check=True)
-                ret = subprocess.run(cmdline, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+                ret = subprocess.run(cmdline, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True)
                 if self.debug>1:
                     print(textwrap.indent(ret.stdout.decode("utf-8"), " "*5))
                 pass

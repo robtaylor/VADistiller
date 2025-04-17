@@ -1054,7 +1054,6 @@ def unroll_for(placement, has_exit_cond=True, count=None, keep_counter=True):
             if ii is not None:
                 ii += 1
             
-        print(dump_c(c_ast.Compound(blk)))
         placement.replace(c_ast.Compound(blk))
         
 

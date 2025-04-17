@@ -731,12 +731,13 @@ class TranslationMixin:
             for _, placement, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
                 placement.replace(c_ast.EmptyStatement())
         
-    def scalarize_indexed_array_assignments(self, ast, cname):
+    def scalarize_indexed_array_assignments(self, ast):
         """
         Converts a[i]=... into
         if i==0 a[0]=... else if i==1 a[1]=... ...
+
+        Looks 
         """
-        
         pat = compiler.ccblk("_[_] = _;")
         for n, p, _ in Hierarchy(ast).matches(node=pat, wildcard="_"):
             var = n.lvalue.name.name

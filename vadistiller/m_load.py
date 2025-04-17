@@ -105,7 +105,6 @@ class LoadMixin:
             print("  Model pointer is", model_var)
             print("  Instance pointer is", instance_var)
 
-        
         # Eliminate multiplier
         self._mfactor_reduction(instance_var, load_func)
 
