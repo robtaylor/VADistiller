@@ -232,6 +232,7 @@ class LoadMixin:
 
         # Eliminate SenCond local variable
         transform.eliminate_declarations(load_func, "SenCond")
+        transform.eliminate_assignments(load_func, "SenCond")
         
         # Process local declarations
         self._process_local_declarations(load_func, "load")

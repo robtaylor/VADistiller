@@ -31,15 +31,19 @@ config = {
     "tree_patches": {
         "ask": [
             # opvars access model parameters
-            ("MOS2modPtr(here);", "model;"), 
+            ("MOS3modPtr(here);", "model;"), 
         ], 
         "setup": [
             # Weird given flag that is always 0
-            ("here->MOS2vdsatGiven;", "0;"), 
+            ("here->MOS3vdsatGiven;", "0;"), 
+            ("here->MOS3vonGiven;", "0;"), 
+            ("here->MOS3modeGiven;", "0;"), 
         ], 
         "temp": [
             # No need to do return after $fatal()
             ("return(E_BADPARM);", ";"), 
+            ("return(E_PARMVAL);", ";"), 
+            ("(1/(double)300);", "(1.0/300.0);"), 
         ], 
         "load": [
             # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
@@ -224,32 +228,29 @@ equations do not go away even if simplified noise model is used.
         # Retrieves the previous state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
 /* Previous vgs, vds, vbs, and vbd */
-[#state,MOS2vgs#] = [#mod,MOS2type#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,MOS2vds#] = [#mod,MOS2type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,MOS2vbs#] = [#mod,MOS2type#] * $limit(V(b, s_int), DEVlimitOldGet);
-[#state,MOS2vbd#] = [#mod,MOS2type#] * $limit(V(b, d_int), DEVlimitOldGet);
+[#state,MOS3vgs#] = [#mod,MOS3type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,MOS3vds#] = [#mod,MOS3type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,MOS3vbs#] = [#mod,MOS3type#] * $limit(V(b, s_int), DEVlimitOldGet);
+[#state,MOS3vbd#] = [#mod,MOS3type#] * $limit(V(b, d_int), DEVlimitOldGet);
 
 /* Simplified von value used in limiting, does not require introduction of a hidden state */
-[#load,0,factor#] = 0.125*[#mod,MOS2narrowFactor#]*2.0*3.14159265358979323846*(11.7 * 8.854214871e-12)/ 
-                    [#load,0,OxideCap#]*[#load,0,EffectiveLength#];
-[#load,0,vbin#] = [#inst,MOS2tVbi#]*[#mod,MOS2type#]+[#load,0,factor#]*[#load,0,phiMinVbs#];
-[#load,0,von#] = [#load,0,vbin#];
-[#inst,MOS2von#] = [#mod,MOS2type#]*von;
+[#load,0,von#] = [#mod,MOS3type#]*[#inst,MOS3tVbi#];
+[#inst,MOS3von#] = [#mod,MOS3type#]*[#load,0,von#];
         """, 
         # Stores the new state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
     [#load,0,vbs#] = -1;
-    [#load,0,vgs#] = [#mod,MOS2type#] * [#inst,MOS2tVto#];
+    [#load,0,vgs#] = [#mod,MOS3type#] * [#inst,MOS3tVto#];
     [#load,0,vds#] = 0;
     [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
 end
 
-[#load,0,vgs#] = [#mod,MOS2type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vds#] = [#mod,MOS2type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vds#], [#load,0,limited#]);
-[#load,0,vbs#] = [#mod,MOS2type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vbs#], [#load,0,limited#]);
-[#load,0,vbd#] = [#mod,MOS2type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS2type#] * [#load,0,vbd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,MOS3type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,MOS3type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vbs#] = [#mod,MOS3type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vbs#], [#load,0,limited#]);
+[#load,0,vbd#] = [#mod,MOS3type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
         "PLACEHOLDER_REACT_BEFORE": """
 if ([#load,0,OxideCap#]==0) begin
