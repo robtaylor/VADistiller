@@ -27,6 +27,7 @@ what = [
 	"bjt", 
 	"mos1", 
     "mos2", 
+    "mos3", 
 ]
 
 # Converter configuration

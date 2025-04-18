@@ -437,7 +437,7 @@ class Validator:
                 # Compare components
                 if aux_data.get("dtw", False):
                     # Dynamic time warping, import dtwsub n demand
-                    import dtwsub
+                    from . import dtwsub
                     t1w, t2w, i1, if2 = dtwsub.subpixel_dtw(s, v1i, v2i)
 
                     # alignment = dtw.dtw(
@@ -452,20 +452,20 @@ class Validator:
                     a1 = np.interp(t1w, s, v1i)
                     a2 = np.interp(t2w, s, v2i)
                     
-                    import matplotlib.pyplot as plt 
-                    plt.subplot(4,1,1)
-                    plt.plot(t1w, t1w-t2w)
-                    plt.subplot(4,1,2)
-                    plt.plot(t1w, a1)
-                    plt.plot(t2w, a2)
-                    plt.plot(s, v1i, marker='.')
-                    plt.plot(s, v2i, marker='.')
-                    plt.subplot(4,1,3)
-                    plt.plot(t1w, np.abs(a1-a2))
-                    plt.subplot(4,1,4)
-                    plt.plot(t1w, a1, marker='.')
-                    plt.plot(t2w, a2, marker='.')
-                    plt.show()
+                    # import matplotlib.pyplot as plt 
+                    # plt.subplot(4,1,1)
+                    # plt.plot(t1w, t1w-t2w)
+                    # plt.subplot(4,1,2)
+                    # plt.plot(t1w, a1)
+                    # plt.plot(t2w, a2)
+                    # plt.plot(s, v1i, marker='.')
+                    # plt.plot(s, v2i, marker='.')
+                    # plt.subplot(4,1,3)
+                    # plt.plot(t1w, np.abs(a1-a2))
+                    # plt.subplot(4,1,4)
+                    # plt.plot(t1w, a1, marker='.')
+                    # plt.plot(t2w, a2, marker='.')
+                    # plt.show()
                 else:
                     # No time warping
                     i1 = np.arange(s.shape[0])
