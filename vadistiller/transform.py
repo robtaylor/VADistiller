@@ -80,6 +80,10 @@ def split_chain_assignments(ast):
         for(node, placement, _) in Hierarchy(ast).matches(
             lambda node: isinstance(node, c_ast.Compound)
         ):
+            # Block may be empty (indicated by None)
+            if node.block_items is None:
+                continue
+            
             # Scan block items
             result = []
             for s in node.block_items:
