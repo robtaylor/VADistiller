@@ -107,8 +107,8 @@ class Validator:
         try:
             subprocess.run(cmdline, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True)
         except subprocess.CalledProcessError as e:
-            print("Verilog-A compiler error:")
-            print(textwrap.indent(e.stderr.decode("utf-8"), " "*2))
+            print("Verilog-A compiler error.")
+            print(textwrap.indent(e.stdout.decode("utf-8"), " "*5))
             os.chdir(cwd)
             return False
 
@@ -208,8 +208,8 @@ class Validator:
                     print(textwrap.indent(ret.stdout.decode("utf-8"), " "*5))
                 pass
             except subprocess.CalledProcessError as e:
-                print("     Simulation failed, error output:")
-                print(textwrap.indent(e.stderr.decode("utf-8"), " "*7))
+                print("     Simulation failed.")
+                print(textwrap.indent(e.stdout.decode("utf-8"), " "*5))
                 os.chdir(cwd)
                 return False
 
