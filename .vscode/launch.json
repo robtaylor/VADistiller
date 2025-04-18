@@ -9,7 +9,7 @@
             "type": "debugpy",
             "request": "launch",
             "program": "xlat.py",
-            "args": [ "mos2" ],
+            "args": [ "mos3" ],
             "console": "integratedTerminal"
         }
     ]
