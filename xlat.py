@@ -25,10 +25,56 @@ import sys
 
 common = importlib.import_module("xlat_cfg")
 
-# If an argument is specified it is the name of the device to convert
-if len(sys.argv)>1:
-    what = [ sys.argv[1] ]
-else:
+# Collect all arguments starting with '-'
+option_mode = True
+cmdline_validation_only = False
+cmdline_conversion_only = False
+cmdline_force_full_conversion = False
+request_help = False
+what = []
+for a in sys.argv[1:]:
+    if option_mode and a[0]!='-': 
+        # Exit option mode
+        option_mode = False
+    if option_mode:
+        # Handle options
+        if a=="-v":
+            # Validate only
+            cmdline_validation_only = True
+        elif a=="-c":
+            # Convert only
+            cmdline_conversion_only = True 
+        elif a=="-h":
+            # Help
+            request_help = True
+        elif a=="-f":
+            # Force full conversion 
+            cmdline_force_full_conversion = True
+        else:
+            print("Unknown option:", a, "\n")
+            request_help = True
+
+    else:
+        # Handle device names
+        what.append(a)
+
+if cmdline_conversion_only and cmdline_validation_only:
+    print("Nothing to do.")
+    sys.exit(0)
+
+if request_help:
+    print("""Usage: python3 xlat.py [options] device1 device2 ...
+
+Available options:
+  -f .. force full conversion (ignore pickled converter)
+  -c .. convert only
+  -v .. validate only
+  -h .. print help
+""")
+    sys.exit(0)
+
+# If no devices are specified, convert all
+if len(what)==0:
     what = common.what
 
 for dev in what: 
@@ -46,8 +92,8 @@ for dev in what:
     can_skip_conversion = False
     
     # Create distiller
-    if common.develop:
-        pck = "xlat_"+dev+".pck"
+    pck = "xlat_"+dev+".pck"
+    if not cmdline_force_full_conversion:
         try:
             # Try loading pickled distiller
             with open(pck, "rb") as f:
@@ -69,12 +115,11 @@ for dev in what:
         # Load files
         dstl.load_input_files()
 
-        if common.develop:
-            # Pickle it for later use (so we can skip parsing)
-            with open(pck, "wb") as f:
-                pickle.dump(dstl, f)
+        # Pickle it for later use (so we can skip parsing)
+        with open(pck, "wb") as f:
+            pickle.dump(dstl, f)
     
-    if can_skip_conversion and common.skip_conversion:
+    if can_skip_conversion and cmdline_validation_only:
         print("Skipping model conversion")
     else:
         print("Converting:", dev)
@@ -97,7 +142,7 @@ for dev in what:
             print(txt)
 
     # Validate, if validation information is available
-    if common.skip_validation:
+    if cmdline_conversion_only:
         print("Skipping validation")
     else:
         if not hasattr(mod, "validation"):

@@ -4,24 +4,14 @@
 
 # Common configuration
 
-# Set to True to skip conversion and go straight to validation
-# Can skip only if distiller was loaded from a pickle file
-skip_conversion = False
+# If no pickled distiller is found a new distiller object 
+# is created. At creation the distiller object is pickled. 
+# In subsequent runs if full conversion is not forced 
+# the pickled distiller will be used thus avoiding costly 
+# parsing of source files. 
 
 # Converter debug level
 converter_debug = 1
-
-# Set to True if you want to pickle the distiller object 
-# with parsed files and reuse it on all subsequent calls. 
-# This speeds up the development of converters. 
-# If any changes are made to the configuration 
-# delete the pickle file to force parsing of input files. 
-# Setting this to False always parses the input files and 
-# skips pickling of the distiller object. 
-develop = True
-
-# Set to True if you want to skip validation. 
-skip_validation = False	
 
 # Validator debug level
 validator_debug = 2
