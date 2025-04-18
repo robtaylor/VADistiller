@@ -25,6 +25,7 @@ See directory [models](models) for the converted models. Older models may change
 |JFET level 1              |jfet.va     |sp_jfet      |
 |Gummel-Poon BJT           |bjt.va      |sp_bjt       |
 |MOSFET level 1 (Schichman-Hodges) |mos1.va     |sp_mos1      |
+|MOSFET level 2 (Grove-Frohman)    |mos2.va     |sp_mos2      |
 
 # Obtaining Ngspice sources
 

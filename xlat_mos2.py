@@ -36,7 +36,6 @@ config = {
         "setup": [
             # Weird given flag that is always 0
             ("here->MOS2vdsatGiven;", "0;"), 
-            # ("here->MOS1vonGiven;", "0;"), 
         ], 
         "temp": [
             # No need to do return after $fatal()
@@ -45,19 +44,17 @@ config = {
         "load": [
             # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
             ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
-            # TODO: Store DC current separately before capacitive current is added to it
-			# We need it in noise analysis
+            # We need it in noise analysis
 			(
-				"here->MOS1cd=here->MOS1mode * cdrain - here->MOS1cbd;", 
-				"here->MOS1dcCurrent=here->MOS1mode * cdrain - here->MOS1cbd; here->MOS1cd=here->MOS1dcCurrent;"
+				"here->MOS2cd=here->MOS2mode * cdrain - here->MOS2cbd;", 
+				"here->MOS2dcCurrent=here->MOS2mode * cdrain - here->MOS2cbd; here->MOS2cd=here->MOS2dcCurrent;"
 			), 
         ], 
         "noise": [
-        	# TODO: Use MOS1dcCurrent grafted field instead of MOS1cd  
         	# to get the resistive part of the current 
         	(
-        		"inst->MOS1cd;", 
-        		"inst->MOS1dcCurrent;"
+        		"inst->MOS2cd;", 
+        		"inst->MOS2dcCurrent;"
         	), 
         ] if common.config["simplified_noise"]==True else []
     }, 
@@ -148,7 +145,6 @@ equations do not go away even if simplified noise model is used.
             # re.compile("^gs$"), 
         ], 
         "ipar": [ 
-            # TODO
             re.compile("^sens_.+"), 
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^ic"), re.compile("^ic$"), # No initial condition
@@ -173,7 +169,6 @@ equations do not go away even if simplified noise model is used.
         "temp": [
         ], 
         "load": [
-            # TODO
             # These are used in Meyer model, we don't need them
             re.compile("^vgs1$"), 
             re.compile("^vgd1$"), 
@@ -310,7 +305,6 @@ end
         ("inst", "MOS2gbs"), 
         ("inst", "MOS2gbd"), 
     ], 
-    # TODO: Noise source merging (name, type)
     # Type can be either flicker or white. 
     "merge_noise": {
         "flicker": "flicker", 

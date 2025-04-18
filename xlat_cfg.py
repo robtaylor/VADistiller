@@ -36,6 +36,7 @@ what = [
     "jfet", 
 	"bjt", 
 	"mos1", 
+    "mos2", 
 ]
 
 # Converter configuration
