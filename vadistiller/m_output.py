@@ -516,15 +516,16 @@ class VAOutputMixin:
                 txt += "//   This model exposes opvars that can lead to creation of\n"
                 txt += "//   implicit equations by OpenVAF.\n"
 
-            if self.cfg["simplified_noise"]:
+            if "noise" in [tag for tag, _ in self.cfg["code_segments"]]:
+                if self.cfg["simplified_noise"]:
+                    txt += "//\n"
+                    txt += "//   Simplified noise model used (ignores capacitive current).\n"
+                    txt += "//   Appropriate only for small-signal noise analysis.\n"
+                else:
+                    txt += "//\n"
+                    txt += "//   Full noise model used (appropriate for all noise analyses).\n"
+                    txt += "//   OpenVAF may create implicit equations.\n"
                 txt += "//\n"
-                txt += "//   Simplified noise model used (ignores capacitive current).\n"
-                txt += "//   Appropriate only for small-signal noise analysis.\n"
-            else:
-                txt += "//\n"
-                txt += "//   Full noise model used (appropriate for all noise analyses).\n"
-                txt += "//   OpenVAF may create implicit equations.\n"
-            txt += "//\n"
         
         if len(self.data["cp_vars"]) > 0:
             w = max([len(k) for k, _ in self.data["cp_vars"]])
