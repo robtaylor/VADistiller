@@ -41,25 +41,11 @@ config = {
         "temp": [
             # No need to do return after $fatal()
             ("return(E_BADPARM);", ";"), 
-            ("return(E_PARMVAL);", ";"), 
-            ("(1/(double)300);", "(1.0/300.0);"), 
         ], 
         "load": [
             # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
             ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
-            # We need it in noise analysis
-			(
-				"here->MOS3cd=here->MOS3mode * cdrain - here->MOS3cbd;", 
-				"here->MOS3dcCurrent=here->MOS3mode * cdrain - here->MOS3cbd; here->MOS3cd=here->MOS3dcCurrent;"
-			), 
         ], 
-        "noise": [
-        	# to get the resistive part of the current 
-        	(
-        		"inst->MOS3cd;", 
-        		"inst->MOS3dcCurrent;"
-        	), 
-        ] if common.config["simplified_noise"]==True else []
     }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -79,11 +65,7 @@ qgd, and qgb were removed.
 Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
-Noise model excludes Meyer capacitance currents from the drain 
-current that is used for computing noise. This is a SPICE3 feature. 
-Simplified noise model also excludes the capacitive current of the 
-B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
-equations do not go away even if simplified noise model is used. 
+Noise is not modelled in this device. 
 """, 
     "va_file": "mos6.va", 
     "va_module": "sp_mos6", 
@@ -96,8 +78,8 @@ equations do not go away even if simplified noise model is used.
     ], 
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": { 
-        "internal#drain": "d_int", 
-        "internal#source": "s_int"
+        "drain": "d_int", 
+        "source": "s_int"
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
     "flows_xlat": {}, 
@@ -122,7 +104,6 @@ equations do not go away even if simplified noise model is used.
             ("int", "MOS6type"), 
         ], 
         "inst": [
-            ("double", "MOS6dcCurrent"), 
             ("double", "meyer_scale"), 
             ("double", "meyer_unscale"), 
         ], 
