@@ -735,11 +735,14 @@ def customize(dstl, config):
     for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
         p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
 
-def customize_post(dstl, config):
-    # Load function
-    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
-    transform.scalarize_indexed_arrays(lfunc)
-    dstl.scalarize_indexed_array_assignments(lfunc)
+    # Scaling with m is done via local variable m. Remove scaling. 
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+
+# def customize_post(dstl, config):
+#     # Load function
+#     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+#     transform.scalarize_indexed_arrays(lfunc)
+#     dstl.scalarize_indexed_array_assignments(lfunc)
     
 
     

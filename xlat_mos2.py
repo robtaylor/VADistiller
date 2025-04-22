@@ -737,10 +737,6 @@ def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
-    # Remove declaration of SenCond
-    #transform.eliminate_declarations(lfunc, "SenCond")
-    # Remove assignments to SenCond
-    #transform.eliminate_assignments(lfunc, "SenCond")
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
 
