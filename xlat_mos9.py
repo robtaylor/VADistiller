@@ -50,15 +50,15 @@ config = {
             ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
             # We need it in noise analysis
 			(
-				"here->MOS3cd=here->MOS3mode * cdrain - here->MOS3cbd;", 
-				"here->MOS3dcCurrent=here->MOS3mode * cdrain - here->MOS3cbd; here->MOS3cd=here->MOS3dcCurrent;"
+				"here->MOS9cd=here->MOS9mode * cdrain - here->MOS9cbd;", 
+				"here->MOS9dcCurrent=here->MOS9mode * cdrain - here->MOS9cbd; here->MOS9cd=here->MOS9dcCurrent;"
 			), 
         ], 
         "noise": [
         	# to get the resistive part of the current 
         	(
-        		"inst->MOS3cd;", 
-        		"inst->MOS3dcCurrent;"
+        		"inst->MOS9cd;", 
+        		"inst->MOS9dcCurrent;"
         	), 
         ] if common.config["simplified_noise"]==True else []
     }, 
@@ -119,7 +119,7 @@ equations do not go away even if simplified noise model is used.
     # Graft c namespace entries
     "graft_cname": {
         "mod": [
-            # MOS3type was removed when we ignored nmos and pmos parameters
+            # MOS9type was removed when we ignored nmos and pmos parameters
             ("int", "MOS9type"), 
         ], 
         "inst": [
