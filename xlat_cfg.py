@@ -29,6 +29,7 @@ what = [
     "mos2", 
     "mos3", 
     "mos6", 
+    "mos9", 
 ]
 
 # Converter configuration

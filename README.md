@@ -28,6 +28,7 @@ See directory [models](models) for the converted models. Older models may change
 |MOSFET level 2 (Grove-Frohman)    |mos2.va     |sp_mos2      |
 |MOSFET level 3 (empirical)        |mos3.va     |sp_mos3      |
 |MOSFET level 6 (Sakurai-Newton)   |mos6.va     |sp_mos6      |
+|MOSFET level 9 (modified level 3) |mos9.va     |sp_mos9      |
 
 # Obtaining Ngspice sources
 
