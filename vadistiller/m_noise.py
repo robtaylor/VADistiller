@@ -430,6 +430,15 @@ class NoiseMixin:
                     nexp = c_ast.Constant("double", "1")
                     ok = True
             if not ok:
+                # Look for _/(f*_*_* *_) where f is in_data_var->freq
+                pat1 = compiler.ccex("_ / (" + in_data_var+"->freq * _ * _ * _ * _)")
+                n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
+                if n1 is not None:
+                    # Found it, replace f with 1
+                    self._replace_f_with_one(n1, in_data_var)
+                    nexp = c_ast.Constant("double", "1")
+                    ok = True
+            if not ok:
                 # Look for something/(pow(f,_)*_*_*_) where f is in_data_var->freq
                 pat1 = compiler.ccex("_ / (pow(" + in_data_var+"->freq, _) * _ * _ * _)")
                 n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
