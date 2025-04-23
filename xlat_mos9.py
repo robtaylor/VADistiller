@@ -313,7 +313,7 @@ validation = {
     "files": {
         "testn.cir": """
             * DC
-            .model nm nmos level=3 
+            .model nm nmos level=9 
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -338,7 +338,7 @@ validation = {
         """, 
         "testnva.cir": """
             * DC - Verilog-A
-            .model nm sp_mos3 type=1 
+            .model nm sp_mos9 type=1 
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -353,7 +353,7 @@ validation = {
             vds d 0 dc=0
             .options reltol=1e-6
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos9.osdi
                 set filetype=binary
                 dc vgs 0.4 1.6 0.2 vds 0 5 0.02
                 * dc vgs 1.5 1.6 0.2 vds 4.99 5 0.02
@@ -388,7 +388,7 @@ validation = {
         """, 
         "testpva.cir": """
             * DC - Verilog-A
-            .model pm sp_mos3 type=-1 
+            .model pm sp_mos9 type=-1 
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -403,7 +403,7 @@ validation = {
             vds d 0 dc=0
             .options reltol=1e-6
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos9.osdi
                 set filetype=binary
                 dc vgs -0.4 -1.6 -0.2 vds 0 -5 -0.02
                 write dcpva.raw
@@ -413,7 +413,7 @@ validation = {
         """, 
         "testnamp.cir": """
             * Amp
-            .model nm nmos level=3
+            .model nm nmos level=9
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -446,7 +446,7 @@ validation = {
         """, 
         "testnampva.cir": """
             * Amp
-            .model nm sp_mos3 type=1
+            .model nm sp_mos9 type=1
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -465,7 +465,7 @@ validation = {
             c1 in g 1u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos9.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trannva.raw
@@ -480,7 +480,7 @@ validation = {
         """, 
         "testpamp.cir": """
             * Amp
-            .model pm pmos level=3
+            .model pm pmos level=9
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -513,7 +513,7 @@ validation = {
         """, 
         "testpampva.cir": """
             * Amp - Verilog-A
-            .model pm sp_mos3 type=-1
+            .model pm sp_mos9 type=-1
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -532,7 +532,7 @@ validation = {
             c1 in g 1u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos9.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranpva.raw
@@ -547,7 +547,7 @@ validation = {
         """, 
         "testinv.cir": """
             * CMOS inverter
-            .model nm nmos level=3
+            .model nm nmos level=9
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -558,7 +558,7 @@ validation = {
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
             + kf=0.032f af=1
 
-            .model pm pmos level=3
+            .model pm pmos level=9
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -589,7 +589,7 @@ validation = {
         """, 
         "testinvva.cir": """
             * CMOS inverter - Verilog-A
-            .model nm sp_mos3 type=1
+            .model nm sp_mos9 type=1
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -600,7 +600,7 @@ validation = {
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
             + kf=0.032f af=1
 
-            .model pm sp_mos3 type=-1
+            .model pm sp_mos9 type=-1
             + phi=0.600000 tox=2.1200e-08
             + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
             + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
@@ -620,7 +620,7 @@ validation = {
             
             .options trtol=1.5 reltol=1.2e-7 chgtol=¸1e-18 itl4=100
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos9.osdi
                 set filetype=binary
                 tran 5p 2u 0 5n uic
                 write traninvva.raw
