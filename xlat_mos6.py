@@ -291,16 +291,14 @@ validation = {
     "files": {
         "testn.cir": """
             * DC
-            .model nm nmos level=3 
+            .model nm nmos level=6 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             m1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
@@ -316,25 +314,22 @@ validation = {
         """, 
         "testnva.cir": """
             * DC - Verilog-A
-            .model nm sp_mos3 type=1 
+            .model nm sp_mos6 type=1 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             n1 d g 0 0 nm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
             .options reltol=1e-6
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos6.osdi
                 set filetype=binary
                 dc vgs 0.4 1.6 0.2 vds 0 5 0.02
-                * dc vgs 1.5 1.6 0.2 vds 4.99 5 0.02
                 write dcnva.raw
                 *rusage all
             .endc
@@ -342,16 +337,14 @@ validation = {
         """, 
         "testp.cir": """
             * DC
-            .model pm pmos level=3 
+            .model pm pmos level=6 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=-1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             m1 d g 0 0 pm w=200u l=50u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
@@ -366,22 +359,20 @@ validation = {
         """, 
         "testpva.cir": """
             * DC - Verilog-A
-            .model pm sp_mos3 type=-1 
+            .model pm sp_mos6 type=-1 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=-1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             n1 d g 0 0 pm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
             .options reltol=1e-6
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos6.osdi
                 set filetype=binary
                 dc vgs -0.4 -1.6 -0.2 vds 0 -5 -0.02
                 write dcpva.raw
@@ -391,19 +382,17 @@ validation = {
         """, 
         "testnamp.cir": """
             * Amp
-            .model nm nmos level=3
+            .model nm nmos level=6 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             vdd 1 0 10
             vd 1 10 0
-            rd 10 d 25k
+            rd 10 d 8.5k
             m1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
             r1 1 g 81k
             r2 g 0 19k
@@ -413,63 +402,53 @@ validation = {
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trann.raw
-                ac dec 50 0.1 10g
-                write acn.raw
-                noise v(d) vin dec 50 1 10g 1
-                setplot noise1
-                write noisen.raw
+                * No AC load function in SPICE3, can you believe that? 
+                * ac dec 50 0.1 10g
+                * write acn.raw
                 *rusage all
             .endc
             .end
         """, 
         "testnampva.cir": """
             * Amp
-            .model nm sp_mos3 type=1
+            .model nm sp_mos6 type=1 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             vdd 1 0 10
             vd 1 10 0
-            rd 10 d 25k
+            rd 10 d 8.5k
             n1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
             r1 1 g 81k
             r2 g 0 19k
             c1 in g 1u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos6.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trannva.raw
-                ac dec 50 0.1 10g
-                write acnva.raw
-                noise v(d) vin dec 50 1 10g 1
-                setplot noise1
-                write noisenva.raw
-                set filetype=ascii 
-                write dbg.raw
+                * No AC load function in SPICE3, can you believe that? 
+                * ac dec 50 0.1 10g
+                * write acnva.raw
                 *rusage all
             .endc
             .end
         """, 
         "testpamp.cir": """
             * Amp
-            .model pm pmos level=3
+            .model pm pmos level=6 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=-1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             vdd 1 0 10
             vd 10 0 0
             rd 10 d 25k
@@ -482,27 +461,20 @@ validation = {
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranp.raw
-                ac dec 50 0.1 10g
-                write acp.raw
-                noise v(d) vin dec 50 1 10g 1
-                setplot noise1
-                write noisep.raw
                 *rusage all
             .endc
             .end
         """, 
         "testpampva.cir": """
             * Amp - Verilog-A
-            .model pm sp_mos3 type=-1
+            .model pm sp_mos6 type=-1 
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=-1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
             vdd 1 0 10
             vd 10 0 0
             rd 10 d 25k
@@ -512,42 +484,33 @@ validation = {
             c1 in g 1u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos6.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranpva.raw
-                ac dec 50 0.1 10g
-                write acpva.raw
-                noise v(d) vin dec 50 1 10g 1
-                setplot noise1
-                write noisepva.raw
                 *rusage all
             .endc
             .end
         """, 
         "testinv.cir": """
             * CMOS inverter
-            .model nm nmos level=3
+            .model nm nmos level=6
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
 
-            .model pm pmos level=3
+            .model pm pmos level=6
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=-1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
 
             vdd 10 0 5
             rsup 10 1 0.1
@@ -561,7 +524,7 @@ validation = {
             .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
             .control
                 set filetype=binary
-                tran 5p 2u 0 5n uic
+                tran 5p 4u 0 5n uic
                 write traninv.raw
                 *rusage all
             .endc
@@ -569,27 +532,24 @@ validation = {
         """, 
         "testinvva.cir": """
             * CMOS inverter - Verilog-A
-            .model nm sp_mos3 type=1
+            .model nm sp_mos6 type=1
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
 
-            .model pm sp_mos3 type=-1
+
+            .model pm sp_mos6 type=-1
             + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
+            + tpg=1 vto=-1 lambda0=0.06 lambda1=0.004
+            + ld=1.6470e-07 uo=591.7 
             + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
+            + cgdo=4.0241e-10 cgso=4.0241e-10
             + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
             + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
 
             vdd 10 0 5
             rsup 10 1 0.1
@@ -600,9 +560,9 @@ validation = {
             
             .options trtol=1.5 reltol=1.2e-7 chgtol=¸1e-18 itl4=100
             .control
-                pre_osdi mos3.osdi
+                pre_osdi mos6.osdi
                 set filetype=binary
-                tran 5p 2u 0 5n uic
+                tran 5p 4u 0 5n uic
                 write traninvva.raw
                 *rusage all
             .endc
@@ -650,26 +610,6 @@ validation = {
             ]
         },
         {	
-            "file1": ("acn.raw", 0), 
-            "file2": ("acnva.raw", 0), 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisen.raw", 0), 
-            "file2": ("noisenva.raw", 0), 
-            "vectors": [ 
-                ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_m1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
-                ("onoise_m1", "onoise_n1", 1e-60), 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-            ]
-        },
-        {	
             "file1": ("tranp.raw", 0, "time"), 
             "file2": ("tranpva.raw", 0, "time"), 
             "interpolate": True, 
@@ -677,26 +617,6 @@ validation = {
             "vectors": [ 
                 ("v(d)", "v(d)", 1e-6), 
                 ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("acp.raw", 0), 
-            "file2": ("acpva.raw", 0), 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisep.raw", 0), 
-            "file2": ("noisepva.raw", 0), 
-            "vectors": [ 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_m1", "onoise_n1", 1e-60), 
-                ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_m1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
         {	
@@ -723,26 +643,11 @@ def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
-    # Remove declaration of SenCond
-    #transform.eliminate_declarations(lfunc, "SenCond")
-    # Remove assignments to SenCond
-    #transform.eliminate_assignments(lfunc, "SenCond")
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
 
-    # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
-    pat = compiler.ccex("ckt->CKTgmin")
-    for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
-        p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
-
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
-
-# def customize_post(dstl, config):
-#     # Load function
-#     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
-#     transform.scalarize_indexed_arrays(lfunc)
-#     dstl.scalarize_indexed_array_assignments(lfunc)
     
 
     

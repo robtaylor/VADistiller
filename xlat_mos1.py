@@ -465,8 +465,6 @@ validation = {
                 noise v(d) vin dec 50 1 10g 1
                 setplot noise1
                 write noisenva.raw
-                set filetype=ascii 
-                write dbg.raw
                 *rusage all
             .endc
             .end
