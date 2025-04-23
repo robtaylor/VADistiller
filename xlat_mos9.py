@@ -228,29 +228,29 @@ equations do not go away even if simplified noise model is used.
         # Retrieves the previous state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
 /* Previous vgs, vds, vbs, and vbd */
-[#state,MOS3vgs#] = [#mod,MOS3type#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,MOS3vds#] = [#mod,MOS3type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,MOS3vbs#] = [#mod,MOS3type#] * $limit(V(b, s_int), DEVlimitOldGet);
-[#state,MOS3vbd#] = [#mod,MOS3type#] * $limit(V(b, d_int), DEVlimitOldGet);
+[#state,MOS9vgs#] = [#mod,MOS9type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,MOS9vds#] = [#mod,MOS9type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,MOS9vbs#] = [#mod,MOS9type#] * $limit(V(b, s_int), DEVlimitOldGet);
+[#state,MOS9vbd#] = [#mod,MOS9type#] * $limit(V(b, d_int), DEVlimitOldGet);
 
 /* Simplified von value used in limiting, does not require introduction of a hidden state */
-[#load,0,von#] = [#mod,MOS3type#]*[#inst,MOS3tVbi#];
-[#inst,MOS3von#] = [#mod,MOS3type#]*[#load,0,von#];
+[#load,0,von#] = [#mod,MOS9type#]*[#inst,MOS9tVbi#];
+[#inst,MOS9von#] = [#mod,MOS9type#]*[#load,0,von#];
         """, 
         # Stores the new state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
     [#load,0,vbs#] = -1;
-    [#load,0,vgs#] = [#mod,MOS3type#] * [#inst,MOS3tVto#];
+    [#load,0,vgs#] = [#mod,MOS9type#] * [#inst,MOS9tVto#];
     [#load,0,vds#] = 0;
     [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
 end
 
-[#load,0,vgs#] = [#mod,MOS3type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vds#] = [#mod,MOS3type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vds#], [#load,0,limited#]);
-[#load,0,vbs#] = [#mod,MOS3type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vbs#], [#load,0,limited#]);
-[#load,0,vbd#] = [#mod,MOS3type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vbd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,MOS9type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS9type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,MOS9type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS9type#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vbs#] = [#mod,MOS9type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS9type#] * [#load,0,vbs#], [#load,0,limited#]);
+[#load,0,vbd#] = [#mod,MOS9type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS9type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
         "PLACEHOLDER_REACT_BEFORE": """
 if ([#load,0,OxideCap#]==0) begin
