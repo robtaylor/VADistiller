@@ -22,11 +22,12 @@ See directory [models](models) for the converted models. Older models may change
 |Linear capacitor          |capacitor.va|sp_capacitor |
 |Linear inductor           |inductor.va |sp_inductor  |
 |Diode (levels 1 and 3)    |diode.va    |sp_diode     |
-|JFET level 1              |jfet.va     |sp_jfet      |
-|Gummel-Poon BJT           |bjt.va      |sp_bjt       |
+|Gummel-Poon BJT                   |bjt.va      |sp_bjt       |
+|JFET level 1 (Schichman-Hodges)   |jfet.va     |sp_jfet      |
 |MOSFET level 1 (Schichman-Hodges) |mos1.va     |sp_mos1      |
 |MOSFET level 2 (Grove-Frohman)    |mos2.va     |sp_mos2      |
 |MOSFET level 3 (empirical)        |mos3.va     |sp_mos3      |
+|MOSFET level 6 (Sakurai-Newton)   |mos6.va     |sp_mos6      |
 
 # Obtaining Ngspice sources
 
