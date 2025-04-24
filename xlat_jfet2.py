@@ -587,6 +587,18 @@ validation = {
 def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+
+    # Inline PSids
+    psids = astlib.func_def(dstl.data["ast"]["psmodel"], "PSids")
+    transform.inline_function(psids, lfunc, "psids_retval")
+
+    # Inline PScharge
+    pscharge = astlib.func_def(dstl.data["ast"]["psmodel"], "PScharge")
+    transform.inline_function(pscharge, lfunc)
+
+    print(compiler.dump_c(lfunc))
+    1/0
+
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
     

@@ -517,20 +517,24 @@ def remove_non_va_declarations(ast):
         ):
             dclp.replace(c_ast.EmptyStatement())
 
-def inline_function(funcdef, target_ast):
+def inline_function(funcdef, target_ast, retval_name=None):
     """
     Inlines function definition *funcdef* in *target_ast*. 
 
-    Works only for void functions.  
+    For non-void functions stores return value in *retval_name* 
+    and substitutes *retval_name* in place of the function call. 
     """
+    # Get return value type
+    rettype = "void"
     if (
-        not isinstance(funcdef.decl.type, c_ast.FuncDecl) or
-        not isinstance(funcdef.decl.type.type, c_ast.TypeDecl) or 
-        not isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType) or 
-        funcdef.decl.type.type.type.names != [ "void" ]
+        isinstance(funcdef.decl.type, c_ast.FuncDecl) and 
+        isinstance(funcdef.decl.type.type, c_ast.TypeDecl) and 
+        isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType)
     ):  
-        print(funcdef.decl.type)
-        raise Exception(str(funcdef.coord)+" : don't known how to inline non-void functions")
+        rettype = funcdef.decl.type.type.type.names[0]
+
+    if rettype!="void" and retval_name is None:
+        raise Exception(str(funcdef.coord)+" : need a variable for storing the return value.")
 
     # Get declaration name
     name = funcdef.decl.name
@@ -551,13 +555,21 @@ def inline_function(funcdef, target_ast):
     # Make a copy of declaration body
     body = copy.deepcopy(funcdef.body)
 
-    # Remove trailing return
+    # Process return, assume single return at function end
     if (
-        isinstance(body, c_ast.Compound) and 
-        len(body.block_items)>0 and
-        isinstance(body.block_items[-1], c_ast.Return)
+            isinstance(body, c_ast.Compound) and 
+            len(body.block_items)>0 and
+            isinstance(body.block_items[-1], c_ast.Return)
     ):
-        body.block_items = body.block_items[:-1]
+        if rettype == "void":
+            # Remove trailing return for void functions
+            body.block_items = body.block_items[:-1]
+        else:
+            # Replace return with assignment
+            body.block_items[-1] = c_ast.Assignment("=", 
+                c_ast.ID(retval_name), 
+                body.block_items[-1].expr
+            )
 
     # Substitute caller args
     for node, placement, _ in Hierarchy(body).matches(
@@ -566,7 +578,16 @@ def inline_function(funcdef, target_ast):
         if node.name in xlat:
             placement.replace(xlat[node.name])
 
-    call_placement.replace(body)
+    if rettype=="void":
+        # Void function call, just replace the call
+        call_placement.replace(body)
+    else:
+        # Function returns a value, find the statement where this function call is included
+        pass
+        
+        # Replace with compound where first statement is inlined function call
+        # and second statement is the one that invoked the function where function 
+        # call is replaced with retval_name. 
 
 def indent_text(ind, txt):
     """
