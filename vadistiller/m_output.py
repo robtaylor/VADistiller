@@ -531,7 +531,11 @@ class VAOutputMixin:
             w = max([len(k) for k, _ in self.data["cp_vars"]])
             txt += "// SPICE variable mapping\n"
             # Unique names with namespace of encounter
-            for k, cname in {k: cname for k, cname in self.data["cp_vars"]}.items():
+            # for k, cname in {k: cname for k, cname in self.data["cp_vars"]}.items():
+            name_dict = {k: cname for k, cname in self.data["cp_vars"]}
+            for k in sorted(name_dict.keys()):
+                cname = name_dict[k]
+            
                 # k is the cp variable name, get constant name
                 const_name, xl = self.cfg["cp_var_translate"][k]
                 if xl is None:
@@ -545,7 +549,7 @@ class VAOutputMixin:
             w = max([len(k) for (k, _) in self.data["ckt_members"]])
             txt += "// CKTcircuit member mapping\n"
             # Make list of unique ckt members
-            for k in set([k for (k, _) in self.data["ckt_members"]]):
+            for k in sorted(list(set([k for (k, _) in self.data["ckt_members"]]))):
                 txt += "//   %*s -> %s\n" % (w, k, self.cfg["ckt_member_translate"][k])
             
             txt += "//\n"

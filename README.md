@@ -8,13 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Verilog-A Distiller
 
-Verilog-A Distiller converts SPICE3 device models from C to Verilog-A. It is intended primarily for converting [Ngspice](https://ngspice.sourceforge.io/) device models. The generated models can be used in Ngspice itself or in [VACASK](https://codeberg.org/arpadbuermen/VACASK). Since the generated models are implemented in Verilog-A they should also work in other simulators. Due to varying support for Verilog-A $limit your mileage may vary, mostly in terms of convergence. 
+Verilog-A Distiller converts SPICE3 device models from C to Verilog-A. It is intended primarily for converting [Ngspice](https://ngspice.sourceforge.io/) device models. The generated device models can be used in Ngspice itself or in [VACASK](https://codeberg.org/arpadbuermen/VACASK). Since the generated device models are implemented in Verilog-A they should also work in other simulators. Due to varying support for Verilog-A $limit your mileage may vary, mostly in terms of convergence. 
 
 VADistiller uses the [pycparser library](https://pypi.org/project/pycparser/) for parsing the C code and producing the abstract syntax tree (AST). A toolbox for manipulating C ASTs is included with VADistiller. You will also have to install gcc because VADistiller uses its preprocessor (cpp). The preprocessor must be in the system PATH. 
 
 # Which models does it convert and validate? 
 
-See directory [models](models) for the converted models. Older models may change/improve with newer versions of the converter. 
+See directory [models](models) for the converted device models. Older device models may change/improve with newer versions of the converter. 
 
 |Verilog-A device (SPICE)  |File        |Module       |
 |--------------------------|------------|-------------|
@@ -32,7 +32,7 @@ See directory [models](models) for the converted models. Older models may change
 
 # Obtaining Ngspice sources
 
-VADistiller works best on the device models in the Ngspice pre-master-45 branch. Because pre-master-45 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vadng-pre-45 branch is the one to use. This branch also contains some changes needed by VADistiller-generated models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
+VADistiller works best on the device models in the Ngspice pre-master-45 branch. Because pre-master-45 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vadng-pre-45 branch is the one to use. This branch also contains some changes needed by VADistiller-generated device models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
 ```
 git clone -b vadng-pre-45 https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-45
 ```
@@ -45,7 +45,9 @@ cd build
 ../configure --with-x --with-readline=yes --enable-osdi --disable-debug --enable-nobypass --disable-openmp
 ```
 
-`--enable-nobypass` disables element bypassing so that comparison of built-in and converted models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is applied to all OSDI devices. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. If you want to validate the converted models you will need Ngspice pre-45 or newer. Therefore build it
+`--enable-nobypass` disables element bypassing so that comparison of built-in and converted device models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is applied to all OSDI devices. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. 
+
+If you want to validate the converted device models you will need Ngspice pre-45 or newer. Therefore build it
 ```
 make
 ```
@@ -60,7 +62,7 @@ Make sure /usr/local/bin is in the PATH.
 
 # Running the conversion
 
-For now none of the processed models use dynamic time warping (DTW) during validation. If DTW will be used someday you will have to create a Python virtual environment first
+For now none of the processed device models use dynamic time warping (DTW) during validation. If DTW will be used someday you will have to create a Python virtual environment first
 ```
 python3 -m venv --system-site-packages <path to virtual environment>
 ```
@@ -84,24 +86,29 @@ Also check the `validation` variable and edit the following settings:
 * `vacask`.. path to the VACASK simulator, will replace $(VACASK) in command lines run by the validator. 
 * `ngspice` .. path to the Ngspice simulator, will replace $(NGSPICE) in command lines run by the validator. 
 
-You will need OpenVAF-reloaded for compiling the models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
+You will need OpenVAF-reloaded for compiling the device models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
 
-If you install VACASK a nice summary of the compiled model will be printed after the conversion. If you don't have VACASK conversion will still be performed but the model summary won't be printed. You can get the latest nightly build [binary packages](https://fides.fe.uni-lj.si/vacask/download/) or you can compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
+If you install VACASK a nice summary of the compiled device model will be printed after the conversion. If you don't have VACASK conversion will still be performed but the device model summary won't be printed. You can get the latest nightly build [binary packages](https://fides.fe.uni-lj.si/vacask/download/) or you can compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
 
 To start the conversion run 
 ```
 python3 xlat.py
 ```
 
-VADistiller will read the SPICE3 models, parse them, process them, and then dump the Verilog-A code in the models directory. After conversion each model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). You can skip validation by setting the `skip_validation` variable in xlat_cfg.py to True. 
+VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the `models` directory. After conversion each device model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). 
 
-Loading the SPICE3 model sources is slow. To speed up development of VADistiller the loaded models and converter configuration can be dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources will be loaded from the corresponding .pck file which is much faster. If you change the configuration the SPICE3 source files must be reloaded. To force source loading delete the .pck file before running the conversion. By default dumping to .pck files and loading the preset converter from an existing .pck file is disabled. You can enable if by setting the `develop` variable in xlat_cfg.py to True. 
+Loading the SPICE3 device model source code is slow. To speed up development of VADistiller the loaded device models and converter configuration are dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources is loaded from the corresponding .pck file which is much faster. Each SPICE3 device model has its own configuration file. The names of the configuration files are `xlat_<model_name>.py`. All configured device models are listed in the `xlat_cfg.py` in the `what` list. The `xlat.py` script has the following command line syntax:
+```
+python3 xlat.py [options] [model1 model2 ...]
+``` 
 
-Some models create internal nodes that correspond to quantities like device currents so that they can later be accessed as opvars. To disable adding opvars that cause extra internal nodes to be created set `opvars_intnodes` variable in xlat_cfg.py to False. 
+If no device model is specified all configured device models are converted. If you change the configuration of a device the SPICE3 source files must be reloaded. Option `-f` forces loading of the device model sources even if a .pck file is available. To force source file loading you can also delete the .pck file before running the conversion. By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. 
 
-Shot and flicker noise in SPICE3 models are computed from device current which is the sum of the resistive and the reactive current. To be able to include the reactive current in computations internal nodes are created by OpenVAF that correspond to those currents. In classical SPICE3 noise analysis only the resistive current is used so there is no need to create internal nodes for reactive currents. If you do not intend to use the model in advanced noise analyses you can disable the creation of these internal nodes by setting the `simplified_noise` variable in xlat_cfg.py to True. If you do that only the resistive current will be used for computing the shot and the flicker noise. 
+Some device models create internal nodes that correspond to quantities like device currents so that they can later be accessed as opvars. To disable adding opvars that cause extra internal nodes to be created set `opvars_intnodes` variable in xlat_cfg.py to False. 
 
-A call to $simparam in OpenVAF-generated models is expensive (this is a weakness of OpenVAF) so it should be used sparingly. Some $simparam values are accessed as part of model initialization code (in devsetup.c and devtemp.c). To reduce the number of $simparam calls they should be moved to compiled model initialization code. To allow OpenVAF to do that $siparam calls must be assigned to constants in the models generated by VADistiller. When compiling these models OpenVAF issues warnings that a $simparam is accessed at constant initialization (which by the way is what we want). To disable this warning `--allow variant_const_simparam` is added to the OpenVAF command line. 
+Shot and flicker noise in SPICE3 device models are computed from device current which is the sum of the resistive and the reactive current. To be able to include the reactive current in computations internal nodes are created by OpenVAF that correspond to those currents. In classical SPICE3 noise analysis only the resistive current is used so there is no need to create internal nodes for reactive currents. If you do not intend to use the device model in advanced noise analyses you can disable the creation of these internal nodes by setting the `simplified_noise` variable in xlat_cfg.py to True. If you do that only the resistive current will be used for computing the shot and the flicker noise. 
+
+A call to $simparam in OpenVAF-generated device models is expensive (this is a weakness of OpenVAF) so it should be used sparingly. Some $simparam values are accessed as part of device model initialization code (in devsetup.c and devtemp.c). To reduce the number of $simparam calls they should be moved to compiled device model initialization code. To allow OpenVAF to do that $siparam calls must be assigned to constants in the device models generated by VADistiller. When compiling these device models OpenVAF issues warnings that a $simparam is accessed at constant initialization (which by the way is what we want). To disable this warning `--allow variant_const_simparam` is added to the OpenVAF command line. 
 
 The converter has been tested under Debian 13. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in xlat_cfg.py under the `defines` section of the `config` variable. 
 

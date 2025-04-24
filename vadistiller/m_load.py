@@ -796,8 +796,8 @@ class LoadMixin:
             for t in jac_terms_nl:
                 print("    ", t)
         
-        # Make a list of linear Jacobian contributions
-        jac_terms_lin = list(jac_terms.difference(jac_terms_nl))
+        # Make a list of linear Jacobian contributions, sort it
+        jac_terms_lin = sorted(list(jac_terms.difference(jac_terms_nl)))
         if self.debug>0:
             print("  Final list of linear Jacobian terms:")
             for t in jac_terms_lin: 
@@ -969,9 +969,13 @@ class LoadMixin:
                     print("  Collected linear node pairs for residual of", resnode)
                     for pair, w in collected_pairs.items():
                         print("    ", pair, ":", w)
-                    
+
+                # Sort the pairs according to w 
+                tmplst = sorted([(pair, w) for pair, w in collected_pairs.items()], key=lambda x: x[1])
+                
                 # Build linear residual contributions from voltages of voltage nodes
-                for (n1, n2), w in collected_pairs.items():
+                # for (n1, n2), w in collected_pairs.items():
+                for (n1, n2), w in tmplst:
                     vterm = self._column_accessor(n1, n2, fact=w)
                     vterm = c_ast.BinaryOp("*", c_ast.ID(term), vterm)
                     expr = self._extend_expr(expr, vterm)
