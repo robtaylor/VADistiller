@@ -63,8 +63,8 @@ consistent all current opvars were renamed.
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 """, 
-    "va_file": "jfet1.va", 
-    "va_module": "sp_jfet1", 
+    "va_file": "jfet2.va", 
+    "va_module": "sp_jfet2", 
     # Verilog-A terminal names
     "terminals": [ 
         "d", 
@@ -74,13 +74,21 @@ should be set via the simulator's initial conditions mechanism.
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": { 
         "drain": "d_int", 
-        "source": "s_int"
+        "source": "s_int", 
+        "vgs_avg": "vgs_avg", 
+        "vds_avg": "vds_avg", 
+        "p_avg": "p_avg", 
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
     "flows_xlat": {}, 
     # Grafted internal nodes, a set with entries of the form
     # (Verilog-A node name, node field name)
-    "graft_internals": {},
+    "graft_internals": {
+        # Internal node for averaging vgs, vds, and power
+        ("vgs_avg", None), 
+        ("vds_avg", None), 
+        ("p_avg", None), 
+    },
     # Grafted matrix entries, dictionary of the form
     # matrix_entry_field : (node1_field, node2_field)
     "graft_matrix_entries": {}, 
@@ -213,16 +221,50 @@ end
 [#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
 [#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
         """, 
+        "PLACEHOLDER_AVG": """
+//
+// Averaging of vgs, vds, and power
+//
+I(vgs_avg) <+ V(vgs_avg) + [#ipar,taug#] * ddt(V(vgs_avg)) - vgs;
+I(xf2) <+ (V(xf1)-V(xf2)/[#inst,tdrel#]-ddt([#mod,BJTexcessPhaseFactor#]*V(xf2)/3));
+[#inst,xfoutput#] = V(xf2)/[#inst,tdscale#];
+if ([#mod,BJTexcessPhaseFactor#] == 0) begin
+  // Zero excess phase
+  [#load,0,cex#] = [#load,0,cbe#];
+  [#load,0,gex#] = [#load,0,gbe#];
+  [#load,0,cc#] = ([#load,0,cbe#]-[#load,0,cbc#])/[#load,0,qb#] - [#load,0,cbc#]/[#inst,BJTtBetaR#] - [#load,0,cbcn#];
+end else begin
+  // Nonzero excess phase
+  [#load,0,cex#] = [#load,0,cbe#];
+  [#load,0,gex#] = [#load,0,gbe#];
+  [#load,0,cc#] = [#inst,xfoutput#]-[#load,0,cbc#]/[#load,0,qb#] - [#load,0,cbc#]/[#inst,BJTtBetaR#] - [#load,0,cbcn#];
+end
+//
+// End of Weil-McNamee model
+//
+""",
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
-        ( "setup", "JFETsetup" ), 
-        ( "temp", "JFETtemp" ), 
-        ( "load", "JFETload" ), 
-        ( "noise", "JFETnoise" ), 
+        ( "setup", "JFET2setup" ), 
+        ( "temp", "JFET2temp" ), 
+        ( "load", "JFET2load" ), 
+        ( "noise", "JFET2noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
-    "va_code": {}, 
+    "va_code": {
+        # Ground vds_avg and vgs_avg if taug is 0
+        # Ground p_avg if taud is 0
+        "setup": """
+if (taug==0) begin
+  V(vgs_avg) <+ 0;
+  V(vds_avg) <+ 0;
+end
+if (taud==0) begin
+  V(p_avg) <+ 0;
+end
+        """
+    }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
@@ -588,17 +630,60 @@ def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
-    # Inline PSids
-    psids = astlib.func_def(dstl.data["ast"]["psmodel"], "PSids")
-    transform.inline_function(psids, lfunc, "psids_retval")
-
-    # Inline PScharge
-    pscharge = astlib.func_def(dstl.data["ast"]["psmodel"], "PScharge")
-    transform.inline_function(pscharge, lfunc)
-
-    print(compiler.dump_c(lfunc))
-    1/0
-
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+
+    # Get PSids()
+    psids = astlib.func_def(dstl.data["ast"]["psmodel"], "PSids")
+
+    # See https://ngspice.sourceforge.io/literature.html
+    #     Parker-Skellern JFET model
+    #
+    # Parker, A. E. and Skellern, D. J., “A Realistic Large-signal MESFET Model for SPICE,” IEEE Trans. on
+    # Microwave Theory and Techniques, vol. MTT-45, no. 9, Sep. 1997, pp. 1563-1571
+    # 
+    # Need to compute 
+    #   taug ddt(xvgs) + xvgs = vgs
+    #   taug ddt(xvds) + xvds = vds
+    # 
+    # xvgs .. vgstrap
+    # xvgd .. vgdtrap
+    #
+    # if taug!=0
+    #   Add contributions to xvgs, xvds nodes
+    #   vgs_overline = xvgs
+    #   vgds_overline = xvds
+    # else
+    #   collapse xvgs, xvds to ground
+    #   vgs_overline = vgs
+    #   vgds_overline = vds
+    # Eliminate gds and gm computation, use Verilog-A ddx()
+    #
+    # Thermal model, need to compute
+    #   taud ddt(P) + P = i*v
+    #
+    # if taud!=0
+    #   Add contributions to P node
+    #   P_overline = P
+    # else
+    #   collapse P to ground
+    #   P_overline = i*v
+    #   
+
+
+
+
+    # Inline PSids (two calls)
+    transform.inline_function(psids, lfunc, 0, "psids_retval")
+    transform.inline_function(psids, lfunc, 0, "psids_retval")
+
+    # Inline PScharge (one call)
+    pscharge = astlib.func_def(dstl.data["ast"]["psmodel"], "PScharge")
+    transform.inline_function(pscharge, lfunc, 0)
+
+    # Get qgg() function
+    devqmeyer = astlib.func_def(dstl.data["ast"]["psmodel"], "qgg")
+    
+    # Dereference arguments in all calls to qgg()
+    transform.dereference_call_arguments(lfunc, "qgg", [10, 11])
     

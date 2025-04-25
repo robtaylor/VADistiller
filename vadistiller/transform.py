@@ -517,12 +517,16 @@ def remove_non_va_declarations(ast):
         ):
             dclp.replace(c_ast.EmptyStatement())
 
-def inline_function(funcdef, target_ast, retval_name=None):
+def inline_function(funcdef, target_ast, n=0, retval_name=None):
     """
-    Inlines function definition *funcdef* in *target_ast*. 
+    Inlines function definition *funcdef* in *target_ast* 
+    Inlines the *n*-th call where 0 corresponds to the first call. 
 
     For non-void functions stores return value in *retval_name* 
     and substitutes *retval_name* in place of the function call. 
+
+    Assumes one return statement at the end of the body. 
+    Assumes arguments passed by value are never assigned to. 
     """
     # Get return value type
     rettype = "void"
@@ -542,13 +546,23 @@ def inline_function(funcdef, target_ast, retval_name=None):
     # Collect arguments from declaration
     decl_args = [arg.name for arg in funcdef.decl.type.args.params]
 
-    # Find first call
-    call, call_placement, _ = Hierarchy(target_ast).first(
+    # Find n-th call
+    cnt = 0
+    found = False
+    for call, call_placement, call_history in Hierarchy(target_ast).matches(
         lambda node: isinstance(node, c_ast.FuncCall) and 
         isinstance(node.name, c_ast.ID) and 
         node.name.name == name
-    )
+    ):
+        if n==cnt:
+            found = True
+            break
+
+        cnt += 1
     
+    if not found:
+        return
+
     # Collect arguments, create translator
     xlat = { name: expr for name, expr in zip(decl_args, call.args.exprs) }
 
@@ -582,13 +596,24 @@ def inline_function(funcdef, target_ast, retval_name=None):
         # Void function call, just replace the call
         call_placement.replace(body)
     else:
-        # Function returns a value, find the statement where this function call is included
-        pass
+        # Function returns a value, go up the hierarchy until you reach a compound statement
+        par = None
+        ndx = None
+        for h in reversed(call_history):
+            if isinstance(h.parent, c_ast.Compound):
+                par = h.parent
+                ndx = h.ndx
+                break
         
-        # Replace with compound where first statement is inlined function call
-        # and second statement is the one that invoked the function where function 
-        # call is replaced with retval_name. 
+        # Replace call with stored return value
+        call_placement.replace(c_ast.ID(retval_name))
 
+        # Inline function body before the statement with the call
+        par.block_items = par.block_items[:ndx]+[
+            body
+        ]+par.block_items[ndx:]
+
+        
 def indent_text(ind, txt):
     """
     Indent *txt* by *ind* spaces. 
@@ -909,7 +934,6 @@ def find_for(ast, n):
     Return placement or None if not found. 
     """
     cnt = 0
-    found = None
     for _, pl, _ in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.For)
     ):
