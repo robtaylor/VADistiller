@@ -444,11 +444,12 @@ end
     "va_code": {
         # Ground sub node if it is not connected
         # Ground xf1 and xf2 if excess phase is 0 
-        "setup": """
+        # BJTexcessPhaseFactor is available after BJTtemp() does its work
+        ( "temp", "BJTtemp" ): """
 if (!$port_connected(sub)) begin
   V(sub) <+ 0;
 end
-if (BJTexcessPhase==0) begin
+if (BJTexcessPhaseFactor==0) begin
   V(xf1) <+ 0;
   V(xf2) <+ 0;
 end
