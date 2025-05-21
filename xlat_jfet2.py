@@ -255,7 +255,7 @@ end
     "va_code": {
         # Ground vds_avg and vgs_avg if taug is 0
         # Ground p_avg if taud is 0
-        "setup": """
+        ( "setup", "JFET2setup" ): """
 if (taug==0) begin
   V(vgs_avg) <+ 0;
   V(vds_avg) <+ 0;
