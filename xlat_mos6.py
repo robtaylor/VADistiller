@@ -45,6 +45,11 @@ config = {
         "load": [
             # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
             ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
+            # We need it in noise analysis
+			(
+				"here->MOS6cd=here->MOS6mode * cdrain - here->MOS6cbd;", 
+				"here->MOS6dcCurrent=here->MOS6mode * cdrain - here->MOS6cbd; here->MOS6cd=here->MOS6dcCurrent;"
+			), 
         ], 
     }, 
     "comments": """
@@ -65,7 +70,14 @@ qgd, and qgb were removed.
 Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
-Noise is not modelled in this device. 
+A noise model was grafted into this device (SPICE3 source code lacks 
+a noise model). Noise model level (nlev) above 2 is not supported. 
+
+The noise model excludes Meyer capacitance currents from the drain 
+current that is used for computing noise. This is a SPICE3 feature. 
+Simplified noise model also excludes the capacitive current of the 
+B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
+equations do not go away even if simplified noise model is used. 
 """, 
     "va_file": "mos6.va", 
     "va_module": "sp_mos6", 
@@ -106,6 +118,18 @@ Noise is not modelled in this device.
         "inst": [
             ("double", "meyer_scale"), 
             ("double", "meyer_unscale"), 
+            ("double", "MOS6dcCurrent"), 
+            # Variables for grafted noise model
+            ("double", "noise_vgs"), 
+            ("double", "noise_vds"), 
+            ("double", "noise_vgd"), 
+            ("double", "noise_vgst"), 
+            ("double", "alpha"), 
+            ("double", "beta"), 
+            ("double", "Sid"), 
+            ("double", "noise_dtemp"), 
+            ("double", "flicker_psd", None, None, "0"), 
+            ("double", "flicker_exp", None, None, "1"), 
         ], 
     }, 
     # Model and instance parameters table
@@ -183,6 +207,28 @@ Noise is not modelled in this device.
             "member_name" : "MOS6type", 
             "vascript": "MOS6type = type;", 
         }, 
+        # Grafted noise model parameters
+        "nlev": {
+            "descr": "Noise model selection", 
+            "type": "int", 
+            "opvar": False, 
+            "default": "2",
+            "vascript": "", 
+        }, 
+        "kf": {
+            "descr": "Flicker noise coefficient", 
+            "type": "double", 
+            "opvar": False, 
+            "default": "0",
+            "vascript": "", 
+        }, 
+        "af": {
+            "descr": "Flicker noise exponent", 
+            "type": "double", 
+            "opvar": False, 
+            "default": "1",
+            "vascript": "", 
+        }, 
     },
     "graft_instance_params": {}, 
     # Function names
@@ -251,7 +297,35 @@ end
         ( "load", "MOS6load" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
-    "va_code": {}, 
+    "va_code": {
+        ( "load", "MOS6load" ): """
+// Grafted noise model
+if (MOS6tempGiven) begin
+    noise_dtemp = MOS6temp-$temperature+(MOS6tnom-273.15);
+end else begin
+    noise_dtemp = dtemp;
+end
+I(d_int, d) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS6drainConductance)), "rd");
+I(s_int, s) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS6sourceConductance)), "rs");
+if (nlev<3) begin
+    Sid = 2.0/3.0*abs(MOS6gm);
+end else begin
+    $fatal(0, "nlev>2 is not supported.");
+end
+I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*Sid)), "id");
+if (nlev==0) begin
+    flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/((MOS6l-2*ld)*(MOS6l-2*ld)*MOS6oxideCapFactor);
+    flicker_exp = 1;
+end else if (nlev==1) begin
+    flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
+    flicker_exp = 1;
+end else if (nlev==2) begin
+    flicker_psd = kf*MOS6gm*MOS6gm/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
+    flicker_exp = af;
+end
+I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
+"""
+    }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 

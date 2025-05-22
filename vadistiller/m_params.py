@@ -713,8 +713,14 @@ class ParametersMixin:
             # Not ignored
             p["ignore"] = False
 
-            # Not an alias
-            p["isAlias"] = False
+            # Alias
+            if existing:
+                # For existing parameters, update only if isAlias is given
+                if "isAlias" in gp:
+                    p["isAlias"] = gp["isAlias"]
+            else:
+                # For new parameters set isAlias, with False as default
+                p["isAlias"] = gp.get("isAlias", False)
 
             # Value and given flag field name
             if "member_name" in gp:

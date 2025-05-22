@@ -150,6 +150,7 @@ class VADistiller(
       * opvar .. True for opvars (gettable parameters)
       * member_name .. name of the field where the parameter is stored in 
         the instance/model structure
+      * isAlias .. is parameter an alias
       * given_flag_name .. given flag field name
       * value_var .. name of the value variable
       * object_var .. name of the instance/model object variable
