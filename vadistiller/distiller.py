@@ -119,8 +119,8 @@ class VADistiller(
       * C type
       * C name
       * optional array size (None means it is a scalar)
-      * optional block index (for local variables)
-      * optional initializer (None meand no initializer)
+      * optional block index (for local variables, None means not given)
+      * optional initializer (None means no initializer)
     * model_params_table .. model parameter table name
     * instance_params_table .. instance parameter table name
     * ignore .. dictionary of C namespace entries to ignore.

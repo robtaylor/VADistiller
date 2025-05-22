@@ -683,6 +683,10 @@ class ParametersMixin:
             # Empty descriptor update
             p={}
 
+            # Graft name
+            if not existing:
+                p["name"] = gname
+
             # Is it an opvar
             is_opvar =  gp.get("opvar", False) is False
 
@@ -708,6 +712,9 @@ class ParametersMixin:
 
             # Not ignored
             p["ignore"] = False
+
+            # Not an alias
+            p["isAlias"] = False
 
             # Value and given flag field name
             if "member_name" in gp:
@@ -745,9 +752,9 @@ class ParametersMixin:
                 tab.append(p)
                 # Add to C namespace, add to VA namespace
                 cname = "ipar" if cls_name=="instance" else "mpar"
-                if self._c_add(cname, gname, {"type": gp["type"]}) is None:
-                    raise Exception("Cannot graft "+cls_name+" parameter "+gname+"due to name conflict")
-                self._va_add(cname, gname)
+                # if self._c_add(cname, gname, {"type": gp["type"]}) is None:
+                #     raise Exception("Cannot graft "+cls_name+" parameter "+gname+"due to name conflict")
+                # self._va_add(cname, gname)
 
             # Fields need to be grafted manually
             

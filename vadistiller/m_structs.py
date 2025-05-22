@@ -301,6 +301,9 @@ class StructsMixin:
         *grafts* is a list of tuples with members:
           * type name (int, double)
           * field name
+          * dimension for arrays (None for scalars)
+          * optional block index (None means no index)
+          * optional initializer (None means no initializer)
         
         If *warn* is False does not warn when replacing an existing field. 
         """
