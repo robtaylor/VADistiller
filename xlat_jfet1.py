@@ -106,9 +106,7 @@ should be set via the simulator's initial conditions mechanism.
     "instance_params_table": "JFETpTable", 
     # Ignore C namespace entries
     "ignore" : {
-        "state": [
-            re.compile("^DIOsen.*$"), 
-        ], 
+        "state": [], 
         "mpar": [
             re.compile("^njf$"), 
             re.compile("^pjf$"), 

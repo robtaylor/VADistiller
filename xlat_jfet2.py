@@ -121,6 +121,33 @@ config = {
             }
 """
             ), 
+            # Get rid of (double) casts
+            ("(double)ALPHA;", "ALPHA;"), 
+            ("(double)D3;", "D3;"), 
+            ("(double)ZA;", "ZA;"), 
+            ("(double)XI_WOO;", "XI_WOO;"), 
+            # gm, gds, remove anything that has to do with h (set h=0) or states
+            (
+"""            
+            gds += gm*(arg = h*gam + (1-h)*(HFe1*dvgs-HFg2*dvgd+2*LFg2*vgdtrap-LFg1*vgstrap+LFg));
+            gm *= 1 - h*eta + (1-h)*(HFe2*dvgs -HFg1*dvgd + LFg1*vgdtrap) - arg;
+""", 
+"""            
+            gds += gm*(arg = (HFe1*dvgs-HFg2*dvgd+2*LFg2*vgdtrap-LFg1*vgstrap+LFg));
+            gm *= 1 + (HFe2*dvgs -HFg1*dvgd + LFg1*vgdtrap) - arg;
+"""
+            ),
+            # Gm, Gds, remove h (h=0)
+            (
+"""
+            *Gm  = gm * (arg = (h*delta*POWR_BEFORE + 1)/pfac/pfac);
+            *Gds = gds * arg - (1-h) * delta*idrain*idrain;
+""", 
+"""
+            *Gm  = gm * (arg = 1/pfac/pfac);
+            *Gds = gds * arg - delta*idrain*idrain;
+"""
+            ), 
         ], 
 		"noise": [
 			# TODO: Use JFETdcCurrent grafted field instead of DIOcurrent state 
@@ -200,9 +227,7 @@ should be set via the simulator's initial conditions mechanism.
     "instance_params_table": "JFET2pTable", 
     # Ignore C namespace entries
     "ignore" : {
-        "state": [
-            re.compile("^DIOsen.*$"), 
-        ], 
+        "state": [], 
         "mpar": [
             re.compile("^njf$"), 
             re.compile("^pjf$"), 
@@ -345,6 +370,19 @@ I(p_avg) <+ V(p_avg) + [#ipar,taud#] * ddt(V(p_avg)) - [#load,0,cd#]*[#load,0,vd
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
+    }, 
+    # Numerical integration of the form c*ddt(v)
+    "numint_cddt": {
+        # proportionality variable: variable to which ddt is applied, 
+        # i.e. capacitance variable: voltage variable
+        # The proportionality variable and the variable to which ddt is applied 
+        # are given as a tuple of the form 
+        #   (namespace, name) for ordinary namespace members or 
+        #   (namespace, name, index) for local variables
+        # can also be an expression (will be compiled before comparison)
+        # TODO: what of capgs, capgd is 0
+        ("load", "capgs", 0): (("load", "vgs", 0), ("mod", "JFET2capgs"), ("mod", "JFET2capgs")), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("mod", "JFET2capgd"), ("mod", "JFET2capgd")), 
     }, 
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
@@ -704,6 +742,15 @@ validation = {
 }
 
 def customize(dstl, config):
+    # Temp function 
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+
+    # PSinstanceinit()
+    psiinit = astlib.func_def(dstl.data["ast"]["psmodel"], "PSinstanceinit")
+
+    # Inline PSinstanceinit() call
+    transform.inline_function(psiinit, tfunc, 0)
+
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
@@ -766,4 +813,5 @@ def customize(dstl, config):
     
     # Dereference arguments in all calls to qgg()
     transform.dereference_call_arguments(lfunc, "qgg", [10, 11])
+
     

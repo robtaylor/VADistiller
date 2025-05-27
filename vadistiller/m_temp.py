@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 from pycparser import c_ast
-from . import astlib, transform
+from . import astlib, transform, compiler
 from .compiler import ccex, ccblk, dump_c
 from .astlib import Hierarchy, Placement
 
@@ -75,5 +75,5 @@ class TempMixin:
         self._remove_labels(temp_func)
         self._cleanup_statements(temp_func)
 
-        
-
+        # print(compiler.dump_c(temp_func))
+        # 1/0
