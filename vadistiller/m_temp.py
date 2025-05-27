@@ -21,9 +21,6 @@ class TempMixin:
         in_model_var = temp_func.decl.type.args.params[0].name
         in_ckt_var = temp_func.decl.type.args.params[1].name
 
-        # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"][tag], temp_func)
-
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(temp_func, in_model_var)
         instance_var = transform.eliminate_instance_loop(temp_func, model_var)

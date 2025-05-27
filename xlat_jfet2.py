@@ -35,15 +35,95 @@ config = {
 				"(!(ckt->CKTmode & MODEINITFIX)) | (!(ckt->CKTmode & MODEUIC));", 
 				"(!(ckt->CKTmode & MODEINITFIX)) || (!(ckt->CKTmode & MODEUIC));", 
 			), 
-			# Store DC current separately before capacitive current is added to it
+			# TODO: Store DC current separately before capacitive current is added to it
 			# We need it in noise analysis
 			(
 				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
 				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
 			), 
+            # Join two PSids() calls into one
+            (
+"""
+            if (vds < 0.0) {
+               cd = -PSids(ckt, model, here, vgd, vgs,
+                            &cgd, &cg, &ggd, &ggs, &gm, &gds);
+               gds += gm;
+               gm  = -gm;
+            } else {
+               cd =  PSids(ckt, model, here, vgs, vgd, 
+                            &cg, &cgd, &ggs, &ggd, &gm, &gds);
+            }
+""", 
+"""
+            if (vds < 0) {
+                vgsin = vgd;
+                vgdin = vgs;
+            } else {
+                vgsin = vgs;
+                vgdin = vgd;
+            }
+            cd = PSids(ckt, model, here, vgsin, vgdin, &cg, &cgd, &ggs, &ggd, &gm, &gds);
+            if (vds < 0.0) {
+               cd = -cd;
+               gds += gm;
+               gm  = -gm;
+            }
+"""
+            ), 
 		], 
+        "psmodel": [
+            # Remove declaration of stepofour
+            (
+                "double stepofour = STEP * FOURTH;", 
+                ";"
+            ), 
+            # Remove numerical averaging of vgs and vgd, use results from builtin nodes
+            (
+"""
+            if(TRAN_ANAL) {
+                double taug = TAUG;
+                h = taug/(taug + stepofour);  h*=h; h*=h; /*4th power*/
+                VGDTRAP_NOW = vgdtrap = h*VGDTRAP_BEFORE + (1-h) * vgd;
+                VGSTRAP_NOW = vgstrap = h*VGSTRAP_BEFORE + (1-h) * vgs;
+            } else {
+                h = 0;
+                VGDTRAP_NOW = vgdtrap = vgd;
+                VGSTRAP_NOW = vgstrap = vgs;
+            }
+""",
+"""
+            if (TAUG==0) {
+                vgdtrap = vgd;
+                vgstrap = vgs;
+            } else {
+                vgdtrap = V(vgd_avg);
+                vgstrap = V(vgs_avg);
+            }
+"""
+            ), 
+            # Remove numerical averaging of power
+            (
+"""
+            if(TRAN_ANAL) {
+                double taud = TAUD;
+                h = taud/(taud + stepofour);    h*=h; h*=h;
+                POWR_NOW = pAverage = h*POWR_BEFORE + (1-h)*vdst*idrain;
+            } else {
+                POWR_NOW = POWR_BEFORE = pAverage = vdst*idrain;  h = 0;
+            }
+""", 
+"""         
+            if (TAUD==0) {
+                pAverage = vdst*idrain;
+            } else {
+                pAverage = V(p_avg);
+            
+            }
+"""
+            ), 
+        ], 
 		"noise": [
-			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
+			# TODO: Use JFETdcCurrent grafted field instead of DIOcurrent state 
 			# to get the resistive part of the current 
 			(
 				"*(ckt->CKTstate0 + inst->JFETcd);", 
@@ -109,6 +189,11 @@ should be set via the simulator's initial conditions mechanism.
     	"inst": [
 			("double", "JFET2dcCurrent"), 
 		], 
+        "load": [
+            # Need this for unifying the two calls to PSids()
+            ("double", ("vgsin", 0)), 
+            ("double", ("vgdin", 0))
+        ]
     }, 
     # Model and instance parameters table
     "model_params_table": "JFET2mPTable", 
@@ -221,28 +306,6 @@ end
 [#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
 [#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
         """, 
-        "PLACEHOLDER_AVG": """
-//
-// Averaging of vgs, vds, and power
-//
-I(vgs_avg) <+ V(vgs_avg) + [#ipar,taug#] * ddt(V(vgs_avg)) - vgs;
-I(xf2) <+ (V(xf1)-V(xf2)/[#inst,tdrel#]-ddt([#mod,BJTexcessPhaseFactor#]*V(xf2)/3));
-[#inst,xfoutput#] = V(xf2)/[#inst,tdscale#];
-if ([#mod,BJTexcessPhaseFactor#] == 0) begin
-  // Zero excess phase
-  [#load,0,cex#] = [#load,0,cbe#];
-  [#load,0,gex#] = [#load,0,gbe#];
-  [#load,0,cc#] = ([#load,0,cbe#]-[#load,0,cbc#])/[#load,0,qb#] - [#load,0,cbc#]/[#inst,BJTtBetaR#] - [#load,0,cbcn#];
-end else begin
-  // Nonzero excess phase
-  [#load,0,cex#] = [#load,0,cbe#];
-  [#load,0,gex#] = [#load,0,gbe#];
-  [#load,0,cc#] = [#inst,xfoutput#]-[#load,0,cbc#]/[#load,0,qb#] - [#load,0,cbc#]/[#inst,BJTtBetaR#] - [#load,0,cbcn#];
-end
-//
-// End of Weil-McNamee model
-//
-""",
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -263,7 +326,21 @@ end
 if (taud==0) begin
   V(p_avg) <+ 0;
 end
-        """
+        """, 
+        ( "load", "JFET2load" ): 
+"""
+//
+// Averaging of vgs, vds, and power
+//
+// vgsin and vgdin account for vds polarity, computed before PSids() is called
+I(vgs_avg) <+ V(vgs_avg) + [#ipar,taug#] * ddt(V(vgs_avg)) - [#load,0,vgsin#];
+I(vgd_avg) <+ V(vgd_avg) + [#ipar,taug#] * ddt(V(vgd_avg)) - [#load,0,vgdin#];
+// Negative vds means negative cd, so the power is always positive
+I(p_avg) <+ V(p_avg) + [#ipar,taud#] * ddt(V(p_avg)) - [#load,0,cd#]*[#load,0,vds#];
+//
+// End of averaging
+//
+""",
     }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
@@ -636,48 +713,51 @@ def customize(dstl, config):
     # Get PSids()
     psids = astlib.func_def(dstl.data["ast"]["psmodel"], "PSids")
 
+    # print(compiler.dump_c(psids))
+    # 1/0
+
     # See https://ngspice.sourceforge.io/literature.html
     #     Parker-Skellern JFET model
     #
     # Parker, A. E. and Skellern, D. J., “A Realistic Large-signal MESFET Model for SPICE,” IEEE Trans. on
     # Microwave Theory and Techniques, vol. MTT-45, no. 9, Sep. 1997, pp. 1563-1571
     # 
-    # Need to compute 
-    #   taug ddt(xvgs) + xvgs = vgs
-    #   taug ddt(xvds) + xvds = vds
+    # Need to solve 
+    #   taug ddt(vgs_avg) + vgs_avg - vgsin = 0
+    #   taug ddt(vgd_avg) + vgd_avg - vgdin = 0
     # 
-    # xvgs .. vgstrap
-    # xvgd .. vgdtrap
+    # vgsin and vgdin account for polarity of vds. 
+    # For negative vds they are swapped vgs an dvgd. 
     #
-    # if taug!=0
-    #   Add contributions to xvgs, xvds nodes
-    #   vgs_overline = xvgs
-    #   vgds_overline = xvds
+    # Thermal model, need to solve
+    #   taud ddt(p_avg) + p_avg - cd*vds = 0
+    #
+    # cd accounts for polarity of vds. 
+    # For negative vds its sign is swapped. 
+    #
+    # vgs_avg .. vgstrap in PSids()
+    # vgd_avg .. vgdtrap in PSids()
+    #
+    # if taug==0
+    #   collapse vgs_avg, vgd_avg to ground
+    #   vgs_trap = vgs
+    #   vgd_trap = vgd
     # else
-    #   collapse xvgs, xvds to ground
-    #   vgs_overline = vgs
-    #   vgds_overline = vds
+    #   vgs_trap = vgs_avg
+    #   vgd_trap = vgd_avg
+    #
+    # if taud==0
+    #   collapse p_avg to ground
+    #   pAverage = vdst*idrain
+    # else
+    #   pAverage = p_avg
+    #
     # Eliminate gds and gm computation, use Verilog-A ddx()
-    #
-    # Thermal model, need to compute
-    #   taud ddt(P) + P = i*v
-    #
-    # if taud!=0
-    #   Add contributions to P node
-    #   P_overline = P
-    # else
-    #   collapse P to ground
-    #   P_overline = i*v
-    #   
-
-
-
-
-    # Inline PSids (two calls)
+    
+    # Inline PSids call
     transform.inline_function(psids, lfunc, 0, "psids_retval")
-    transform.inline_function(psids, lfunc, 0, "psids_retval")
-
-    # Inline PScharge (one call)
+    
+    # Inline PScharge call
     pscharge = astlib.func_def(dstl.data["ast"]["psmodel"], "PScharge")
     transform.inline_function(pscharge, lfunc, 0)
 

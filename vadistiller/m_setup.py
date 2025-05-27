@@ -27,9 +27,6 @@ class SetupMixin:
         # Initial if folding
         transform.fold_ifs(setup_func, self.cfg["initial_if_folding"], None)
 
-        # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"][tag], setup_func)
-
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(setup_func, in_model_var)
         instance_var = transform.eliminate_instance_loop(setup_func, model_var)

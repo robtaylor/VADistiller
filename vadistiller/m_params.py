@@ -75,8 +75,6 @@ class ParametersMixin:
         
         # Process instance parameter setter function
         ast = self.data["ast"][tag_set]
-        # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"][tag_set], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["instance_param_write_func"])
         # Translate cp_getvar
@@ -86,8 +84,6 @@ class ParametersMixin:
         
         # Model parameter setter
         ast = self.data["ast"][tag_mset]
-        # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"][tag_mset], ast)
         # Find setter function 
         func = func_def(ast, self.cfg["model_param_write_func"])
         # Translate cp_getvar
@@ -109,8 +105,6 @@ class ParametersMixin:
 
         # Instance parameter getter
         ast = self.data["ast"][tag_ask]
-        # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"][tag_ask], ast)
         # Find getter function 
         func = func_def(ast, self.cfg["instance_param_read_func"])
         # Extract instance opvars
@@ -118,8 +112,6 @@ class ParametersMixin:
         
         # Model parameter getters
         ast = self.data["ast"][tag_mask]
-        # Apply tree patches now
-        self._apply_tree_patches(self.data["tpatches"][tag_mask], ast)
         # Find getter function 
         func = func_def(ast, self.cfg["model_param_read_func"])
         # Extract instance opvars

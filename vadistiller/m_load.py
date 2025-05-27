@@ -93,9 +93,6 @@ class LoadMixin:
         # Initial if folding
         transform.fold_ifs(load_func, self.cfg["initial_if_folding"], None)
 
-        # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"][tag], load_func)
-        
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(load_func, in_model_var)
         instance_var = transform.eliminate_instance_loop(load_func, model_var)

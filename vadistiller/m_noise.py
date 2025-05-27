@@ -84,9 +84,6 @@ class NoiseMixin:
             print("  Model pointer is", model_var)
             print("  Instance pointer is", instance_var)
 
-        # Apply tree patches after loop elimination
-        self._apply_tree_patches(self.data["tpatches"][tag], noise_func)
-
         # Eliminate multiplier
         self._mfactor_reduction(instance_var, noise_func)
 

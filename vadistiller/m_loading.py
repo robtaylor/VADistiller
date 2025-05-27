@@ -174,6 +174,9 @@ class LoadingMixin:
             self.data["tpatches"] = {}    
         self.data["tpatches"][tag] = tplist
 
+        # Apply tree patches before any AST manipulations are performed
+        self._apply_tree_patches(self.data["tpatches"][tag], ast)
+
         # Process enums
         self._process_enums(ast)
 
