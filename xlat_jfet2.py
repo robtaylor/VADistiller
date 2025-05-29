@@ -35,11 +35,11 @@ config = {
 				"(!(ckt->CKTmode & MODEINITFIX)) | (!(ckt->CKTmode & MODEUIC));", 
 				"(!(ckt->CKTmode & MODEINITFIX)) || (!(ckt->CKTmode & MODEUIC));", 
 			), 
-			# TODO: Store DC current separately before capacitive current is added to it
+			# Store DC current separately before capacitive current is added to it
 			# We need it in noise analysis
 			(
-				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
-				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
+				"cd=cd-*(ckt->CKTstate0 + here->JFET2cqgd);", 
+				"here->JFET2dcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFET2cqgd);"
 			), 
             # Join two PSids() calls into one
             (
@@ -71,6 +71,14 @@ config = {
 """
             ), 
 		], 
+        "noise": [
+			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
+			# to get the resistive part of the current 
+			(
+				"*(ckt->CKTstate0 + inst->JFET2cd);", 
+				"inst->JFET2dcCurrent;"
+			), 
+		] if common.config["simplified_noise"]==True else [], 
         "psmodel": [
             # Remove declaration of stepofour
             (
@@ -148,20 +156,32 @@ config = {
             *Gds = gds * arg - delta*idrain*idrain;
 """
             ), 
+            # Get rid of charge computation, simplify calacitance computation
+            (
+"""
+            double vgs1  = VGS1;
+            double vgd1  = VGD1;
+            double qgga=QGG(vgs ,vgd ,&cgsna,&cgdna);
+            double qggb=QGG(vgs1,vgd ,&a_cap,&cgdnb);
+            double qggc=QGG(vgs ,vgd1,&cgsnc,&a_cap);
+            double qggd=QGG(vgs1,vgd1,&a_cap,&a_cap);
+            QGS_NOW = QGS_BEFORE + 0.5 * (qgga-qggb + qggc-qggd);
+            QGD_NOW = QGD_BEFORE + 0.5 * (qgga-qggc + qggb-qggd);
+            *capgs = 0.5 * (cgsna + cgsnc);
+            *capgd = 0.5 * (cgdna + cgdnb);
+""", 
+"""
+            QGG(vgs, vgd, cgsna, cgdna);
+            *capgs = cgsna;
+            *capgd = cgdna;
+"""
+            )
         ], 
-		"noise": [
-			# TODO: Use JFETdcCurrent grafted field instead of DIOcurrent state 
-			# to get the resistive part of the current 
-			(
-				"*(ckt->CKTstate0 + inst->JFETcd);", 
-				"inst->JFETdcCurrent;"
-			), 
-		] if common.config["simplified_noise"]==True else []
 	}, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
-Device type is set by the type parameter to NJF (1) or   PJF (-1). 
+Device type is set by the type parameter to NJF (1) or PJF (-1). 
 
 Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
 due to a conflict between is and model parameter is. To keep names 
@@ -169,6 +189,16 @@ consistent all current opvars were renamed.
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
+
+Averaging of vgs, vgs, and power dissipation is implemented via 
+internal nodes vgs_avg, vgd_avg, and p_avg. Setting model parameter 
+taug to 0 collapses vgs_avg and vgd_avg to ground. Setting model 
+parameter taud collapses p_avg to ground. 
+
+Opvars gm and gds are computed as if the effects of average vgs, 
+vgs, and power are not taken into account. 
+
+G-D and G-S charge is not computed. Opvars qgs and qgd were removed. 
 """, 
     "va_file": "jfet2.va", 
     "va_module": "sp_jfet2", 
@@ -183,7 +213,7 @@ should be set via the simulator's initial conditions mechanism.
         "drain": "d_int", 
         "source": "s_int", 
         "vgs_avg": "vgs_avg", 
-        "vds_avg": "vds_avg", 
+        "vgd_avg": "vgd_avg", 
         "p_avg": "p_avg", 
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
@@ -193,7 +223,7 @@ should be set via the simulator's initial conditions mechanism.
     "graft_internals": {
         # Internal node for averaging vgs, vds, and power
         ("vgs_avg", None), 
-        ("vds_avg", None), 
+        ("vgd_avg", None), 
         ("p_avg", None), 
     },
     # Grafted matrix entries, dictionary of the form
@@ -210,7 +240,7 @@ should be set via the simulator's initial conditions mechanism.
 	# Graft c namespace entries
     "graft_cname": {
         "mod": [
-			# JFETtype was removed when we ignored njf and pjf parameters
+			# JFET2type was removed when we ignored njf and pjf parameters
 			("int", "JFET2type"), 
 		], 
     	"inst": [
@@ -219,7 +249,10 @@ should be set via the simulator's initial conditions mechanism.
         "load": [
             # Need this for unifying the two calls to PSids()
             ("double", ("vgsin", 0)), 
-            ("double", ("vgdin", 0))
+            ("double", ("vgdin", 0)), 
+            # ddt(v) normalization
+            ("double", ("vcnorm", 0)), 
+            ("double", ("psids_retval", 0)), 
         ]
     }, 
     # Model and instance parameters table
@@ -240,7 +273,8 @@ should be set via the simulator's initial conditions mechanism.
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^ic-"), re.compile("^ic$"), # No initial condition
             re.compile("^.*-node$"), # Nodes cannot be accessed
-            
+            re.compile("^qgs$"), 
+            re.compile("^qgd$"), 
         ]+([
             # Opvars that might add implicit equations
             re.compile("^i_g$"), re.compile("^i_d$"), 
@@ -277,8 +311,8 @@ should be set via the simulator's initial conditions mechanism.
             "type": "int", 
             "opvar": False, 
             "default": "1",
-            "member_name" : "JFETtype", 
-            "vascript": "JFETtype = type;", 
+            "member_name" : "JFET2type", 
+            "vascript": "JFET2type = type;", 
         }, 
     },
     "graft_instance_params": {
@@ -313,13 +347,13 @@ should be set via the simulator's initial conditions mechanism.
         valimit.DEVfetlim
     ], 
     # Do not tag reactive part of model
-    "tag_react_model": False, 
+    "tag_react_model": True, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
-[#state,JFETvgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,JFETvgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitOldGet);
+[#state,JFET2vgs#] = [#mod,JFET2type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,JFET2vgd#] = [#mod,JFET2type#] * $limit(V(g, d_int), DEVlimitOldGet);
         """, 
         # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
@@ -328,9 +362,19 @@ if (initialize_limiting()) begin
     [#load,0,vgs#] = -1;
     [#load,0,vgd#] = -1;
 end
-[#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,JFET2type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFET2type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vgd#] = [#mod,JFET2type#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFET2type#] * [#load,0,vgd#], [#load,0,limited#]);
         """, 
+        "PLACEHOLDER_REACT_BEFORE": """
+[#load,0,vcnorm#] = cgs;
+if ([#load,0,vcnorm#]<=0) begin
+    [#load,0,vcnorm#] = cgd;
+end
+if ([#load,0,vcnorm#]<=0) begin
+    [#load,0,vcnorm#] = 1;
+end
+        """, 
+        "PLACEHOLDER_REACT_AFTER": "", 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -341,12 +385,12 @@ end
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
-        # Ground vds_avg and vgs_avg if taug is 0
+        # Ground vgs_avg and vgd_avg if taug is 0
         # Ground p_avg if taud is 0
         ( "setup", "JFET2setup" ): """
 if (taug==0) begin
   V(vgs_avg) <+ 0;
-  V(vds_avg) <+ 0;
+  V(vgd_avg) <+ 0;
 end
 if (taud==0) begin
   V(p_avg) <+ 0;
@@ -358,10 +402,10 @@ end
 // Averaging of vgs, vds, and power
 //
 // vgsin and vgdin account for vds polarity, computed before PSids() is called
-I(vgs_avg) <+ V(vgs_avg) + [#ipar,taug#] * ddt(V(vgs_avg)) - [#load,0,vgsin#];
-I(vgd_avg) <+ V(vgd_avg) + [#ipar,taug#] * ddt(V(vgd_avg)) - [#load,0,vgdin#];
+I(vgs_avg) <+ V(vgs_avg) + [#mpar,taug#] * ddt(V(vgs_avg)) - [#load,0,vgsin#];
+I(vgd_avg) <+ V(vgd_avg) + [#mpar,taug#] * ddt(V(vgd_avg)) - [#load,0,vgdin#];
 // Negative vds means negative cd, so the power is always positive
-I(p_avg) <+ V(p_avg) + [#ipar,taud#] * ddt(V(p_avg)) - [#load,0,cd#]*[#load,0,vds#];
+I(p_avg) <+ V(p_avg) + [#mpar,taud#] * ddt(V(p_avg)) - [#load,0,cd#]*[#load,0,vds#];
 //
 // End of averaging
 //
@@ -380,15 +424,12 @@ I(p_avg) <+ V(p_avg) + [#ipar,taud#] * ddt(V(p_avg)) - [#load,0,cd#]*[#load,0,vd
         #   (namespace, name) for ordinary namespace members or 
         #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        # TODO: what of capgs, capgd is 0
-        ("load", "capgs", 0): (("load", "vgs", 0), ("mod", "JFET2capgs"), ("mod", "JFET2capgs")), 
-        ("load", "capgd", 0): (("load", "vgd", 0), ("mod", "JFET2capgd"), ("mod", "JFET2capgd")), 
+        ("load", "capgs", 0): (("load", "vgs", 0), ("load", "vcnorm", 0), ("load", "vcnorm", 0), False), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("load", "vcnorm", 0), ("load", "vcnorm", 0), False), 
     }, 
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
-    "merge_noise": {
-        "id": "white", 
-    },
+    "merge_noise": {},
 }
 
 validation = {
@@ -742,27 +783,6 @@ validation = {
 }
 
 def customize(dstl, config):
-    # Temp function 
-    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
-
-    # PSinstanceinit()
-    psiinit = astlib.func_def(dstl.data["ast"]["psmodel"], "PSinstanceinit")
-
-    # Inline PSinstanceinit() call
-    transform.inline_function(psiinit, tfunc, 0)
-
-    # Load function
-    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
-
-    # Scaling with m is done via local variable m. Remove scaling. 
-    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
-
-    # Get PSids()
-    psids = astlib.func_def(dstl.data["ast"]["psmodel"], "PSids")
-
-    # print(compiler.dump_c(psids))
-    # 1/0
-
     # See https://ngspice.sourceforge.io/literature.html
     #     Parker-Skellern JFET model
     #
@@ -800,18 +820,54 @@ def customize(dstl, config):
     #   pAverage = p_avg
     #
     # Eliminate gds and gm computation, use Verilog-A ddx()
-    
+
+    # Temp function 
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+
+    # PSinstanceinit()
+    psiinit = astlib.func_def(dstl.data["ast"]["psmodel"], "PSinstanceinit")
+
+    # Inline PSinstanceinit() call
+    transform.inline_function(psiinit, tfunc, 0)
+
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+
+    # Scaling with m is done via local variable m. Remove scaling. 
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+
+    # Get PSids()
+    psids = astlib.func_def(dstl.data["ast"]["psmodel"], "PSids")
+
+    # Remove dereferencing from variables in PSids()
+    for name in [ "igs", "igd", "ggs", "ggd", "Gm", "Gds" ]:
+        transform.remove_dereference_from_variable(psids, name)
+
+    # Remove addres of from arguments in all calls to PScharge()
+    transform.remove_addressof_from_call_arguments(lfunc, "PSids", [5, 6, 7, 8, 9, 10])
+
     # Inline PSids call
     transform.inline_function(psids, lfunc, 0, "psids_retval")
     
-    # Inline PScharge call
+    # Get PScharge() definition
     pscharge = astlib.func_def(dstl.data["ast"]["psmodel"], "PScharge")
+
+    # Remove dereferencing from variables in PScharge()
+    transform.remove_dereference_from_variable(pscharge, "capgs")
+    transform.remove_dereference_from_variable(pscharge, "capgd")
+
+    # Remove addres of from arguments in all calls to PScharge()
+    transform.remove_addressof_from_call_arguments(lfunc, "PScharge", [5, 6])
+
+    # Inline PScharge() call
     transform.inline_function(pscharge, lfunc, 0)
 
-    # Get qgg() function
-    devqmeyer = astlib.func_def(dstl.data["ast"]["psmodel"], "qgg")
-    
-    # Dereference arguments in all calls to qgg()
-    transform.dereference_call_arguments(lfunc, "qgg", [10, 11])
+    # Get qgg() function, transfrom it, and add it to the list of functions
+    # that will be dumped in Verilog-A
+    qgg = astlib.func_def(dstl.data["ast"]["psmodel"], "qgg")
+    dstl.add_funcdef(qgg)
 
+    
+    
+    
     

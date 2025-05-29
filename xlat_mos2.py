@@ -289,9 +289,9 @@ end
         #   (namespace, name) for ordinary namespace members or 
         #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale")), 
-        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale")), 
-        ("load", "capgb", 0): (("load", "vgb", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale")), 
+        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale"), True), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale"), True), 
+        ("load", "capgb", 0): (("load", "vgb", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale"), True), 
     }, 
     # Jacobian terms to ignore (not removed from residuals)
     "exclude_jacobian_terms" : [

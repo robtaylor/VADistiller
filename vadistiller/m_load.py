@@ -344,7 +344,7 @@ class LoadMixin:
                 va2tup[cap_var] in self.cfg["numint_cddt"]
             ): 
                 # Voltage variable tuple
-                volt_var_tup, scale_tup, unscale_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
+                volt_var_tup, scale_tup, unscale_tup, remove_current_assignment = self.cfg["numint_cddt"][va2tup[cap_var]]
 
                 # Resolve to VA name
                 volt_var = self._resolve_to_va(*volt_var_tup)
@@ -359,7 +359,8 @@ class LoadMixin:
                 
                 # Handle as c ddt(v) - this is the way Meyer capacitances are handled
                 # Remove assignments to current variable
-                transform.eliminate_assignments(load_func, ccap_var)
+                if remove_current_assignment:
+                    transform.eliminate_assignments(load_func, ccap_var)
 
                 # Charge state access pattern
                 pat = c_ast.Assignment(

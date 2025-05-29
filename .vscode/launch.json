@@ -9,7 +9,7 @@
             "type": "debugpy",
             "request": "launch",
             "program": "xlat.py",
-            "args": [ "jfet2" ],
+            "args": [ "-f", "mos2" ],
             "console": "integratedTerminal"
         }
     ]

@@ -323,11 +323,16 @@ class VANamespaceMixin:
                     # Create translator if needed
                     if vaname != name:
                         xlator[name] = vaname
+            
             # Translate variables in this block
             xlator = transform.VariableTranslator(xlator)
             xlator(blk)
 
             blk_ndx += 1 
+
+        # Move assignments from assignments 
+        # (initializers are not handled at load time)
+        transform.move_assignments_from_assignments(func)
 
         # Graft stuff
         if cname in self.cfg["graft_cname"]:

@@ -61,27 +61,42 @@ class SetupMixin:
         ):
             placement.replace(c_ast.EmptyStatement())
         
-        # Eliminate matrix allocations, collect matrix entries
-        # matrix_map is a dictionary with entry field as key and 
-        # tuples of the form (node1_field, node2_field) as value. 
+        # Look for SMPmakeElt
         matrix_map = {}
-        for (node, placement, _) in Hierarchy(setup_func).matches(
-            lambda node: isinstance(node, c_ast.If) 
-        ):
-            # Find .. = SMPmakeElt(...)
-            for (nfunc, pfunc, _) in Hierarchy(node.cond).matches(
+        dowhile_placement = None
+        while True:
+            nfunc, pfunc, smphist = Hierarchy(setup_func).first(
                 lambda node: isinstance(node, c_ast.FuncCall) and
                 isinstance(node.name, c_ast.ID) and 
                 node.name.name == "SMPmakeElt"
-            ):
+            )
+            if nfunc is not None:
                 # Extract nodes and matrix entry
                 n1 = nfunc.args.exprs[1].field.name
                 n2 = nfunc.args.exprs[2].field.name
                 mptr = pfunc.parent.lvalue.field.name
                 matrix_map[mptr] = (n1, n2)
-                placement.replace(c_ast.EmptyStatement())
                 if self.debug>0:
                     print("  Found matrix entry", mptr, ":", n1, n2)
+                
+                # Look for wrapping do { ... } while (0);
+                for ph in reversed(smphist):
+                    nh = ph.node()
+                    if isinstance(nh, c_ast.DoWhile):
+                        cv = evaluate.eval_expr(nh.cond)
+                        if cv is not None and not cv:
+                            # Found wrapping do while
+                            dowhile_placement = ph
+                
+                if dowhile_placement is not None:
+                    # Remove do while
+                    dowhile_placement.replace(c_ast.EmptyStatement())
+                else:
+                    # do while not found, remove assignment
+                    phist[-2].replace(c_ast.EmptyStatement())
+            else:
+                # No more SMPmakeElt
+                break
         
         # Graft matrix entries
         if "graft_matrix_entries" in self.cfg:

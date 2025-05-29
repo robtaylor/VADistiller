@@ -596,5 +596,6 @@ class NoiseMixin:
                 )
 
         # print(compiler.dump_c(noise_func))
+        # 1/0
         
 
