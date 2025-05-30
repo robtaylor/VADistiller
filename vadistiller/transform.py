@@ -185,7 +185,6 @@ def move_assignments_from_conditions(ast):
       a=b;
       if (expr(a)) ...
     """
-    
     while True:
         replaced = False
         for(node, placement, _) in Hierarchy(ast).matches(
@@ -195,7 +194,7 @@ def move_assignments_from_conditions(ast):
             for na, pa, _ in Hierarchy(Placement(node, "cond")).matches(
                 lambda node: isinstance(node, c_ast.Assignment)
             ):
-                pa.replace(na.lvalue)
+                pa.replace(copy.deepcopy(na.lvalue))
                 assignment = na
                 break
             
@@ -218,6 +217,8 @@ def move_assignments_from_assignments(ast):
     into
       b=c;
       a=...b...
+    
+    Assumes assignment is inside a compound statement. 
     """
     while True:
         replaced = False
@@ -244,7 +245,7 @@ def move_assignments_from_assignments(ast):
                         lambda node: isinstance(node, c_ast.Assignment)
                     ):
                         assignment = na
-                        pa.replace(na.lvalue)
+                        pa.replace(copy.deepcopy(na.lvalue))
                         break
                     
                     # Insert sub assignment before assignment

@@ -471,6 +471,7 @@ class LoadMixin:
         self._unused_locals("load", load_func)
 
         # print(compiler.dump_c(load_func))
+        # 1/0
        
         # Process ignored states (in same way as ignored local varables)
         # Assignments to states take place only in the load function 
@@ -497,6 +498,12 @@ class LoadMixin:
             jac_exclude = { self._resolve_to_va(*k) for k in self.cfg["exclude_jacobian_terms"] } 
         else:
             jac_exclude = {}
+
+        # Make a set of VA names from exclude_assignments
+        if "exclude_assignments" in self.cfg:
+            ass_exclude = { self._resolve_to_va(*k) for k in self.cfg["exclude_assignments"] } 
+        else:
+            ass_exclude = {}
 
         # Make a set of VA name from linear_jacobian_terms
         if "linear_jacobian_terms" in self.cfg:
@@ -749,7 +756,8 @@ class LoadMixin:
                 lambda node: isinstance(node, c_ast.Assignment) and 
                 isinstance(node.lvalue, c_ast.ID) and
                 node.lvalue.name in scan_vars and 
-                node.lvalue.name not in processed_scan_vars
+                node.lvalue.name not in processed_scan_vars and 
+                node.lvalue.name not in ass_exclude
             ):
                 # Assignment before change
                 txt_pre = compiler.dump_c(node)
@@ -780,8 +788,8 @@ class LoadMixin:
                     evaluate.simplify_zero(node)
 
                 if self.debug>0 and replaced:
-                    print("    Asignment:", txt_pre)
-                    print("      Processed:", compiler.dump_c(node))
+                    print("    Assignment:", txt_pre)
+                    print("     Processed:", compiler.dump_c(node))
 
             # Add scan_vars to processed_scan_vars
             processed_scan_vars.update(scan_vars)
