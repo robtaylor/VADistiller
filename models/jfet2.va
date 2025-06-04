@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-62-gee62f4feb
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-06-04 14:17:32 UTC
+// Date         : 2025-06-04 14:51:52 UTC
 // Module name  : sp_jfet2
 // 
 // Notes:
@@ -686,11 +686,13 @@ module sp_jfet2(d, g, s);
     JFET2corDepCap = JFET2fc*JFET2tGatePot;
     JFET2f1 = JFET2tGatePot*(1-exp((1-0.5)*xfc))/(1-0.5);
     JFET2vcrit = vt*ln(vt/(CONSTroot2*JFET2tSatCur));
+    // inlined: PSinstanceinit(model, here)
     woo = JFET2tGatePot-JFET2vto;
     JFET2xiwoo = xi*woo;
     JFET2za = sqrt(1+z)/2;
     JFET2alpha = JFET2xiwoo*JFET2xiwoo/(xi+1)/(xi+1)/4;
     JFET2d3 = p/q/pow(woo, p-q);
+    // end of inlined: PSinstanceinit(model, here)
 
     // Tag: load, function: JFET2load
     gdpr = JFET2drainConduct*area;
@@ -718,6 +720,7 @@ module sp_jfet2(d, g, s);
       vgsin = load_vgs;
       vgdin = load_vgd;
     end
+    // inlined: PSids(ckt, model, here, vgsin, vgdin, cg, cgd, ggs, ggd, gm, gds) -> psids_retval
     load_area = area;
     Gmin = lc_gmin;
     Vt = JFET2temp*CONSTKoverQ*n;
@@ -876,6 +879,7 @@ module sp_jfet2(d, g, s);
     load_gm = load_gm*load_arg;
     load_gds = load_gds*load_arg-load_delta*idrain*idrain;
     psids_retval = idrain;
+    // end of inlined: PSids(ckt, model, here, vgsin, vgdin, cg, cgd, ggs, ggd, gm, gds) -> psids_retval
     cd = psids_retval;
     if (vds<0.0) begin
       cd = -cd;
@@ -892,6 +896,7 @@ module sp_jfet2(d, g, s);
         vcnorm = 1;
     end
     capds = cds*area;
+    // inlined: PScharge(ckt, model, here, vgs, vgd, capgs, capgd)
     czgs = JFET2tCGS*area;
     czgd = JFET2tCGD*area;
     load1_vto = JFET2vto;
@@ -903,6 +908,7 @@ module sp_jfet2(d, g, s);
     qgg(load_vgs, load_vgd, gac, phib, alpha, load1_vto, vmax, load_xc, czgs, czgd, cgsna, cgdna);
     capgs = cgsna;
     capgd = cgdna;
+    // end of inlined: PScharge(ckt, model, here, vgs, vgd, capgs, capgd)
     JFET2qds = capds*vds;
     geq = 0;
     ceq = capgs*(ddt(vcnorm*load_vgs)/vcnorm);

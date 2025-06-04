@@ -721,6 +721,11 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
     if not found:
         return
 
+    # Format call as text
+    call_txt = dump_c(call)
+    if retval_name is not None:
+        call_txt += " -> "+retval_name
+
     # Collect arguments, create translator
     xlat = { name: expr for name, expr in zip(decl_args, call.args.exprs) }
 
@@ -752,7 +757,13 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
 
     if rettype=="void":
         # Void function call, just replace the call
-        call_placement.replace(body)
+        call_placement.replace(
+            c_ast.Compound([
+                ccex('VA_LITERAL_OUTPUT("// inlined: '+call_txt+'")'), 
+                body, 
+                ccex('VA_LITERAL_OUTPUT("// end of inlined: '+call_txt+'")'), 
+            ])
+        )
     else:
         # Function returns a value, go up the hierarchy until you reach a compound statement
         par = None
@@ -768,7 +779,9 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
 
         # Inline function body before the statement with the call
         par.block_items = par.block_items[:ndx]+[
-            body
+            ccex('VA_LITERAL_OUTPUT("// inlined: '+call_txt+'")'), 
+            body, 
+            ccex('VA_LITERAL_OUTPUT("// end of inlined: '+call_txt+'")'), 
         ]+par.block_items[ndx:]
         
 def indent_text(ind, txt):
