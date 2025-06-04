@@ -402,6 +402,7 @@ class LoadMixin:
                     # gcap_var = 0;
                     compiler.ccex(gcap_var+" = 0"), 
                     # current = ddt(charge);
+                    # Assign to ccap_var
                     c_ast.Assignment("=", 
                         c_ast.ID(ccap_var), 
                         c_ast.BinaryOp(
@@ -409,6 +410,11 @@ class LoadMixin:
                             c_ast.ID(cap_var), 
                             ddt_blk
                         )
+                    ), 
+                    # Assign to state (current)
+                    c_ast.Assignment("=", 
+                        self._make_state_access_ast(in_ckt_var, instance_var, i_ndx), 
+                        c_ast.ID(ccap_var)
                     )
                 ])
             else:
