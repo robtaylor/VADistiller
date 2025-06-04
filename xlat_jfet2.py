@@ -121,11 +121,11 @@ config = {
             }
 """, 
 """         
+            idrain_unscaled = idrain;
             if (TAUD==0) {
-                pAverage = vdst*idrain;
+                pAverage = vdst*idrain_unscaled;
             } else {
                 pAverage = V(p_avg);
-            
             }
 """
             ), 
@@ -250,6 +250,8 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
             # Need this for unifying the two calls to PSids()
             ("double", ("vgsin", 0)), 
             ("double", ("vgdin", 0)), 
+            # Idrain before scaling
+            ("double", ("idrain_unscaled", 0)), 
             # ddt(v) normalization
             ("double", ("vcnorm", 0)), 
             ("double", ("psids_retval", 0)), 
@@ -404,8 +406,8 @@ end
 // vgsin and vgdin account for vds polarity, computed before PSids() is called
 I(vgs_avg) <+ V(vgs_avg) + [#mpar,taug#] * ddt(V(vgs_avg)) - [#load,0,vgsin#];
 I(vgd_avg) <+ V(vgd_avg) + [#mpar,taug#] * ddt(V(vgd_avg)) - [#load,0,vgdin#];
-// Negative vds means negative cd, so the power is always positive
-I(p_avg) <+ V(p_avg) + [#mpar,taud#] * ddt(V(p_avg)) - [#load,0,cd#]*[#load,0,vds#];
+// Use idrain_unscaled (before idrain is scaled with average power)
+I(p_avg) <+ V(p_avg) + [#mpar,taud#] * ddt(V(p_avg)) - [#load,0,vdst#]*[#load,0,idrain_unscaled#];
 //
 // End of averaging
 //
@@ -451,13 +453,13 @@ validation = {
             + fc=0.3 hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
             + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
             + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 
-            * + taud=10u taug=1m 
+            + taud=10u taug=1m 
             + vbd=1.2 vbi=0.8
             + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34
             j1 d g 0 nf m=2 area=3
             vgs g 0 dc=-1
             vds d 0 dc=1
-            .options reltol=1e-6
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
                 dc vgs -1.75 0 0.25 vds -0.2 5 0.1
@@ -473,13 +475,13 @@ validation = {
             + fc=0.3 hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
             + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
             + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 
-            * + taud=10u taug=1m 
+            + taud=10u taug=1m 
             + vbd=1.2 vbi=0.8
             + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=-1
             vds d 0 dc=1
-            .options reltol=1e-6
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi jfet2.osdi
                 set filetype=binary
@@ -496,7 +498,7 @@ validation = {
             + fc=0.3 hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
             + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
             + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 
-            * + taud=10u taug=1m 
+            + taud=10u taug=1m 
             + vbd=1.2 vbi=0.8
             + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34
             j1 d g 0 nf m=2 area=3
@@ -516,7 +518,7 @@ validation = {
             + fc=0.3 hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
             + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
             + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 
-            * + taud=10u taug=1m 
+            + taud=10u taug=1m 
             + vbd=1.2 vbi=0.8
             + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34
             n1 d g 0 nf _mfactor=2 area=3 
