@@ -25,6 +25,7 @@ what = [
     "dio", 
     "bjt", 
 	"jfet1", 
+    "jfet2",
 	"mos1", 
     "mos2", 
     "mos3", 

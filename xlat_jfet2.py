@@ -190,12 +190,12 @@ consistent all current opvars were renamed.
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
-Averaging of vgs, vgs, and power dissipation is implemented via 
+Averaging of vgs, vgd, and power dissipation is implemented via 
 internal nodes vgs_avg, vgd_avg, and p_avg. Setting model parameter 
 taug to 0 collapses vgs_avg and vgd_avg to ground. Setting model 
 parameter taud collapses p_avg to ground. 
 
-Opvars gm and gds are computed as if the effects of average vgs, 
+When computing opvars gm and gds the effects of average vgs, 
 vgs, and power are not taken into account. 
 
 G-D and G-S charge is not computed. Opvars qgs and qgd were removed. 
