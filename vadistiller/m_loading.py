@@ -174,12 +174,28 @@ class LoadingMixin:
             self.data["tpatches"] = {}    
         self.data["tpatches"][tag] = tplist
 
+        # Apply tree patches before any AST manipulations are performed
+        self._apply_tree_patches(self.data["tpatches"][tag], ast)
+
+        # Wrap single statement in compound statement
+        transform.wrap_in_compound(ast)
+
+        # Move assignments out of conditions
+        transform.move_assignments_from_conditions(ast)
+
+        # Move assignments out of assignments
+        transform.move_assignments_from_assignments(ast)
+
+        # Split chain assignments (takes care of a=b=c)
+        # This is taken care of by move_assignments_from_assignments()
+        # transform.split_chain_assignments(ast)
+
+        # Combined assignments (+= and company) are handles at VA code output
+
         # Process enums
         self._process_enums(ast)
 
-        # Split chain assignments
-        transform.split_chain_assignments(ast)
-
+        
     def _apply_tree_patches(self, patches, ast):
         """
         Applies a list of tree *patches* to given *ast*. 

@@ -23,7 +23,7 @@ See directory [models](models) for the converted device models. Older device mod
 |Linear inductor           |inductor.va |sp_inductor  |
 |Diode (levels 1 and 3)    |diode.va    |sp_diode     |
 |Gummel-Poon BJT                   |bjt.va      |sp_bjt       |
-|JFET level 1 (Schichman-Hodges)   |jfet.va     |sp_jfet      |
+|JFET level 1 (Schichman-Hodges)   |jfet1.va    |sp_jfet1     |
 |MOSFET level 1 (Schichman-Hodges) |mos1.va     |sp_mos1      |
 |MOSFET level 2 (Grove-Frohman)    |mos2.va     |sp_mos2      |
 |MOSFET level 3 (empirical)        |mos3.va     |sp_mos3      |

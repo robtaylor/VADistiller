@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 from pycparser import c_ast
-from . import astlib, transform
+from . import astlib, transform, compiler
 from .compiler import ccex, ccblk, dump_c
 from .astlib import Hierarchy, Placement
 
@@ -20,9 +20,6 @@ class TempMixin:
         temp_func = astlib.func_def(ast, self.cfg["temp_func"])
         in_model_var = temp_func.decl.type.args.params[0].name
         in_ckt_var = temp_func.decl.type.args.params[1].name
-
-        # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"][tag], temp_func)
 
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(temp_func, in_model_var)
@@ -78,5 +75,5 @@ class TempMixin:
         self._remove_labels(temp_func)
         self._cleanup_statements(temp_func)
 
-        
-
+        # print(compiler.dump_c(temp_func))
+        # 1/0

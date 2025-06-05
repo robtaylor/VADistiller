@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# JFET configuration and conversion
+# JFET level 1 configuration and conversion
 
 import re, importlib
 from pycparser import c_ast
@@ -53,7 +53,7 @@ config = {
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
-Device type is set by the type parameter to NJF (1) or   PJF (-1). 
+Device type is set by the type parameter to NJF (1) or PJF (-1). 
 
 Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
 due to a conflict between is and model parameter is. To keep names 
@@ -62,8 +62,8 @@ consistent all current opvars were renamed.
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 """, 
-    "va_file": "jfet.va", 
-    "va_module": "sp_jfet", 
+    "va_file": "jfet1.va", 
+    "va_module": "sp_jfet1", 
     # Verilog-A terminal names
     "terminals": [ 
         "d", 
@@ -106,9 +106,7 @@ should be set via the simulator's initial conditions mechanism.
     "instance_params_table": "JFETpTable", 
     # Ignore C namespace entries
     "ignore" : {
-        "state": [
-            re.compile("^DIOsen.*$"), 
-        ], 
+        "state": [], 
         "mpar": [
             re.compile("^njf$"), 
             re.compile("^pjf$"), 
@@ -250,13 +248,13 @@ validation = {
             .end
         """, 
         "testnva.cir": """
-           * DC - Verilog-A
-           .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            * DC - Verilog-A
+            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
             .control
-                pre_osdi jfet.osdi
+                pre_osdi jfet1.osdi
                 set filetype=binary
                 dc vgs -4 1 1 vds -1 5 0.1
                 write dcnva.raw
@@ -279,13 +277,13 @@ validation = {
             .end
         """, 
         "testpva.cir": """
-           * DC - Verilog-A
-           .model nf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            * DC - Verilog-A
+            .model nf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
             .control
-                pre_osdi jfet.osdi
+                pre_osdi jfet1.osdi
                 set filetype=binary
                 dc vgs 4 -1 -1 vds 1 -5 -0.1
                 write dcpva.raw
@@ -319,7 +317,7 @@ validation = {
         """, 
         "testnampva.cir": """
             * Amp - Verilog-A
-            .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
             vdd 1 0 dc 10
             rd 1 d 1.4k
             n1 d g s nf _mfactor=2 area=3 
@@ -329,7 +327,7 @@ validation = {
             cblk s 0 100u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi jfet.osdi
+                pre_osdi jfet1.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trannva.raw
@@ -368,7 +366,7 @@ validation = {
         """, 
         "testpampva.cir": """
             * Amp - Verilog-A
-            .model pf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
             vdd 1 0 dc 10
             rd 0 d 1.4k
             n1 d g s pf _mfactor=2 area=3 
@@ -378,7 +376,7 @@ validation = {
             cblk s 1 100u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi jfet.osdi
+                pre_osdi jfet1.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranpva.raw
@@ -410,7 +408,7 @@ validation = {
         """, 
         "testninvva.cir": """
             * Inverter - Verilog-A
-            .model nf sp_jfet type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
             vdd 1 0 dc 10
             rd 1 d 2k
             n1 d g 0 nf _mfactor=2 area=3
@@ -418,7 +416,7 @@ validation = {
             rin in g 100
             .options method=gear reltol=1e-5 itl4=50
             .control
-                pre_osdi jfet.osdi
+                pre_osdi jfet1.osdi
                 set filetype=binary
                 tran 0.1n 5u 0 0.1n uic
                 write traninvnva.raw
@@ -445,7 +443,7 @@ validation = {
         """, 
         "testpinvva.cir": """
             * Inverter - Verilog-A
-            .model pf sp_jfet type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
             vdd 1 0 dc 10
             rd 0 d 2k
             n1 d g 1 pf _mfactor=2 area=3
@@ -453,7 +451,7 @@ validation = {
             rin in g 100
             .options method=gear reltol=1e-5 itl4=50
             .control
-                pre_osdi jfet.osdi
+                pre_osdi jfet1.osdi
                 set filetype=binary
                 tran 0.1n 5u 0 0.1n uic
                 write traninvpva.raw

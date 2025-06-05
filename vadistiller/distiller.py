@@ -201,6 +201,10 @@ class VADistiller(
     * unscaling_factor for dividing the ddt() result. Must not be 0. 
       Same syntax as for voltage variable must be used. 
       If None, unscaling is not applied. 
+    * Flag that enables the removal of assignments to current variable 
+      (3rd argument to NIintegrate()). Needs to be False for models 
+      that share the same current variable across multiple NIintegrate() 
+      calls. 
 	* opvar_model_var .. model structure pointer variable for translating 
 	  instance parameter getters (opvar assignment). If None, no translation 
 	  of model structure fields is performed. 
@@ -208,6 +212,8 @@ class VADistiller(
     processing when looking for linear and nonlinear terms (e.g. various 
     polarity and orientation terms). Each term is a tuple (cname, name) or 
     (cname, name, index) (for local variables). 
+  * exclude_assignments .. list of variables for which assignments to them 
+    are not subject to linear term removal. See exclude_jacobian_terms for format. 
   * linear_jacobian_terms .. list of Jacobian terms that will be treated as 
     linear, no matter what. See exclude_jacobian_terms for format. 
   * merge_noise .. dictionary with noise source name as key and noise source type

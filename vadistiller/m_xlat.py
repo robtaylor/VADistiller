@@ -376,7 +376,7 @@ class TranslationMixin:
 
             # Get VA name
             if key not in self.cname[cname]:
-                raise Exception("Key "+str(key)+"not found in namespace "+cname)
+                raise Exception("Key "+str(key)+" not found in namespace "+cname)
             nsname = self.cname[cname][key]["vaname"]
 
             frag = m.string[:m.start()] + nsname + m.string[m.end():]
@@ -665,6 +665,9 @@ class TranslationMixin:
 
         # Add opaque arg declarations
         funcdef.body.block_items = op_locals + funcdef.body.block_items
+
+        # Compact
+        transform.compact(funcdef)
         
         # Add to list
         self.data["func_defs"].append((funcdef, decls))

@@ -93,9 +93,6 @@ class LoadMixin:
         # Initial if folding
         transform.fold_ifs(load_func, self.cfg["initial_if_folding"], None)
 
-        # Apply tree patches
-        self._apply_tree_patches(self.data["tpatches"][tag], load_func)
-        
         # Eliminate model and instance loops
         model_var = transform.eliminate_model_loop(load_func, in_model_var)
         instance_var = transform.eliminate_instance_loop(load_func, model_var)
@@ -347,7 +344,7 @@ class LoadMixin:
                 va2tup[cap_var] in self.cfg["numint_cddt"]
             ): 
                 # Voltage variable tuple
-                volt_var_tup, scale_tup, unscale_tup = self.cfg["numint_cddt"][va2tup[cap_var]]
+                volt_var_tup, scale_tup, unscale_tup, remove_current_assignment = self.cfg["numint_cddt"][va2tup[cap_var]]
 
                 # Resolve to VA name
                 volt_var = self._resolve_to_va(*volt_var_tup)
@@ -362,7 +359,8 @@ class LoadMixin:
                 
                 # Handle as c ddt(v) - this is the way Meyer capacitances are handled
                 # Remove assignments to current variable
-                transform.eliminate_assignments(load_func, ccap_var)
+                if remove_current_assignment:
+                    transform.eliminate_assignments(load_func, ccap_var)
 
                 # Charge state access pattern
                 pat = c_ast.Assignment(
@@ -404,6 +402,7 @@ class LoadMixin:
                     # gcap_var = 0;
                     compiler.ccex(gcap_var+" = 0"), 
                     # current = ddt(charge);
+                    # Assign to ccap_var
                     c_ast.Assignment("=", 
                         c_ast.ID(ccap_var), 
                         c_ast.BinaryOp(
@@ -411,6 +410,11 @@ class LoadMixin:
                             c_ast.ID(cap_var), 
                             ddt_blk
                         )
+                    ), 
+                    # Assign to state (current)
+                    c_ast.Assignment("=", 
+                        self._make_state_access_ast(in_ckt_var, instance_var, i_ndx), 
+                        c_ast.ID(ccap_var)
                     )
                 ])
             else:
@@ -473,6 +477,7 @@ class LoadMixin:
         self._unused_locals("load", load_func)
 
         # print(compiler.dump_c(load_func))
+        # 1/0
        
         # Process ignored states (in same way as ignored local varables)
         # Assignments to states take place only in the load function 
@@ -499,6 +504,12 @@ class LoadMixin:
             jac_exclude = { self._resolve_to_va(*k) for k in self.cfg["exclude_jacobian_terms"] } 
         else:
             jac_exclude = {}
+
+        # Make a set of VA names from exclude_assignments
+        if "exclude_assignments" in self.cfg:
+            ass_exclude = { self._resolve_to_va(*k) for k in self.cfg["exclude_assignments"] } 
+        else:
+            ass_exclude = {}
 
         # Make a set of VA name from linear_jacobian_terms
         if "linear_jacobian_terms" in self.cfg:
@@ -751,7 +762,8 @@ class LoadMixin:
                 lambda node: isinstance(node, c_ast.Assignment) and 
                 isinstance(node.lvalue, c_ast.ID) and
                 node.lvalue.name in scan_vars and 
-                node.lvalue.name not in processed_scan_vars
+                node.lvalue.name not in processed_scan_vars and 
+                node.lvalue.name not in ass_exclude
             ):
                 # Assignment before change
                 txt_pre = compiler.dump_c(node)
@@ -782,8 +794,8 @@ class LoadMixin:
                     evaluate.simplify_zero(node)
 
                 if self.debug>0 and replaced:
-                    print("    Asignment:", txt_pre)
-                    print("      Processed:", compiler.dump_c(node))
+                    print("    Assignment:", txt_pre)
+                    print("     Processed:", compiler.dump_c(node))
 
             # Add scan_vars to processed_scan_vars
             processed_scan_vars.update(scan_vars)

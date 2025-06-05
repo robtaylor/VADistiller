@@ -179,7 +179,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         # Internal nodes for Weil's NQS approximation 
         # Collapse to ground if BJTexcessPhase model parameter is 0
         # Must list them in internals_xlat in order for them to be dumped in VA file
-        # Field name is seto no None because these nodes are never used in C code. 
+        # Field name is set to None because these nodes are never used in C code. 
         ("xf1", None), 
         ("xf2", None), 
     },

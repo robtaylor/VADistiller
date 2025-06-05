@@ -10,7 +10,9 @@ from .compiler import *
 from . import evaluate
 
 __all__ = [ 
-    "split_chain_assignments", "fold_ifs", 
+    "wrap_in_compound", "split_chain_assignments", 
+    "move_assignments_from_conditions", 
+    "move_assignments_from_assignments", "fold_ifs", 
     "compact_compound", "compact", 
     "eliminate_model_loop", "eliminate_instance_loop", 
     "ignored_parameter_reduction", "nonexistent_field_reduction", 
@@ -20,11 +22,59 @@ __all__ = [
     "eliminate_assignments", "remove_mfactor_scaling", 
     "find_if_chain_active_branch", 
     "remove_loop", "eliminate_loop", "eliminate_assignment", 
-	"case_to_if", "dereference_call_arguments", 
+    "case_to_if", "dereference_call_arguments", 
+    "remove_addressof_from_call_arguments", 
+    "remove_dereference_from_variable", 
     "find_for", "if_continue_tail_transform", 
     "unroll_for", 
     "scalarize_indexed_arrays"
 ] 
+
+def nowrap_nodes(node):
+    """
+    Return True if node is a break/continue/return/goto node.  
+    """
+    return (
+        isinstance(node, c_ast.Break) or
+        isinstance(node, c_ast.Continue) or
+        isinstance(node, c_ast.Return) or 
+        isinstance(node, c_ast.Goto) 
+    )
+
+def wrap_in_compound(ast):
+    """
+    Wrap if, else, for, while, and do while body in compound. 
+
+    Do not wrap continue, break, and return. 
+    """
+    for(node, placement, _) in Hierarchy(ast).matches(
+        lambda node: (
+            isinstance(node, c_ast.If) or 
+            isinstance(node, c_ast.DoWhile) or 
+            isinstance(node, c_ast.While) or 
+            isinstance(node, c_ast.For)
+        )
+    ):
+        if isinstance(node, c_ast.If):
+            if (
+                node.iftrue is not None and 
+                not isinstance(node.iftrue, c_ast.Compound) and
+                not nowrap_nodes(node.iftrue)
+            ):
+                node.iftrue = c_ast.Compound([node.iftrue])
+            if (
+                node.iffalse is not None and 
+                not isinstance(node.iffalse, c_ast.Compound) and 
+                not nowrap_nodes(node.iffalse)
+            ):
+                node.iffalse = c_ast.Compound([node.iffalse])
+        else:
+            if (
+                node.stmt is not None and 
+                not isinstance(node.stmt, c_ast.Compound) and
+                not nowrap_nodes(node.stmt)
+            ):
+                node.stmt = c_ast.Compound([node.stmt])
 
 #- Split chain assignments into a sequence of single assignments
 def split_chain_assignments(ast):
@@ -127,6 +177,90 @@ def split_chain_assignments(ast):
                 result.append(s)
             node.stmts = result
 
+def move_assignments_from_conditions(ast):
+    """
+    Transform
+      if (expr(a=b)) ...
+    into
+      a=b;
+      if (expr(a)) ...
+    """
+    while True:
+        replaced = False
+        for(node, placement, _) in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.If)
+        ):
+            assignment = None
+            for na, pa, _ in Hierarchy(Placement(node, "cond")).matches(
+                lambda node: isinstance(node, c_ast.Assignment)
+            ):
+                pa.replace(copy.deepcopy(na.lvalue))
+                assignment = na
+                break
+            
+            if assignment is not None: 
+                placement.replace(
+                    c_ast.Compound(
+                        [ assignment, node ]
+                    )
+                )
+                replaced = True
+                break
+        
+        if not replaced:
+            break
+
+def move_assignments_from_assignments(ast):
+    """
+    Transform
+      a=...(b=c)...
+    into
+      b=c;
+      a=...b...
+    
+    Assumes assignment is inside a compound statement. 
+    """
+    while True:
+        replaced = False
+        # Find a compound or a case
+        for(node, placement, _) in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Compound) or
+            isinstance(node, c_ast.Case)
+        ):
+            # Get statements list
+            if isinstance(node, c_ast.Compound):
+                stmts = node.block_items
+            else:
+                stmts = node.stmts
+            
+            if stmts is None:
+                    continue
+            
+            # Go through statements
+            for ndx, stmt in enumerate(stmts):
+                if isinstance(stmt, c_ast.Assignment):
+                    # Found an assignment, check RHS
+                    assignment = None
+                    for na, pa, _ in Hierarchy(Placement(stmt, "rvalue")).matches(
+                        lambda node: isinstance(node, c_ast.Assignment)
+                    ):
+                        assignment = na
+                        pa.replace(copy.deepcopy(na.lvalue))
+                        break
+                    
+                    # Insert sub assignment before assignment
+                    if assignment is not None:
+                        stmts.insert(ndx, assignment)
+                        replaced = True
+                
+                if replaced:
+                    break
+            if replaced:
+                break
+        
+        if not replaced:
+            break
+
 # Fold ifs - remove branches that will never be reached
 # use xlat and struct_vars to compute conditions
 def fold_ifs(node, xlat, struct_vars):
@@ -180,6 +314,7 @@ def compact(ast):
     Remove unnecessary nested compound statements. 
     Remove empty if and else branches, whiles, and do-whiles. 
     Remove whiles and do-whiles with a False condition. 
+    Remove compounds from if statements if they contain only one statement. 
     """
     # If it is a compound compact it
     compact_compound(ast)
@@ -254,6 +389,29 @@ def compact(ast):
                 # Empty do-while, constant condition, remove do-while
                 placement.replace(c_ast.EmptyStatement())
                 change = True
+    
+    # Remove compunds with single statements from ifs
+    change = True
+    while change:
+        change = False
+        for (node, placement, _) in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.If)
+        ):
+            if (
+                node.iftrue is not None and 
+                isinstance(node.iftrue, c_ast.Compound)
+            ):
+                if len(node.iftrue.block_items)==1:
+                    node.iftrue = node.iftrue.block_items[0]
+                    change = True
+            
+            if (
+                node.iffalse is not None and 
+                isinstance(node.iffalse, c_ast.Compound)
+            ):
+                if len(node.iffalse.block_items)==1:
+                    node.iffalse = node.iffalse.block_items[0]
+                    change = True
 
 def eliminate_model_loop(func, in_model_var):
     """
@@ -517,20 +675,28 @@ def remove_non_va_declarations(ast):
         ):
             dclp.replace(c_ast.EmptyStatement())
 
-def inline_function(funcdef, target_ast):
+def inline_function(funcdef, target_ast, n=0, retval_name=None):
     """
-    Inlines function definition *funcdef* in *target_ast*. 
+    Inlines function definition *funcdef* in *target_ast* 
+    Inlines the *n*-th call where 0 corresponds to the first call. 
 
-    Works only for void functions.  
+    For non-void functions stores return value in *retval_name* 
+    and substitutes *retval_name* in place of the function call. 
+
+    Assumes one return statement at the end of the body. 
+    Assumes arguments passed by value are never assigned to. 
     """
+    # Get return value type
+    rettype = "void"
     if (
-        not isinstance(funcdef.decl.type, c_ast.FuncDecl) or
-        not isinstance(funcdef.decl.type.type, c_ast.TypeDecl) or 
-        not isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType) or 
-        funcdef.decl.type.type.type.names != [ "void" ]
+        isinstance(funcdef.decl.type, c_ast.FuncDecl) and 
+        isinstance(funcdef.decl.type.type, c_ast.TypeDecl) and 
+        isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType)
     ):  
-        print(funcdef.decl.type)
-        raise Exception(str(funcdef.coord)+" : don't known how to inline non-void functions")
+        rettype = funcdef.decl.type.type.type.names[0]
+
+    if rettype!="void" and retval_name is None:
+        raise Exception(str(funcdef.coord)+" : need a variable for storing the return value.")
 
     # Get declaration name
     name = funcdef.decl.name
@@ -538,26 +704,49 @@ def inline_function(funcdef, target_ast):
     # Collect arguments from declaration
     decl_args = [arg.name for arg in funcdef.decl.type.args.params]
 
-    # Find first call
-    call, call_placement, _ = Hierarchy(target_ast).first(
+    # Find n-th call
+    cnt = 0
+    found = False
+    for call, call_placement, call_history in Hierarchy(target_ast).matches(
         lambda node: isinstance(node, c_ast.FuncCall) and 
         isinstance(node.name, c_ast.ID) and 
         node.name.name == name
-    )
+    ):
+        if n==cnt:
+            found = True
+            break
+
+        cnt += 1
     
+    if not found:
+        return
+
+    # Format call as text
+    call_txt = dump_c(call)
+    if retval_name is not None:
+        call_txt += " -> "+retval_name
+
     # Collect arguments, create translator
     xlat = { name: expr for name, expr in zip(decl_args, call.args.exprs) }
 
     # Make a copy of declaration body
     body = copy.deepcopy(funcdef.body)
 
-    # Remove trailing return
+    # Process return, assume single return at function end
     if (
-        isinstance(body, c_ast.Compound) and 
-        len(body.block_items)>0 and
-        isinstance(body.block_items[-1], c_ast.Return)
+            isinstance(body, c_ast.Compound) and 
+            len(body.block_items)>0 and
+            isinstance(body.block_items[-1], c_ast.Return)
     ):
-        body.block_items = body.block_items[:-1]
+        if rettype == "void":
+            # Remove trailing return for void functions
+            body.block_items = body.block_items[:-1]
+        else:
+            # Replace return with assignment
+            body.block_items[-1] = c_ast.Assignment("=", 
+                c_ast.ID(retval_name), 
+                body.block_items[-1].expr
+            )
 
     # Substitute caller args
     for node, placement, _ in Hierarchy(body).matches(
@@ -566,8 +755,35 @@ def inline_function(funcdef, target_ast):
         if node.name in xlat:
             placement.replace(xlat[node.name])
 
-    call_placement.replace(body)
+    if rettype=="void":
+        # Void function call, just replace the call
+        call_placement.replace(
+            c_ast.Compound([
+                ccex('VA_LITERAL_OUTPUT("// inlined: '+call_txt+'")'), 
+                body, 
+                ccex('VA_LITERAL_OUTPUT("// end of inlined: '+call_txt+'")'), 
+            ])
+        )
+    else:
+        # Function returns a value, go up the hierarchy until you reach a compound statement
+        par = None
+        ndx = None
+        for h in reversed(call_history):
+            if isinstance(h.parent, c_ast.Compound):
+                par = h.parent
+                ndx = h.ndx
+                break
+        
+        # Replace call with stored return value
+        call_placement.replace(c_ast.ID(retval_name))
 
+        # Inline function body before the statement with the call
+        par.block_items = par.block_items[:ndx]+[
+            ccex('VA_LITERAL_OUTPUT("// inlined: '+call_txt+'")'), 
+            body, 
+            ccex('VA_LITERAL_OUTPUT("// end of inlined: '+call_txt+'")'), 
+        ]+par.block_items[ndx:]
+        
 def indent_text(ind, txt):
     """
     Indent *txt* by *ind* spaces. 
@@ -717,169 +933,204 @@ def eliminate_assignment(ast, name, ndx):
         ii += 1
 
 def case_to_if(ast):
-	"""
-	Converts swict-case statements into chains of if statements.  
-	"""
-	for node, placement, _ in Hierarchy(ast).matches(
-		lambda n: isinstance(n, c_ast.Switch)
-	):
-		# Get value on which condition is based
-		val = node.cond
+    """
+    Converts swict-case statements into chains of if statements.  
+    """
+    for node, placement, _ in Hierarchy(ast).matches(
+        lambda n: isinstance(n, c_ast.Switch)
+    ):
+        # Get value on which condition is based
+        val = node.cond
 
-		# Collect cases and default case, remove break
-		blks = []
-		for blk in node.stmt.block_items:
-			# (condition, stmts, has_break), for default expr=None
-			if isinstance(blk, c_ast.Case):
-				expr = blk.expr
-				stmts = blk.stmts
+        # Collect cases and default case, remove break
+        blks = []
+        for blk in node.stmt.block_items:
+            # (condition, stmts, has_break), for default expr=None
+            if isinstance(blk, c_ast.Case):
+                expr = blk.expr
+                stmts = blk.stmts
 
-			elif isinstance(blk, c_ast.Default):
-				expr = None
-				stmts = blk.stmts
-			
-			# Convert to compount
-			stmts = c_ast.Compound(stmts)
+            elif isinstance(blk, c_ast.Default):
+                expr = None
+                stmts = blk.stmts
+            
+            # Convert to compount
+            stmts = c_ast.Compound(stmts)
 
-			# Remove break in the end
-			if len(stmts.block_items)>0 and isinstance(stmts.block_items[-1], c_ast.Break):
-				stmts.block_items = stmts.block_items[:-1]
-				has_break = True
-			else:
-				has_break = False
-			
-			# See if any breaks are left
-			for n1, _, _ in Hierarchy(stmts).matches(
-				lambda n1: isinstance(n1, c_ast.Break)
-			):
-				# Panic, break inside case
-				print(dump_c(node))
-				print("case", dump_c(expr))
-				raise Exception("Don't know how to handle break in the middle of a case.")
-				
-			# Add to list
-			if expr is not None:
-				cond = c_ast.BinaryOp("==", val, expr)
-			else:
-				cond = None
-			blks.append((cond, stmts, has_break))
+            # Remove break in the end
+            if len(stmts.block_items)>0 and isinstance(stmts.block_items[-1], c_ast.Break):
+                stmts.block_items = stmts.block_items[:-1]
+                has_break = True
+            else:
+                has_break = False
+            
+            # See if any breaks are left
+            for n1, _, _ in Hierarchy(stmts).matches(
+                lambda n1: isinstance(n1, c_ast.Break)
+            ):
+                # Panic, break inside case
+                print(dump_c(node))
+                print("case", dump_c(expr))
+                raise Exception("Don't know how to handle break in the middle of a case.")
+                
+            # Add to list
+            if expr is not None:
+                cond = c_ast.BinaryOp("==", val, expr)
+            else:
+                cond = None
+            blks.append((cond, stmts, has_break))
 
-		# Force break in last case
-		cond, stmts, _ = blks[-1]
-		blks[-1] = (cond, stmts, True)
+        # Force break in last case
+        cond, stmts, _ = blks[-1]
+        blks[-1] = (cond, stmts, True)
 
-		# Merge cases
-		merged = []
-		compound_cond = None
-		dflndx = None
-		for cond, stmts, has_break in blks:
-			# Condition is None - this is the default
-			if cond is None:
-				dflndx = len(merged)
-			# For compound condition
-			if compound_cond is None:
-				# Compound condition is empty, start new compound conditon
-				compound_cond = cond
-			else:
-				# No, add to compound condition if condition is not None (default)
-				if cond is not None:
-					compound_cond = c_ast.BinaryOp("||", compound_cond, cond)
-			
-			if len(stmts.block_items)==0:
-				# Empty case, does it have a break
-				if has_break: 
-					# Yes, add new compound case, start new compound
-					merged.append((compound_cond, stmts, has_break))
-					compound_cond = None
-				# No break - do nothing
-			else:
-				# Not an empty case, add new compound case, start new compound
-				merged.append((compound_cond, stmts, has_break))
-				compound_cond = None
+        # Merge cases
+        merged = []
+        compound_cond = None
+        dflndx = None
+        for cond, stmts, has_break in blks:
+            # Condition is None - this is the default
+            if cond is None:
+                dflndx = len(merged)
+            # For compound condition
+            if compound_cond is None:
+                # Compound condition is empty, start new compound conditon
+                compound_cond = cond
+            else:
+                # No, add to compound condition if condition is not None (default)
+                if cond is not None:
+                    compound_cond = c_ast.BinaryOp("||", compound_cond, cond)
+            
+            if len(stmts.block_items)==0:
+                # Empty case, does it have a break
+                if has_break: 
+                    # Yes, add new compound case, start new compound
+                    merged.append((compound_cond, stmts, has_break))
+                    compound_cond = None
+                # No break - do nothing
+            else:
+                # Not an empty case, add new compound case, start new compound
+                merged.append((compound_cond, stmts, has_break))
+                compound_cond = None
 
-		# Construct if chain
-		chain = None
-		last_if = None
+        # Construct if chain
+        chain = None
+        last_if = None
 
-		# Handle cases
-		# Zero length case without break makes next case just extends the condition
-		for ii in range(len(merged)):
-			# Handle default separately
-			if ii is dflndx:
-				continue
-			
-			# Get this case data
-			cond, _, has_break = merged[ii]
+        # Handle cases
+        # Zero length case without break makes next case just extends the condition
+        for ii in range(len(merged)):
+            # Handle default separately
+            if ii is dflndx:
+                continue
+            
+            # Get this case data
+            cond, _, has_break = merged[ii]
 
-			# Build statements block
-			block = []
-			for jj in range(ii, len(merged)):
-				_, stmts, has_break = merged[jj]
+            # Build statements block
+            block = []
+            for jj in range(ii, len(merged)):
+                _, stmts, has_break = merged[jj]
 
-				block = block + stmts.block_items
-				if has_break:
-					break
-			
-			if len(block)==0:
-				block = c_ast.EmptyStatement()
-			else:
-				block = c_ast.Compound(block)
-			
-			# Create new link in chain
-			expr, _, _ = blks[ii]
-			link = c_ast.If(cond, block, None)
+                block = block + stmts.block_items
+                if has_break:
+                    break
+            
+            if len(block)==0:
+                block = c_ast.EmptyStatement()
+            else:
+                block = c_ast.Compound(block)
+            
+            # Create new link in chain
+            expr, _, _ = blks[ii]
+            link = c_ast.If(cond, block, None)
 
-			# Add to chain
-			if chain is None:
-				chain = link
-			else:
-				last_if.iffalse = link
-			last_if = link
+            # Add to chain
+            if chain is None:
+                chain = link
+            else:
+                last_if.iffalse = link
+            last_if = link
 
-		# Handle default case
-		if dflndx is not None:
-			# Build statements block
-			block = []
-			for jj in range(dflndx, len(merged)):
-				expr, stmts, has_break = merged[jj]
-				block = block + stmts.block_items
-				if has_break:
-					break
-			
-			if len(block)==0:
-				block = None
-			else:
-				block = c_ast.Compound(block)
+        # Handle default case
+        if dflndx is not None:
+            # Build statements block
+            block = []
+            for jj in range(dflndx, len(merged)):
+                expr, stmts, has_break = merged[jj]
+                block = block + stmts.block_items
+                if has_break:
+                    break
+            
+            if len(block)==0:
+                block = None
+            else:
+                block = c_ast.Compound(block)
 
-			# Add default case
-			last_if.iffalse = block
-		else:
-			# No default
-			last_if.iffalse = None
+            # Add default case
+            last_if.iffalse = block
+        else:
+            # No default
+            last_if.iffalse = None
 
-		# Replace switch
-		placement.replace(chain)
+        # Replace switch
+        placement.replace(chain)
 
 def dereference_call_arguments(ast, func_name, arg_indices):
-	"""
-	Dereferences arguments with indices *arg_indices* in all calls 
-	to function *func_name* within *ast*. 
+    """
+    Dereferences arguments with indices *arg_indices* in all calls 
+    to function *func_name* within *ast*. 
 
-	This is a preprocessing step when converting function calls 
-	to Verilog-A. Arguments passed by reference must be dereferenced
-	so that they are correctly translated. The information on which 
-	arguments are passed by reference is in the translated function 
-	definition. 
-	"""
-	for node, placement, _ in Hierarchy(ast).matches(
-		lambda node: isinstance(node, c_ast.FuncCall) and 
-		isinstance(node.name, c_ast.ID) and
-		node.name.name==func_name
-	):
-		for ii in arg_indices:
-			if ii>=len(node.args.exprs):
-				break
-			node.args.exprs[ii] = c_ast.UnaryOp("*", node.args.exprs[ii])
+    This is a preprocessing step when converting function calls 
+    to Verilog-A. Arguments passed by reference must be dereferenced
+    so that they are correctly translated. The information on which 
+    arguments are passed by reference is in the translated function 
+    definition. 
+    """
+    for node, placement, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.FuncCall) and 
+        isinstance(node.name, c_ast.ID) and
+        node.name.name==func_name
+    ):
+        for ii in arg_indices:
+            if ii>=len(node.args.exprs):
+                break
+            node.args.exprs[ii] = c_ast.UnaryOp("*", node.args.exprs[ii])
+
+def remove_addressof_from_call_arguments(ast, func_name, arg_indices):
+    """
+    Removes addres of (&) from call arguments with indices *arg_indices* 
+    in all calls to function *func_name* within *ast*. 
+
+    This is a preprocessing step when converting function calls 
+    to Verilog-A. Arguments passed by reference as addresses must be 
+    dereferenced so that they are correctly translated. The information 
+    on which arguments are passed by reference is in the translated 
+    function definition. 
+    """
+    for node, placement, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.FuncCall) and 
+        isinstance(node.name, c_ast.ID) and
+        node.name.name==func_name
+    ):
+        for ii in arg_indices:
+            if ii>=len(node.args.exprs):
+                break
+            expr = node.args.exprs[ii]
+            if (
+                isinstance(expr, c_ast.UnaryOp) and
+                expr.op=="&"
+            ):
+                node.args.exprs[ii] = node.args.exprs[ii].expr
+
+def remove_dereference_from_variable(ast, name):
+    """
+    Remove dereferencing from every occurrence of variable *name* 
+    in *ast*. 
+    """
+    pat = ccex("*"+name)
+    for _, pl, _ in Hierarchy(ast).matches(node=pat):
+        pl.replace(c_ast.ID(name))
 
 def find_for(ast, n):
     """
@@ -888,7 +1139,6 @@ def find_for(ast, n):
     Return placement or None if not found. 
     """
     cnt = 0
-    found = None
     for _, pl, _ in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.For)
     ):

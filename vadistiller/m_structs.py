@@ -337,6 +337,9 @@ class StructsMixin:
             # Map to VA namespace now
             if map_now:
                 vaname = self._va_add(cname, key)
-                if warn and vaname!=name:
-                    print("Warning: grafted field name changed "+name+" -> "+vaname)
+                if warn:
+                    if isinstance(name, tuple) and vaname!=name[0]:
+                        print("Warning: grafted field name changed "+name[0]+" -> "+vaname)
+                    elif not isinstance(name, tuple) and vaname!=name[1]:
+                        print("Warning: grafted field name changed "+name+" -> "+vaname)
             
