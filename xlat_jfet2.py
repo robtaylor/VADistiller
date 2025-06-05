@@ -559,9 +559,9 @@ validation = {
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trann.raw
-                ac dec 50 0.1 1g
+                ac dec 50 0.1 100g
                 write acn.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(d) vin dec 50 1 100g 1
                 setplot noise1
                 write noisen.raw
                 *rusage all
@@ -593,9 +593,9 @@ validation = {
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trannva.raw
-                ac dec 50 0.1 1g
+                ac dec 50 0.1 100g
                 write acnva.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(d) vin dec 50 1 100g 1
                 setplot noise1
                 write noisenva.raw
                 *rusage all
@@ -626,9 +626,9 @@ validation = {
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranp.raw
-                ac dec 50 0.1 1g
+                ac dec 50 0.1 100g
                 write acp.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(d) vin dec 50 1 100g 1
                 setplot noise1
                 write noisep.raw
                 *rusage all
@@ -660,9 +660,9 @@ validation = {
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranpva.raw
-                ac dec 50 0.1 1g
+                ac dec 50 0.1 100g
                 write acpva.raw
-                noise v(d) vin dec 50 1 1g 1
+                noise v(d) vin dec 50 1 100g 1
                 setplot noise1
                 write noisepva.raw
                 *rusage all
@@ -671,16 +671,21 @@ validation = {
         """, 
         "testninv.cir": """
             * Inverter
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 2k
+            .model nf njf level=2 
+            + acgam=0.11 beta=0.3 cgd=200f cgs=820f delta=0.1 fc=0.3 
+            + hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
+            + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
+            + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 taud=10u taug=1m vbd=1.2 vbi=0.8
+            + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34 kf=1e-14 af=1
+            vdd 1 0 dc 3
+            rd 1 d 0.2k
             j1 d g 0 nf m=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
+            vin in 0 pulse -2 0 100p 10p 10p 5n 10n
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=1e-6 itl4=50
             .control
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 10p 20n 0 10p uic
                 write traninvn.raw
                 *rusage all
             .endc
@@ -688,17 +693,22 @@ validation = {
         """, 
         "testninvva.cir": """
             * Inverter - Verilog-A
-            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 2k
+            .model nf sp_jfet2 type=1 
+            + acgam=0.11 beta=0.3 cgd=200f cgs=820f delta=0.1 fc=0.3 
+            + hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
+            + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
+            + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 taud=10u taug=1m vbd=1.2 vbi=0.8
+            + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34 kf=1e-14 af=1
+            vdd 1 0 dc 3
+            rd 1 d 0.2k
             n1 d g 0 nf _mfactor=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
+            vin in 0 pulse -2 0 100p 10p 10p 5n 10n
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=1e-6 itl4=50
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi jfet2.osdi
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 10p 20n 0 10p uic
                 write traninvnva.raw
                 *rusage all
             .endc
@@ -706,16 +716,21 @@ validation = {
         """, 
         "testpinv.cir": """
             * Inverter
-            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 2k
+            .model pf pjf level=2
+            + acgam=0.11 beta=0.3 cgd=200f cgs=820f delta=0.1 fc=0.3 
+            + hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
+            + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
+            + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 taud=10u taug=1m vbd=1.2 vbi=0.8
+            + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34 kf=1e-14 af=1
+            vdd 1 0 dc 3
+            rd 0 d 0.2k
             j1 d g 1 pf m=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
+            vin in 0 pulse 5 3 100p 10p 10p 5n 10n
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=1e-6 itl4=50
             .control
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 10p 20n 0 10p uic
                 write traninvp.raw
                 *rusage all
             .endc
@@ -723,17 +738,22 @@ validation = {
         """, 
         "testpinvva.cir": """
             * Inverter - Verilog-A
-            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 2k
+            .model pf sp_jfet2 type=-1 
+            + acgam=0.11 beta=0.3 cgd=200f cgs=820f delta=0.1 fc=0.3 
+            + hfeta=0.1 hfe1=0.05 hfe2=0.17 hfgam=0.09 hfg1=0.06 hfg2=0.01
+            + ibd=800p is=1.1p lfgam=0.03 lfg1=0.008 lfg2=0.0 mvst=0.04
+            + n=1.15 p=2.4 q=2.0 rs=0.7 rd=1 taud=10u taug=1m vbd=1.2 vbi=0.8
+            + vst=0.07 vto=-1.5 xc=0.2 xi=0.18 z=0.34 kf=1e-14 af=1
+            vdd 1 0 dc 3
+            rd 0 d 0.2k
             n1 d g 1 pf _mfactor=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
+            vin in 0 pulse 5 3 100p 10p 10p 5n 10n
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=1e-6 itl4=50
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi jfet2.osdi
                 set filetype=binary
-                tran 0.1n 5u 0 0.1n uic
+                tran 10p 20n 0 10p uic
                 write traninvpva.raw
                 *rusage all
             .endc
@@ -749,10 +769,10 @@ validation = {
         ["$(NGSPICE)", "-b", "testnampva.cir"], 
         ["$(NGSPICE)", "-b", "testpamp.cir"], 
         ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        # ["$(NGSPICE)", "-b", "testninv.cir"], 
-        # ["$(NGSPICE)", "-b", "testninvva.cir"], 
-        # ["$(NGSPICE)", "-b", "testpinv.cir"], 
-        # ["$(NGSPICE)", "-b", "testpinvva.cir"], 
+        ["$(NGSPICE)", "-b", "testninv.cir"], 
+        ["$(NGSPICE)", "-b", "testninvva.cir"], 
+        ["$(NGSPICE)", "-b", "testpinv.cir"], 
+        ["$(NGSPICE)", "-b", "testpinvva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -834,30 +854,30 @@ validation = {
                 ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninvn.raw", 0, "time"), 
-        #     "file2": ("traninvnva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-        #     ]
-        # },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninvp.raw", 0, "time"), 
-        #     "file2": ("traninvpva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-        #     ]
-        # },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninvn.raw", 0, "time"), 
+            "file2": ("traninvnva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninvp.raw", 0, "time"), 
+            "file2": ("traninvpva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
     ]
 }
 
