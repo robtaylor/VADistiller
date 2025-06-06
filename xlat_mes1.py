@@ -51,8 +51,8 @@ Parameter off was removed. Bypassing is not available in Verilog-A.
 Device type is set by the type parameter to NJF (1) or PJF (-1). 
 
 Opvars cg, cd, cgd, and is were renamed to i_g, i_d, i_gd, and i_s 
-due to a conflict between cgd and model parameter cgd. To keep names 
-consistent all current opvars were renamed. 
+due to a conflict of cgd and is with model parameters. 
+To keep names consistent all current opvars were renamed. 
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -89,7 +89,7 @@ should be set via the simulator's initial conditions mechanism.
 	# Graft c namespace entries
     "graft_cname": {
         "mod": [
-			# JFETtype was removed when we ignored njf and pjf parameters
+			# MEStype was removed when we ignored njf and pjf parameters
 			("int", "MEStype"), 
 		], 
     	"inst": [
@@ -112,8 +112,8 @@ should be set via the simulator's initial conditions mechanism.
         "ipar": [ 
             re.compile("^sens_.+"), 
             re.compile("^m$"), re.compile("^off$"), 
-            re.compile("^ic-"), re.compile("^ic$"), # No initial condition
-            re.compile("^.*-node$"), # Nodes cannot be accessed
+            re.compile("^icv"), re.compile("^ic$"), # No initial condition
+            re.compile("^.*node$"), # Nodes cannot be accessed
             
         ]+([
             # Opvars that might add implicit equations
@@ -141,6 +141,7 @@ should be set via the simulator's initial conditions mechanism.
         "cd": "i_d",
         "cg": "i_g",
         "cgd": "i_gd",
+        "is": "i_s"
     }, 
     "model_params_rename": {}, 
     # Graft model and instance parameters (updates a parameter that exists)
@@ -150,8 +151,8 @@ should be set via the simulator's initial conditions mechanism.
             "type": "int", 
             "opvar": False, 
             "default": "1",
-            "member_name" : "JFETtype", 
-            "vascript": "JFETtype = type;", 
+            "member_name" : "MEStype", 
+            "vascript": "MEStype = type;", 
         }, 
     },
     "graft_instance_params": {
@@ -207,10 +208,10 @@ end
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
-        ( "setup", "JFETsetup" ), 
-        ( "temp", "JFETtemp" ), 
-        ( "load", "JFETload" ), 
-        ( "noise", "JFETnoise" ), 
+        ( "setup", "MESsetup" ), 
+        ( "temp", "MEStemp" ), 
+        ( "load", "MESload" ), 
+        ( "noise", "MESnoise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {}, 

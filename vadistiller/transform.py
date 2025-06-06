@@ -516,6 +516,9 @@ def ignored_parameter_reduction(ast, iptab, mptab, instance_var, model_var):
     *iptab* and *mptab* are instance and model parameter tables. 
     *instance_var* and *model_var* are the names of pointers to 
     instance and model data structures. 
+
+    If *instance_var* is None ignored instance parameters are not 
+    processed. 
     """
     # Assume ignored parameters are not given
     ignored_model = set()
@@ -548,9 +551,10 @@ def ignored_parameter_reduction(ast, iptab, mptab, instance_var, model_var):
         ignored_instance.add(given)
 
     varxlat = {
-        instance_var: "instance", 
         model_var: "model", 
     }
+    if instance_var is not None:
+        varxlat[instance_var] = "instance"
     
     fold_ifs(ast, xlat, varxlat)
 
@@ -562,6 +566,7 @@ def ignored_parameter_reduction(ast, iptab, mptab, instance_var, model_var):
         isinstance(node.lvalue.name, c_ast.ID) and 
         isinstance(node.lvalue.field, c_ast.ID) and (
             (
+                instance_var is not None and 
                 node.lvalue.name.name == instance_var and 
                 node.lvalue.field.name in ignored_instance 
             ) or (
@@ -581,6 +586,8 @@ def nonexistent_field_reduction(ast, icname, mcname, instance_var, model_var):
 
     *instance_var* and *model_var* are the names of pointers to 
     instance and model data structures. 
+
+    If *instance_var* is None nonexistent instance fields are not reduced. 
     """
     for node, placement, _ in Hierarchy(ast).matches(
         lambda node: isinstance(node, c_ast.Assignment) and
@@ -588,6 +595,7 @@ def nonexistent_field_reduction(ast, icname, mcname, instance_var, model_var):
         isinstance(node.lvalue.name, c_ast.ID) and 
         isinstance(node.lvalue.field, c_ast.ID) and (
             (
+                instance_var is not None and 
                 node.lvalue.name.name == instance_var and 
                 node.lvalue.field.name not in icname
             ) or (

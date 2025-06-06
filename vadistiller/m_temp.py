@@ -31,7 +31,8 @@ class TempMixin:
             print("  Instance pointer is", instance_var)
 
         # Eliminate multiplier
-        self._mfactor_reduction(instance_var, temp_func)
+        if instance_var is not None:
+            self._mfactor_reduction(instance_var, temp_func)
         
         # Assume ignored parameters are not given, remove assignments to them
         transform.ignored_parameter_reduction(temp_func, self.data["iptab"], self.data["mptab"], instance_var, model_var)
@@ -56,10 +57,10 @@ class TempMixin:
 
         # Translate variables
         xlat = self._variable_translator()
-        transform.StructRefTranslator(
-            { model_var: "model", instance_var: "instance", in_ckt_var: "circuit" }, 
-            xlat
-        )(temp_func)
+        var_xlat = { model_var: "model", in_ckt_var: "circuit" }
+        if instance_var is not None:
+            var_xlat[instance_var] = "instance"
+        transform.StructRefTranslator(var_xlat, xlat)(temp_func)
 
         # Translate output
         self._process_messages(temp_func)
