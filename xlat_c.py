@@ -46,8 +46,8 @@ due to name conflicts with instance parameters.
 Parameter ic was removed. Initial conditions should be set via the 
 simulator's initial conditions mechanism. 
 
-Opvars i and p cause an internal node to be added to the model. If you 
-need them comment out the appropriate section of config and rebuild 
+Opvars i and p cause internal nodes to be added to the model. If you 
+need them comment out the appropriate section of the config and rebuild 
 the model. 
 """, 
     "va_file": "capacitor.va", 

@@ -67,7 +67,7 @@ class VADistiller(
       If the string into which the cp_getvar() call is translated is None, default 
       translation is performed, i.e. constant name is equal to cp_getvar name, 
       and the translation is $simparam(cp_getvar_name, default). 
-	* off_parameter .. name of the off parameter. Used in DEVload() processing. 
+	  * off_parameter .. name of the off parameter. Used in DEVload() processing. 
     * multiplier_parameter .. multiplier instance parameter name
     
     Device-specific config

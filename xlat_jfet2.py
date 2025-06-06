@@ -187,6 +187,8 @@ Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd
 due to a conflict between is and model parameter is. To keep names 
 consistent all current opvars were renamed. 
 
+Opvar p was renamed to pwr due to a conflict with a model parameter. 
+
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
@@ -304,6 +306,7 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
         "is": "i_s",
         "ig": "i_g",
         "igd": "i_gd",
+        "p": "pwr", 
     }, 
     "model_params_rename": {}, 
     # Graft model and instance parameters (updates a parameter that exists)

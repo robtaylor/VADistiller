@@ -95,6 +95,10 @@ Instance parameter thermal and model parameters rth0 and cth0 were
 removed because the model does not support self-heating. 
 
 Opvar alias c was removed due to a conflict with a terminal name.  
+
+Opvars id, capcur, and ps cause internal nodes to be added to the 
+model. If you need them comment out the appropriate section of the 
+config and rebuild the model. 
 """, 
     "va_file": "diode.va", 
     "va_module": "sp_diode", 

@@ -41,8 +41,8 @@ Alias l for instance parameter inductance was added.
 Parameter ic was removed. Initial conditions should be set via the 
 simulator's initial conditions mechanism. 
 
-Opvars v and p cause an internal node to be added to the model. If you 
-need them comment out the appropriate section of config and rebuild 
+Opvars v and p cause internal nodes to be added to the model. If you 
+need them comment out the appropriate section of the config and rebuild 
 the model. 
 """, 
     "va_file": "inductor.va", 
