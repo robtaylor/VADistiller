@@ -35,6 +35,30 @@ config = {
 				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
 				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
 			), 
+            (
+"""
+                qgga = qggnew(vgs,vgd,phib,vcap,vto,czgs,czgd,&cgsna,&cgdna);
+                qggb = qggnew(vgs1,vgd,phib,vcap,vto,czgs,czgd,&cgsnb,&cgdnb);
+                qggc = qggnew(vgs,vgd1,phib,vcap,vto,czgs,czgd,&cgsnc,&cgdnc);
+                qggd = qggnew(vgs1,vgd1,phib,vcap,vto,czgs,czgd,&cgsnd,&cgdnd);
+
+                if(ckt->CKTmode & MODEINITTRAN) {
+                    *(ckt->CKTstate1 + here->MESqgs) = qgga;
+                    *(ckt->CKTstate1 + here->MESqgd) = qgga;
+                }
+                *(ckt->CKTstate0+here->MESqgs) = *(ckt->CKTstate1+here->MESqgs)
+                        + 0.5 * (qgga-qggb + qggc-qggd);
+                *(ckt->CKTstate0+here->MESqgd) = *(ckt->CKTstate1+here->MESqgd)
+                        + 0.5 * (qgga-qggc + qggb-qggd);
+                capgs = cgsna;
+                capgd = cgdna;
+""", 
+"""
+                qgga = qggnew(vgs,vgd,phib,vcap,vto,czgs,czgd,cgsna,cgdna);
+                capgs = cgsna;
+                capgd = cgdna;
+"""         
+            ), 
 		], 
 		"noise": [
 			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
@@ -192,8 +216,8 @@ should be set via the simulator's initial conditions mechanism.
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
-[#state,JFETvgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,JFETvgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitOldGet);
+[#state,MESvgs#] = [#mod,MEStype#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,MESvgd#] = [#mod,MEStype#] * $limit(V(g, d_int), DEVlimitOldGet);
         """, 
         # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
@@ -202,8 +226,8 @@ if (initialize_limiting()) begin
     [#load,0,vgs#] = -1;
     [#load,0,vgd#] = -1;
 end
-[#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,MEStype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MEStype#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vgd#] = [#mod,MEStype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,MEStype#] * [#load,0,vgd#], [#load,0,limited#]);
         """, 
     }, 
     # Output code segments (ast_tag, function_name)
@@ -219,11 +243,28 @@ end
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
     }, 
+    # Numerical integration of the form c*ddt(v)
+    "numint_cddt": {
+        # proportionality variable: variable to which ddt is applied, 
+        # i.e. capacitance variable: voltage variable
+        # The proportionality variable and the variable to which ddt is applied 
+        # are given as a tuple of the form 
+        #   (namespace, name) for ordinary namespace members or 
+        #   (namespace, name, index) for local variables
+        # can also be an expression (will be compiled before comparison)
+        ("load", "capgs", 0): (("load", "vgs", 0), ("load", "vcnorm", 0), ("load", "vcnorm", 0), False), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("load", "vcnorm", 0), ("load", "vcnorm", 0), False), 
+    }, 
+    # Jacobian terms to ignore (not removed from residuals)
+    "exclude_jacobian_terms" : [], 
+    # Jacobian terms that will be considered linear (added to residuals)
+    "linear_jacobian_terms" : [
+        ("load", "gdpr", 0), 
+        ("load", "gspr", 0), 
+    ], 
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
-    "merge_noise": {
-        "id": "white", 
-    },
+    "merge_noise": {},
 }
 
 validation = {
@@ -579,6 +620,13 @@ validation = {
 def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
-    # Scaling with m is done via local variable m. Remove scaling. 
-    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+
+    # Eliminate assignments to vgs1, vgd1
+    transform.eliminate_assignments(lfunc, "vgs1")
+    transform.eliminate_assignments(lfunc, "vgd1")
+    
+    # Get qgg() function, transfrom it, and add it to the list of functions
+    # that will be dumped in Verilog-A
+    qgg = astlib.func_def(dstl.data["ast"]["load"], "qggnew")
+    dstl.add_funcdef(qgg)
     

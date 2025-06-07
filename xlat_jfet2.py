@@ -945,7 +945,7 @@ def customize(dstl, config):
     for name in [ "igs", "igd", "ggs", "ggd", "Gm", "Gds" ]:
         transform.remove_dereference_from_variable(psids, name)
 
-    # Remove addres of from arguments in all calls to PScharge()
+    # Remove addres of from arguments in all calls to PSids()
     transform.remove_addressof_from_call_arguments(lfunc, "PSids", [5, 6, 7, 8, 9, 10])
 
     # Inline PSids call
