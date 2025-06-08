@@ -188,6 +188,7 @@ due to a conflict between is and model parameter is. To keep names
 consistent all current opvars were renamed. 
 
 Opvar p was renamed to pwr due to a conflict with a model parameter. 
+Opvars vtrap and vpave were removed. 
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -264,7 +265,12 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
     "instance_params_table": "JFET2pTable", 
     # Ignore C namespace entries
     "ignore" : {
-        "state": [], 
+        "state": [
+            # States used for averaging
+            re.compile("^JFET2vtrap$"), 
+            re.compile("^JFET2vgstrap$"), 
+            re.compile("^JFET2pave$"), 
+        ], 
         "mpar": [
             re.compile("^njf$"), 
             re.compile("^pjf$"), 
@@ -279,11 +285,14 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
             re.compile("^.*-node$"), # Nodes cannot be accessed
             re.compile("^qgs$"), 
             re.compile("^qgd$"), 
+            # Average values are not accessible as opvars
+            re.compile("^vtrap$"), 
+            re.compile("^vpave$"), 
         ]+([
             # Opvars that might add implicit equations
             re.compile("^i_g$"), re.compile("^i_d$"), 
             re.compile("^i_s$"), re.compile("^i_gd$"), 
-            re.compile("^p$"), 
+            re.compile("^pwr$"), 
         ] if common.config["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
