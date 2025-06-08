@@ -32,8 +32,8 @@ config = {
 			# Store DC current separately before capacitive current is added to it
 			# We need it in noise analysis
 			(
-				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
-				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
+				"cd=cd-*(ckt->CKTstate0 + here->MEScqgd);", 
+				"here->MESdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->MEScqgd);"
 			), 
             (
 """
@@ -61,11 +61,11 @@ config = {
             ), 
 		], 
 		"noise": [
-			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
+			# Use MESdcCurrent grafted field instead of DIOcurrent state 
 			# to get the resistive part of the current 
 			(
-				"*(ckt->CKTstate0 + inst->JFETcd);", 
-				"inst->JFETdcCurrent;"
+				"*(ckt->CKTstate0 + inst->MEScd);", 
+				"inst->MESdcCurrent;"
 			), 
 		] if common.config["simplified_noise"]==True else []
 	}, 
@@ -119,6 +119,10 @@ should be set via the simulator's initial conditions mechanism.
     	"inst": [
 			("double", "MESdcCurrent"), 
 		], 
+        "load": [
+            # ddt(v) normalization
+            ("double", ("vcnorm", 0)), 
+        ]
     }, 
     # Model and instance parameters table
     "model_params_table": "MESmPTable", 
@@ -211,7 +215,7 @@ should be set via the simulator's initial conditions mechanism.
         valimit.DEVfetlim
     ], 
     # Do not tag reactive part of model
-    "tag_react_model": False, 
+    "tag_react_model": True, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
@@ -229,6 +233,16 @@ end
 [#load,0,vgs#] = [#mod,MEStype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MEStype#] * [#load,0,vgs#], [#load,0,limited#]);
 [#load,0,vgd#] = [#mod,MEStype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,MEStype#] * [#load,0,vgd#], [#load,0,limited#]);
         """, 
+        "PLACEHOLDER_REACT_BEFORE": """
+[#load,0,vcnorm#] = cgs * area;
+if ([#load,0,vcnorm#]<=0) begin
+    [#load,0,vcnorm#] = cgd * area;
+end
+if ([#load,0,vcnorm#]<=0) begin
+    [#load,0,vcnorm#] = 1;
+end
+        """, 
+        "PLACEHOLDER_REACT_AFTER": "", 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -620,6 +634,8 @@ validation = {
 def customize(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    # Scaling with m is done via local variable m. Remove scaling. 
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
 
     # Eliminate assignments to vgs1, vgd1
     transform.eliminate_assignments(lfunc, "vgs1")
