@@ -26,12 +26,45 @@ what = [
     "bjt", 
 	"jfet1", 
     "jfet2",
+    "mes1", 
 	"mos1", 
     "mos2", 
     "mos3", 
     "mos6", 
     "mos9", 
 ]
+
+# Model variants to build
+variants = {
+    # Full noise, not all opvars
+    # Medium speed, exact in all noise analyses
+    "default": {
+        "dir_suffix": "", 
+        "config": {
+            "simplified_noise": False, 
+            "opvars_intnodes": False, 
+        }
+    }, 
+    # Simplified noise, not all opvars
+    # Fastest, not exact in advanced noise analyses
+    "sn": {
+        "dir_suffix": "sn", 
+        "config": {
+            "simplified_noise": True, 
+            "opvars_intnodes": False, 
+        }
+    }, 
+    # Full noise, all opvars
+    # Slowest, exact in all noise analyses
+    "full": {
+        "dir_suffix": "full", 
+        "config": {
+            "simplified_noise": False, 
+            "opvars_intnodes": True, 
+        }
+    }, 
+}
+
 
 # Converter configuration
 config = {

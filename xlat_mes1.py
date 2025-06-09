@@ -285,13 +285,14 @@ validation = {
     "files": {
         "testn.cir": """
             * DC
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            j1 d g 0 nf m=2 area=3
+            .model nf nmf rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p
+            z1 d g 0 nf m=2 area=3
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs -4 1 1 vds -1 5 0.1
+                dc vgs -1.75 0.25 0.25 vds -1 5 0.1
                 write dcn.raw
                 *rusage all
             .endc
@@ -299,14 +300,15 @@ validation = {
         """, 
         "testnva.cir": """
             * DC - Verilog-A
-            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            .model nf sp_mes1 type=1 rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi mes1.osdi
                 set filetype=binary
-                dc vgs -4 1 1 vds -1 5 0.1
+                dc vgs -1.75 0.25 0.25 vds -1 5 0.1
                 write dcnva.raw
                 *rusage all
             .endc
@@ -314,13 +316,14 @@ validation = {
         """, 
         "testp.cir": """
             * DC
-            .model nf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            j1 d g 0 nf m=2 area=3
+            .model nf pmf rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p
+            z1 d g 0 nf m=2 area=3
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                dc vgs 1.75 -1 -0.25 vds 1 -5 -0.1
                 write dcp.raw
                 *rusage all
             .endc
@@ -328,14 +331,15 @@ validation = {
         """, 
         "testpva.cir": """
             * DC - Verilog-A
-            .model nf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            .model nf sp_mes1 type=-1 rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi mes1.osdi
                 set filetype=binary
-                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                dc vgs 1.75 -1 -0.25 vds 1 -5 -0.1
                 write dcpva.raw
                 *rusage all
             .endc
@@ -343,10 +347,10 @@ validation = {
         """, 
         "testnamp.cir": """
             * Amp
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 1.4k
-            j1 d g s nf m=2 area=3
+            .model nf nmf rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
+            rd 1 d 2k
+            z1 d g s nf m=2 area=3
             rs s 0 1k
             rg g 0 1meg
             c1 in g 1u
@@ -367,9 +371,9 @@ validation = {
         """, 
         "testnampva.cir": """
             * Amp - Verilog-A
-            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 1 d 1.4k
+            .model nf sp_mes1 type=1 rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
+            rd 1 d 2k
             n1 d g s nf _mfactor=2 area=3 
             rs s 0 1k
             rg g 0 1meg
@@ -377,7 +381,7 @@ validation = {
             cblk s 0 100u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi mes1.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write trannva.raw
@@ -392,10 +396,10 @@ validation = {
         """, 
         "testpamp.cir": """
             * Amp
-            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 1.4k
-            j1 d g s pf m=2 area=3
+            .model pf pmf rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
+            rd 0 d 2k
+            z1 d g s pf m=2 area=3
             rs s 1 1k
             rg g 1 1meg
             c1 in g 1u
@@ -416,9 +420,9 @@ validation = {
         """, 
         "testpampva.cir": """
             * Amp - Verilog-A
-            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
-            rd 0 d 1.4k
+            .model pf sp_mes1 type=-1 rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
+            rd 0 d 2k
             n1 d g s pf _mfactor=2 area=3 
             rs s 1 1k
             rg g 1 1meg
@@ -426,7 +430,7 @@ validation = {
             cblk s 1 100u
             vin in 0 dc 0 ac 1 sin 0 10m 1k 
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi mes1.osdi
                 set filetype=binary
                 tran 0.01m 200m 1m uic
                 write tranpva.raw
@@ -441,13 +445,13 @@ validation = {
         """, 
         "testninv.cir": """
             * Inverter
-            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
+            .model nf nmf rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
             rd 1 d 2k
-            j1 d g 0 nf m=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
+            z1 d g 0 nf m=2 area=3
+            vin in 0 pulse -2 0 1n 0.1n 0.1n 0.5u 1u
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=1e-7 itl4=50 vntol=1e-7
             .control
                 set filetype=binary
                 tran 0.1n 5u 0 0.1n uic
@@ -458,15 +462,15 @@ validation = {
         """, 
         "testninvva.cir": """
             * Inverter - Verilog-A
-            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
+            .model nf sp_mes1 type=1 rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
             rd 1 d 2k
             n1 d g 0 nf _mfactor=2 area=3
-            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
+            vin in 0 pulse -2 0 1n 0.1n 0.1n 0.5u 1u
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=1e-7 itl4=50 vntol=1e-7
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi mes1.osdi
                 set filetype=binary
                 tran 0.1n 5u 0 0.1n uic
                 write traninvnva.raw
@@ -476,13 +480,13 @@ validation = {
         """, 
         "testpinv.cir": """
             * Inverter
-            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
+            .model pf pmf rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
             rd 0 d 2k
-            j1 d g 1 pf m=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
+            z1 d g 1 pf m=2 area=3
+            vin in 0 pulse 5 7 1n 0.1n 0.1n 0.5u 1u
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=0.5e-7 itl4=50 vntol=1e-7
             .control
                 set filetype=binary
                 tran 0.1n 5u 0 0.1n uic
@@ -493,15 +497,15 @@ validation = {
         """, 
         "testpinvva.cir": """
             * Inverter - Verilog-A
-            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
-            vdd 1 0 dc 10
+            .model pf sp_mes1 type=-1 rd=46 rs=46 vt0=-1.5 lambda=0.03 alpha=3 beta=1.4e-3 cgs=1p cgd=2p kf=1e-14 af=1
+            vdd 1 0 dc 5
             rd 0 d 2k
             n1 d g 1 pf _mfactor=2 area=3
-            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
+            vin in 0 pulse 5 7 1n 0.1n 0.1n 0.5u 1u
             rin in g 100
-            .options method=gear reltol=1e-5 itl4=50
+            .options method=gear reltol=0.5e-7 itl4=50 vntol=1e-7
             .control
-                pre_osdi jfet1.osdi
+                pre_osdi mes1.osdi
                 set filetype=binary
                 tran 0.1n 5u 0 0.1n uic
                 write traninvpva.raw
@@ -567,11 +571,11 @@ validation = {
             "file2": ("noisenva.raw", 0), 
             "vectors": [ 
                 ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_j1", "onoise_n1", 1e-60), 
-                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_z1", "onoise_n1", 1e-60), 
+                ("onoise_z1_rd", "onoise_n1_rd", 1e-60), 
+                ("onoise_z1_rs", "onoise_n1_rs", 1e-60), 
+                ("onoise_z1_id", "onoise_n1_id", 1e-60), 
+                ("onoise_z1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
         {	
@@ -597,11 +601,11 @@ validation = {
             "file2": ("noisepva.raw", 0), 
             "vectors": [ 
                 ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_j1", "onoise_n1", 1e-60), 
-                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+                ("onoise_z1", "onoise_n1", 1e-60), 
+                ("onoise_z1_rd", "onoise_n1_rd", 1e-60), 
+                ("onoise_z1_rs", "onoise_n1_rs", 1e-60), 
+                ("onoise_z1_id", "onoise_n1_id", 1e-60), 
+                ("onoise_z1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
         {	
