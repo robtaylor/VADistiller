@@ -39,7 +39,7 @@ VADistiller works best on the device models in the Ngspice pre-master-45 branch.
 git clone -b vadng-pre-45 https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-45
 ```
 
-This creates directory ngspice-pre-45 and downloads the sources of the vadng-pre-45 branch which is based on the pre-master-45 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates the ngspice-pre-45 directory and downloads the sources of the vadng-pre-45 branch which is based on the pre-master-45 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
@@ -47,7 +47,7 @@ cd build
 ../configure --with-x --with-readline=yes --enable-osdi --disable-debug --enable-nobypass --disable-openmp
 ```
 
-`--enable-nobypass` disables element bypassing so that comparison of built-in and converted device models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is applied to all OSDI devices. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. 
+`--enable-nobypass` disables element bypassing so that comparison of built-in and converted device models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is used by all OSDI devices to parallelize instance evaluation. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. 
 
 If you want to validate the converted device models you will need Ngspice pre-45 or newer. Therefore build it
 ```
@@ -64,14 +64,14 @@ Make sure /usr/local/bin is in the PATH.
 
 # Model variants
 
-Under certain circumstances OpenVAF creates extra internal nodes during Verilog-A model compilation. Because these nodes make the system of equations larger and thus slower to solve it is of advantage to void the creation of extra internl nodes whenever possible. 
+Under certain circumstances OpenVAF creates addittional internal nodes during Verilog-A model compilation. Because these nodes make the system of equations larger and thus slower to solve it is of advantage to avoid the creation of internal nodes whenever possible. 
 
 Extra internal nodes are created in two cases:
 
 * If a device exposes opvars that cannot be computed directly from the solution vector (e.g. reactive currents). 
-* If a noise power spectral density (usually shot or flicker noise) is computed from a current that depends on some reactive current in the model. 
+* If the computation of a noise power spectral density (usually shot or flicker noise) is based on a reactive current. 
 
-The former case is avoided by not exposing certain opvars. The latter one, however, can be avoided only if a simplified noise model is used (i.e. only the DC current is used for computing the noise power spectral density). This makes the noise model usable only in ordinary small-signal noise analysis. 
+The former case is avoided by not exposing certain opvars. The latter one, however, can be avoided only if a simplified noise model is used (i.e. one that uses DC currents for computing the power spectral density). This makes the noise model usable only in ordinary small-signal noise analysis. 
 
 Due to this several variants of each model are generated. 
 
@@ -79,7 +79,7 @@ Due to this several variants of each model are generated.
 * `sn` variant does not expose opvars that add internal nodes and uses the simplified noise model
 * `full` variant exposes all opvars and uses the full noise model
 
-For certain devices the `sn` or the `full` variant are not generated because they do not differ from the `default` variant. E.g. the resistor model does not have opvars that would add extra internal nodes and its noise model does not use reactive current so the `sn` and the `full` variants are not generated. 
+If the `sn` or the `full` variant of a model do not differ from the `default` variant they are not generated. E.g. the resistor model does not have opvars that would add extra internal nodes and its noise model is not based on a reactive current so the `sn` and the `full` variants are not generated. 
 
 The `default` variant is stored in the [`models`](models) directory while the `sn` and the `full` variants can be found in the [`models/sn`](models/sn) and [`models/full`](models/full) directories, respectively. 
 
@@ -112,27 +112,29 @@ Also check the `validation` variable and edit the following settings:
 * `vacask`.. path to the VACASK simulator, will replace $(VACASK) in command lines run by the validator. 
 * `ngspice` .. path to the Ngspice simulator, will replace $(NGSPICE) in command lines run by the validator. 
 
-You will need OpenVAF-reloaded for compiling the device models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
+You will need [OpenVAF-reloaded](https://github.com/arpadbuermen/OpenVAF) for compiling the device models before they get validated. You can get the binaries [here](https://fides.fe.uni-lj.si/openvaf/download/). Get the latest osdi_0.4 version because VACASK does not support older versions of the OSDI API. The osdi_0.4 version of the OpenVAF-reloaded binary is named `openvaf-r`. 
 
-If you install VACASK a nice summary of the compiled device model will be printed after the conversion. If you don't have VACASK conversion will still be performed but the device model summary won't be printed. You can get the latest nightly build [binary packages](https://fides.fe.uni-lj.si/vacask/download/) or you can compile it from [source code](https://codeberg.org/arpadbuermen/VACASK). 
+If you install VACASK a nice summary of the compiled device model will be printed after the conversion. If you don't have VACASK the device model summary will not be printed. You can get the latest nightly build [binary packages](https://fides.fe.uni-lj.si/vacask/download/) or you can compile it from the [source code](https://codeberg.org/arpadbuermen/VACASK). 
 
 To start the conversion run 
 ```
 python3 xlat.py
 ```
 
-VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the [`models`](models) directory. After conversion each device model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). 
+VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the [`models`](models) directory. After conversion each device model will be validated. For validation you will need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). 
 
-Loading the SPICE3 device model source code is slow. To speed up development of VADistiller the loaded device models and converter configuration are dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources is loaded from the corresponding .pck file which is much faster. Each SPICE3 device model has its own configuration file. The names of the configuration files are `xlat_<model_name>_<variant>.py`. All configured device models are listed in the `xlat_cfg.py` in the `what` list. The `xlat.py` script has the following command line syntax:
+Loading the SPICE3 device model source code is slow. To speed up the development of VADistiller the loaded device models and converter configuration are dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources is loaded from the corresponding .pck file which is much faster. 
+
+Each SPICE3 device model has its own configuration file. The names of the configuration files are `xlat_<model_name>.py`. All configured device models are listed in the `xlat_cfg.py` file in the `what` list. The `xlat.py` script has the following command line syntax:
 ```
 python3 xlat.py [options] [model1 model2 ...]
 ``` 
 
-If no device model is specified all configured device models are converted. If you change the configuration of a device the SPICE3 source files must be reloaded. Option `-f` forces loading of the device model sources even if a .pck file is available. To force source file loading you can also delete the .pck file before running the conversion. The `-o` option specifies which variant of the models will be handled. If omitted, all variants are handled.  By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. 
+If no device model is specified all configured device models are converted. If you change the configuration of a device the SPICE3 source files must be reloaded. Option `-f` forces loading of the device model sources even if a .pck file is available. To force source file loading you can also delete the .pck file before running the conversion. 
+
+The `-o` option specifies which variant of the models will be generated. If omitted, all variants are generated. By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. 
 
 The converter has been tested under Debian 13. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in xlat_cfg.py under the `defines` section of the `config` variable. 
-
-Stay tuned for more. 
 
 
 # Notes
