@@ -9,7 +9,12 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler
 
-config = {
+def config(**kwargs):
+    return {
+	# Irrelevant variant flags
+    "irrelevant_variant_flags": set([
+        "simplified_noise", 
+    ]), 
 	# Input files
 	"input_files": {
         # tag: file
@@ -40,10 +45,6 @@ Alias l for instance parameter inductance was added.
 
 Parameter ic was removed. Initial conditions should be set via the 
 simulator's initial conditions mechanism. 
-
-Opvars v and p cause internal nodes to be added to the model. If you 
-need them comment out the appropriate section of the config and rebuild 
-the model. 
 """, 
     "va_file": "inductor.va", 
     "va_module": "sp_inductor", 
@@ -87,10 +88,10 @@ the model.
 			re.compile("^sens_.+"), 
 			re.compile("^m$"), re.compile("^off$"), 
 			re.compile("^ic$"), # No initial condition
-			# Comment out if you want opvars for inductor voltage and power
-			# Adds an extra internal node to the inductor
-			re.compile("^v$"), re.compile("^p$")
-		], 
+		]+([
+            # Opvars that might add implicit equations
+            re.compile("^v$"), re.compile("^p$")
+        ] if kwargs["opvars_intnodes"]==False else []), 
 		"inst": [
 			re.compile("system_idx")
 		]

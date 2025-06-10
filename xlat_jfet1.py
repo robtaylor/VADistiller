@@ -9,10 +9,8 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler, valimit
 
-common = importlib.import_module("xlat_cfg")
-
-# TODO: keeping opvars that cause internal nodes to be added causes validaiton failure
-config = {
+def config(**kwargs):
+    return {
 	# Input files
 	"input_files": {
         # tag: file
@@ -49,7 +47,7 @@ config = {
 				"*(ckt->CKTstate0 + inst->JFETcd);", 
 				"inst->JFETdcCurrent;"
 			), 
-		] if common.config["simplified_noise"]==True else []
+		] if kwargs["simplified_noise"]==True else []
 	}, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -130,7 +128,7 @@ of the config and rebuild the model.
             re.compile("^i_g$"), re.compile("^i_d$"), 
             re.compile("^i_s$"), re.compile("^i_gd$"), 
             re.compile("^p$"), 
-        ] if common.config["opvars_intnodes"]==False else []), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [

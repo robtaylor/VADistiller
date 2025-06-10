@@ -8,7 +8,13 @@ import re
 
 from vadistiller import astlib, transform
 
-config = {
+def config(**kwargs):
+    return {
+    # Irrelevant variant flags
+    "irrelevant_variant_flags": set([
+        "opvars_intnodes", 
+        "simplified_noise"
+    ]), 
 	# Input files
 	"input_files": {
         # tag: file

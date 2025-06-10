@@ -676,8 +676,10 @@ def remove_non_va_declarations(ast):
         for (dcl, dclp, _) in Hierarchy(node).matches(
             lambda node: isinstance(node, c_ast.Decl) and (   
                 not (
-                    isinstance(node.type, c_ast.ID) and
-                    node.type.name in ["int", "double"]
+                    isinstance(node.type, c_ast.TypeDecl) and
+                    isinstance(node.type.type, c_ast.IdentifierType) and 
+                    len(node.type.type.names)==1 and 
+                    node.type.type.names[0] in ["int", "double"]
                 )
             )
         ):

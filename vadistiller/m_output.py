@@ -4,7 +4,7 @@
 
 from pycparser import c_ast
 
-import datetime, os, subprocess
+import datetime, os, subprocess, sys 
 from pprint import pprint 
 
 from . import astlib, transform
@@ -496,6 +496,7 @@ class VAOutputMixin:
         txt += "// Origin       : "+self.cfg["version_origin"]+"\n"
         txt += "// Date         : "+tstamp.strftime('%Y-%m-%d %H:%M:%S')+" UTC\n"
         txt += "// Module name  : "+self.cfg["va_module"]+"\n"
+        txt += "// Model variant: "+self.cfg["model_variant"]+"\n"
         txt += "// \n"
 
         if "comments" in self.cfg:
@@ -511,21 +512,30 @@ class VAOutputMixin:
             for l in split_comments:
                 txt += "//   "+l+"\n"
 
-            if self.cfg["opvars_intnodes"]:
-                txt += "//\n"
+            txt += "//\n"
+
+            if (
+                "opvars_intnodes" not in self.cfg.get("irrelevant_variant_flags", set()) and
+                self.cfg["opvars_intnodes"]
+            ):
                 txt += "//   This model exposes opvars that can lead to creation of\n"
                 txt += "//   implicit equations by OpenVAF.\n"
+                txt += "//\n"
 
             if "noise" in [tag for tag, _ in self.cfg["code_segments"]]:
-                if self.cfg["simplified_noise"]:
-                    txt += "//\n"
+                flg_relevant = "simplified_noise" not in self.cfg.get("irrelevant_variant_flags", set())
+                if (
+                    flg_relevant and
+                    self.cfg["simplified_noise"]
+                ):
                     txt += "//   Simplified noise model used (ignores capacitive current).\n"
                     txt += "//   Appropriate only for small-signal noise analysis.\n"
                 else:
-                    txt += "//\n"
                     txt += "//   Full noise model used (appropriate for all noise analyses).\n"
-                    txt += "//   OpenVAF may create implicit equations.\n"
+                    if flg_relevant:
+                        txt += "//   OpenVAF may create implicit equations.\n"
                 txt += "//\n"
+                
         
         if len(self.data["cp_vars"]) > 0:
             w = max([len(k) for k, _ in self.data["cp_vars"]])
@@ -716,7 +726,17 @@ class VAOutputMixin:
         # Local variables
         if self.debug>0:
             print("  local variables")
+
+        txt += "\n"
+        txt += (" "*ind) + "// Model parameter access locals\n"
+        txt += self._dump_locals(ind, "modask")
+        txt += self._dump_locals(ind, "modset")
         
+        txt += "\n"
+        txt += (" "*ind) + "// Instance parameter access locals\n"
+        txt += self._dump_locals(ind, "instask")
+        txt += self._dump_locals(ind, "instset")
+
         txt += "\n"
         txt += (" "*ind) + "// Device setup locals\n"
         txt += self._dump_locals(ind, "setup")
@@ -952,9 +972,14 @@ class VAOutputMixin:
         # Dump model
         for output_dir in self.cfg["output_directories"]:
             # Check if it exists and is a directory
-            if not os.path.isdir(output_dir):
+            if not os.path.exists(output_dir):
+                # Create directory
+                os.makedirs(output_dir, exist_ok=True)
+            elif not os.path.isdir(output_dir):
                 # Skip
-                continue
+                print(output_dir, "is not a directory.")
+                sys.exit(1)
+
             # Dump
             fname = self.cfg["va_file"]
             if self.debug>0:

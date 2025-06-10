@@ -65,7 +65,6 @@ variants = {
     }, 
 }
 
-
 # Converter configuration
 config = {
     #

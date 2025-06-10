@@ -16,7 +16,7 @@
 #   * sets validation directory to validate_<device>
 #   * creates a validator and validates the model
 
-import importlib, copy, pickle
+import importlib, copy, pickle, os, pprint
 
 from vadistiller.distiller import VADistiller
 from vadistiller.validate.validator import Validator
@@ -32,7 +32,10 @@ cmdline_conversion_only = False
 cmdline_force_full_conversion = False
 request_help = False
 what = []
-for a in sys.argv[1:]:
+do_variants = list(common.variants.keys())
+ndx = 1
+while ndx<len(sys.argv):
+    a = sys.argv[ndx]
     if option_mode and a[0]!='-': 
         # Exit option mode
         option_mode = False
@@ -50,6 +53,13 @@ for a in sys.argv[1:]:
         elif a=="-f":
             # Force full conversion 
             cmdline_force_full_conversion = True
+        elif a=="-o":
+            # Output variant
+            ndx += 1
+            if len(sys.argv)<=ndx:
+                print("Option -o requires a variant name.")
+                sys.exit(1)
+            do_variants = [ sys.argv[ndx] ]
         else:
             print("Unknown option:", a, "\n")
             request_help = True
@@ -57,6 +67,8 @@ for a in sys.argv[1:]:
     else:
         # Handle device names
         what.append(a)
+    
+    ndx += 1
 
 if cmdline_conversion_only and cmdline_validation_only:
     print("Nothing to do.")
@@ -66,10 +78,12 @@ if request_help:
     print("""Usage: python3 xlat.py [options] device1 device2 ...
 
 Available options:
-  -f .. force full conversion (ignore pickled converter)
-  -c .. convert only
-  -v .. validate only
-  -h .. print help
+  -f           .. force full conversion (ignore pickled converter)
+  -c           .. convert only
+  -v           .. validate only
+  -o <variant> .. output variant (default, sn, full)
+                  outputs all variants, if not given
+  -h           .. print help
 """)
     sys.exit(0)
 
@@ -77,85 +91,135 @@ Available options:
 if len(what)==0:
     what = common.what
 
-for dev in what: 
-    print("Processing", dev)
-    # Get device-specific configuration
-    mod = importlib.import_module("xlat_"+dev)
+dfl_config = common.variants["default"]["config"]
+for variant in do_variants:
+    if variant not in common.variants:
+        print("Unknown model variant:", variant)
+        sys.exit(1)
 
-    # Prepare converter configuration
-    config = copy.deepcopy(common.config)
-    config.update(mod.config)
+    # Get variant data
+    vdata = common.variants[variant]
 
-    # Convert
-    
-    # Can we skip model conversion? 
-    can_skip_conversion = False
-    
-    # Create distiller
-    pck = "xlat_"+dev+".pck"
-    if not cmdline_force_full_conversion:
-        try:
-            # Try loading pickled distiller
-            with open(pck, "rb") as f:
-                dstl = pickle.load(f)
-            # Replace config with our own - may cause inconsistencies
-            dstl.cfg = config
-            can_skip_conversion = True
-            print("Loaded pickled distiller state from", pck)
-        except:
-            dstl = None
-    else:
-        dstl = None
-    
-    if dstl is None:
-        # Create a new one
-        print("Creating a new distiller")
-        dstl = VADistiller(config, debug=common.converter_debug)
+    for dev in what: 
+        print("Processing", dev, "variant", variant)
+        pprint.pprint(vdata["config"])
 
-        # Load files
-        dstl.load_input_files()
-
-        # Pickle it for later use (so we can skip parsing)
-        with open(pck, "wb") as f:
-            pickle.dump(dstl, f)
-    
-    if can_skip_conversion and cmdline_validation_only:
-        print("Skipping model conversion")
-    else:
-        print("Converting:", dev)
+        # Get device-specific configuration
+        mod = importlib.import_module("xlat_"+dev)
         
-        # Do customizations
-        if hasattr(mod, "customize"):
-            mod.customize(dstl, config)
+        # Reload it in case it changed
+        importlib.reload(mod)
         
-        # Do the conversion
-        dstl.convert_model()
+        # Prepare converter configuration
+        config = copy.deepcopy(common.config)
+        
+        # Update with device-specific config
+        variant_settings = vdata["config"]
+        config["model_variant"] = variant
+        config.update(mod.config(**variant_settings))
 
-        # Post-conversion customization
-        if hasattr(mod, "customize_post"):
-            mod.customize_post(dstl, config)
+        # Add variant settings
+        config.update(variant_settings)
 
-        # Output
-        if dstl.debug>0:
-            txt = dstl.va_output()
-            print("\n")
-            print(txt)
-
-    # Validate, if validation information is available
-    if cmdline_conversion_only:
-        print("Skipping validation")
-    else:
-        if not hasattr(mod, "validation"):
-            print("Validation setup missing")
+        # Do we build this model. Check if it differs from default
+        # in variant flags that are not irrelevant
+        ign_flags = config.get("irrelevant_variant_flags", set())
+        if variant=="default":
+            # Default variant is always built
+            can_skip = False
         else:
-            print("Validation started")
-            validation = copy.deepcopy(common.validation)
-            validation.update(mod.validation)
-            validation["workdir"] = "validate_"+dev
-            val = Validator(validation, config, debug=common.validator_debug)
-            retval = val()
-            if retval:
-                print("Validation of", dev, "OK")
+            # Other variants are built if they differ from default
+            can_skip = True
+            for name, val in dfl_config.items():
+                if name in ign_flags:
+                    continue
+                if config[name]!=dfl_config[name]:
+                    can_skip = False
+                    break
+        
+        if can_skip:
+            print("Model variant", variant, "does not differ from default variant")
+            print("Skipping variant creation")
+            continue
+
+        # Suffix output directories with variant suffix
+        config["output_directories"] = [
+            os.path.join(d, vdata["dir_suffix"]) if len(vdata["dir_suffix"])>0 else d
+            for d in config["output_directories"]
+        ]
+
+        # Convert
+        
+        # Can we skip model conversion? 
+        can_skip_conversion = False
+        
+        # Create distiller
+        pck = "xlat_"+dev+"_"+variant+".pck"
+        if not cmdline_force_full_conversion:
+            try:
+                # Try loading pickled distiller
+                with open(pck, "rb") as f:
+                    dstl = pickle.load(f)
+                # Replace config with our own - may cause inconsistencies
+                dstl.cfg = config
+                can_skip_conversion = True
+                print("Loaded pickled distiller state from", pck)
+            except:
+                dstl = None
+        else:
+            dstl = None
+        
+        if dstl is None:
+            # Create a new one
+            print("Creating a new distiller")
+            dstl = VADistiller(config, debug=common.converter_debug)
+
+            # Load files
+            dstl.load_input_files()
+
+            # Pickle it for later use (so we can skip parsing)
+            with open(pck, "wb") as f:
+                pickle.dump(dstl, f)
+        
+        if can_skip_conversion and cmdline_validation_only:
+            print("Skipping model conversion")
+        else:
+            print("Converting:", dev)
+            
+            # Do customizations
+            if hasattr(mod, "customize"):
+                mod.customize(dstl, config)
+            
+            # Do the conversion
+            dstl.convert_model()
+
+            # Post-conversion customization
+            if hasattr(mod, "customize_post"):
+                mod.customize_post(dstl, config)
+
+            # Output
+            if dstl.debug>0:
+                txt = dstl.va_output()
+                print("\n")
+                print(txt)
+
+            print("Variant", variant, "of model", dev, "built")
+
+        # Validate, if validation information is available
+        if cmdline_conversion_only:
+            print("Skipping validation")
+        else:
+            if not hasattr(mod, "validation"):
+                print("Validation setup missing")
             else:
-                raise Exception("Validation of "+dev+" FAILED")
-    
+                print("Validation started")
+                validation = copy.deepcopy(common.validation)
+                validation.update(mod.validation)
+                validation["workdir"] = "validate_"+dev+"_"+variant
+                val = Validator(validation, config, debug=common.validator_debug)
+                retval = val()
+                if retval:
+                    print("Validation of", dev, "variant", variant, "OK")
+                else:
+                    raise Exception("Validation of "+dev+" variant "+variant+" FAILED")
+        

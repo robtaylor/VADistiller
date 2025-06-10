@@ -9,8 +9,13 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler
 
-config = {
-    # Input files
+def config(**kwargs):
+    return {
+    # Irrelevant variant flags
+    "irrelevant_variant_flags": set([
+        "simplified_noise", 
+    ]), 
+	# Input files
     "input_files": {
         # tag: file
         "defs":   "cap/capdefs.h", 
@@ -45,10 +50,6 @@ due to name conflicts with instance parameters.
 
 Parameter ic was removed. Initial conditions should be set via the 
 simulator's initial conditions mechanism. 
-
-Opvars i and p cause internal nodes to be added to the model. If you 
-need them comment out the appropriate section of the config and rebuild 
-the model. 
 """, 
     "va_file": "capacitor.va", 
     "va_module": "sp_capacitor", 
@@ -92,10 +93,10 @@ the model.
             re.compile("^sens_.+"), 
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^ic$"), # No initial condition
-            # Comment out if you want opvars for capacitor current and power
-            # Adds an extra internal node to the capacitor
+        ]+([
+            # Opvars that might add implicit equations
             re.compile("^i$"), re.compile("^p$")
-        ], 
+        ] if kwargs["opvars_intnodes"]==False else []), 
     }, 
     # Parameter renaming
     "instance_params_rename": {}, 

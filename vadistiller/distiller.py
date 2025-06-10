@@ -30,14 +30,18 @@ class VADistiller(
     Config is a dictionary with following members:
     
     Generic config
-    * opvars_intnodes .. switch that enables inclusion of opvars that cause internals 
-      nodes to be added by OpenVAF. Requires manual intervention in the configuration 
-      of individual devices. 
-    * simplified_noise .. switch that enables simplified noise evaluation where only 
-      the DC part of the current is used. When this option is enabled no extra 
-      internal nodes are created and the model is not appropriate for advanced noise 
-      analyses (e.g. transient noise). Requires manual intervention in the configuration 
-      of individual devices. 
+    * model_variant .. model variant name
+    * opvars_intnodes .. add a note that this model exposes opvars that cause 
+      extra internal nodes to be added by OpenVAF. 
+    * simplified_noise .. add a note that a simplified noise model is used
+      (valid only for small-signal noise analysis because only the DC part of 
+      the current is used for computing the shot and the flicker noise density). 
+      If False a note is added stating that the full noise model is used and 
+      that OpenVAF may add extra internal nodes to the model. 
+    * irrelevant_variant_flags .. a set of flags (currently "opvars_intnodes", 
+      "simplified_noise") that do not affect this model. Used in deciding 
+      whether a model variant will be generated or not. Assumed empty if not 
+      given. 
     * style .. 'ngspice' or 'spice3'
     * sources .. path to spice sources
     * devices_directory .. path relative to sources where SPICE3 device sources are located

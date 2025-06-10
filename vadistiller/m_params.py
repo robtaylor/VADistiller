@@ -114,7 +114,7 @@ class ParametersMixin:
         ast = self.data["ast"][tag_mask]
         # Find getter function 
         func = func_def(ast, self.cfg["model_param_read_func"])
-        # Extract instance opvars
+        # Extract model opvars
         self._param_getter(func, model_struct_name, mptab, mcode2index, False)
         
         # Remove value and given fields of ignored parameters
@@ -263,6 +263,36 @@ class ParametersMixin:
                 if self.debug:
                     print("  Warning. Instance parameter", p["name"], "has no given flag.")
         
+    def _param_access_process_locals(self, what="mod"):
+        """
+        Process local declarations in parameter getters/setters. 
+        """
+        if what=="mod":
+            tab = self.data["mptab"]
+        else:
+            tab = self.data["iptab"]
+
+        # Go through instance parameter getters/setters and process local declarations
+        # Do not process parameters with vascript entry
+        for ndx, p in enumerate(tab):
+            if p["ignore"]:
+                continue
+            if p["isAlias"]:
+                continue
+            if "vascript" in p:
+                continue
+
+            if p["gettable"]:
+                # Getter
+                ckt_var, obj_var, val_var, script = p["script"]
+                cname = what+"ask"
+            elif p["settable"]:
+                # Setter
+                value_var, object_var, script = p["script"]
+                cname = what+"set"
+
+            self._process_local_declarations(script, cname)
+
     def _param_table(self, node, xlat={}):
         """
         Read parameter table from *node*. 

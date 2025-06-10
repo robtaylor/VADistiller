@@ -9,9 +9,8 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler, valimit
 
-common = importlib.import_module("xlat_cfg")
-
-config = {
+def config(**kwargs):
+    return {
 	# Input files
 	"input_files": {
         # tag: file
@@ -78,7 +77,7 @@ config = {
 				"*(ckt->CKTstate0 + inst->JFET2cd);", 
 				"inst->JFET2dcCurrent;"
 			), 
-		] if common.config["simplified_noise"]==True else [], 
+		] if kwargs["simplified_noise"]==True else [], 
         "psmodel": [
             # Remove declaration of stepofour
             (
@@ -293,7 +292,7 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
             re.compile("^i_g$"), re.compile("^i_d$"), 
             re.compile("^i_s$"), re.compile("^i_gd$"), 
             re.compile("^pwr$"), 
-        ] if common.config["opvars_intnodes"]==False else []), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [

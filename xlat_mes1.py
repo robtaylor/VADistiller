@@ -9,9 +9,8 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler, valimit
 
-common = importlib.import_module("xlat_cfg")
-
-config = {
+def config(**kwargs):
+    return {
 	# Input files
 	"input_files": {
         # tag: file
@@ -67,7 +66,7 @@ config = {
 				"*(ckt->CKTstate0 + inst->MEScd);", 
 				"inst->MESdcCurrent;"
 			), 
-		] if common.config["simplified_noise"]==True else []
+		] if kwargs["simplified_noise"]==True else []
 	}, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -148,7 +147,7 @@ should be set via the simulator's initial conditions mechanism.
             re.compile("^i_g$"), re.compile("^i_d$"), 
             re.compile("^i_s$"), re.compile("^i_gd$"), 
             re.compile("^p$"), 
-        ] if common.config["opvars_intnodes"]==False else []), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [

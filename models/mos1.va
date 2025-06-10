@@ -5,8 +5,9 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-63-g7f6b23354
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-06-09 06:57:53 UTC
+// Date         : 2025-06-10 10:03:30 UTC
 // Module name  : sp_mos1
+// Model variant: default
 // 
 // Notes:
 //   Parameter m was replaced with builtin Verilog-A parameter $mfactor.
@@ -22,8 +23,8 @@
 //   Their inverses are available as sourceconductance and drainconductance 
 //   opvars. 
 //   
-//   Opvars cbd and cbs were renamed to c_bd and c_bs due to a conflict 
-//   with model parameters. 
+//   Opvars cbd, cbs, ig, id, is, and ib were renamed to c_bd and c_bs, 
+//   i_g, i_d, i_s, i_b due to conflicts with model parameters. 
 //   
 //   Meyer charge is not computed and therefore not available. Opvars qgs, 
 //   qgd, and qgb were removed. 
@@ -37,8 +38,8 @@
 //   B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
 //   equations do not go away even if simplified noise model is used.
 //
-//   Simplified noise model used (ignores capacitive current).
-//   Appropriate only for small-signal noise analysis.
+//   Full noise model used (appropriate for all noise analyses).
+//   OpenVAF may create implicit equations.
 //
 // SPICE variable mapping
 //   scale -> $simparam("scale", 1)
@@ -154,6 +155,10 @@ module sp_mos1(d, g, s, b);
   (* desc = "Channel shot noise coefficient" *) parameter real gdsnoi = 1;
 
   // Instance opvars
+  (* desc = "Drain current" *) real i_d;
+  (* desc = "Source current" *) real i_s;
+  (* desc = "Gate current " *) real i_g;
+  (* desc = "Bulk current " *) real i_b;
   (* desc = "B-D junction current" *) real ibd;
   (* desc = "B-S junction current" *) real ibs;
   (* desc = "Gate-Source voltage" *) real vgs;
@@ -281,6 +286,10 @@ module sp_mos1(d, g, s, b);
   real MOS1cqbd;
   real MOS1qbs;
   real MOS1cqbs;
+
+  // Model parameter access locals
+
+  // Instance parameter access locals
 
   // Device setup locals
 
@@ -1205,10 +1214,10 @@ module sp_mos1(d, g, s, b);
     end
     I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*Sid)), "id");
     if (nlev==0) begin
-      flicker_psd = kf*exp(af*ln(((abs(MOS1dcCurrent)>1E-38) ? (abs(MOS1dcCurrent)) : (1E-38))))/((MOS1l-2*ld)*(MOS1l-2*ld)*sqrt(coxSquared));
+      flicker_psd = kf*exp(af*ln(((abs(MOS1cd)>1E-38) ? (abs(MOS1cd)) : (1E-38))))/((MOS1l-2*ld)*(MOS1l-2*ld)*sqrt(coxSquared));
       flicker_exp = 1;
     end else if (nlev==1) begin
-      flicker_psd = kf*exp(af*ln(((abs(MOS1dcCurrent)>1E-38) ? (abs(MOS1dcCurrent)) : (1E-38))))/(MOS1w*(MOS1l-2*ld)*sqrt(coxSquared));
+      flicker_psd = kf*exp(af*ln(((abs(MOS1cd)>1E-38) ? (abs(MOS1cd)) : (1E-38))))/(MOS1w*(MOS1l-2*ld)*sqrt(coxSquared));
       flicker_exp = 1;
     end else if (nlev==2||nlev==3) begin
       flicker_psd = kf*MOS1gm*MOS1gm/(MOS1w*(MOS1l-2*ld)*sqrt(coxSquared));
@@ -1217,6 +1226,12 @@ module sp_mos1(d, g, s, b);
     I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
 
     // Instance opvar computation
+    i_d = MOS1cd;
+    i_s = -MOS1cd;
+    i_s = i_s - (MOS1cbd+MOS1cbs-MOS1cqgb);
+    i_s = i_s - (MOS1cqgb+MOS1cqgd+MOS1cqgs);
+    i_g = MOS1cqgb+MOS1cqgd+MOS1cqgs;
+    i_b = MOS1cbd+MOS1cbs-MOS1cqgb;
     ibd = MOS1cbd;
     ibs = MOS1cbs;
     vgs = MOS1vgs;

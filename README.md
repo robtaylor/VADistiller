@@ -62,8 +62,31 @@ sudo make install
 Make sure /usr/local/bin is in the PATH. 
 
 
+# Model variants
+
+Under certain circumstances OpenVAF creates extra internal nodes during Verilog-A model compilation. Because these nodes make the system of equations larger and thus slower to solve it is of advantage to void the creation of extra internl nodes whenever possible. 
+
+Extra internal nodes are created in two cases:
+
+* If a device exposes opvars that cannot be computed directly from the solution vector (e.g. reactive currents). 
+* If a noise power spectral density (usually shot or flicker noise) is computed from a current that depends on some reactive current in the model. 
+
+The former case is avoided by not exposing certain opvars. The latter one, however, can be avoided only if a simplified noise model is used (i.e. only the DC current is used for computing the noise power spectral density). This makes the noise model usable only in ordinary small-signal noise analysis. 
+
+Due to this several variants of each model are generated. 
+
+* `default` variant does not expose opvars that add internal nodes and uses the full noise model
+* `sn` variant does not expose opvars that add internal nodes and uses the simplified noise model
+* `full` variant exposes all opvars and uses the full noise model
+
+For certain devices the `sn` or the `full` variant are not generated because they do not differ from the `default` variant. E.g. the resistor model does not have opvars that would add extra internal nodes and its noise model does not use reactive current so the `sn` and the `full` variants are not generated. 
+
+The `default` variant is stored in the [`models`](models) directory while the `sn` and the `full` variants can be found in the [`models/sn`](models/sn) and [`models/full`](models/full) directories, respectively. 
+
+
 # Running the conversion
 
+<!--
 For now none of the processed device models use dynamic time warping (DTW) during validation. If DTW will be used someday you will have to create a Python virtual environment first
 ```
 python3 -m venv --system-site-packages <path to virtual environment>
@@ -78,8 +101,9 @@ Before running the conversion, activate the environment by typing
 ```
 source <path to virtual environment>/bin/activate
 ```
+-->
 
-A large part of the conversion tools is already in place. Before running the conversion edit the configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
+Before running the conversion edit the configuration in xlat_cfg.py. The following settings in the `config` variable should be verified and possibly altered:  
 * `sources` .. the path where the Ngspice sources are located, 
 * `fake_libc` .. the path where the pycparser's fake libc is located. 
 
@@ -97,24 +121,23 @@ To start the conversion run
 python3 xlat.py
 ```
 
-VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the `models` directory. After conversion each device model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). 
+VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the [`models`](models) directory. After conversion each device model will be validated. For validation you need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). 
 
-Loading the SPICE3 device model source code is slow. To speed up development of VADistiller the loaded device models and converter configuration are dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources is loaded from the corresponding .pck file which is much faster. Each SPICE3 device model has its own configuration file. The names of the configuration files are `xlat_<model_name>.py`. All configured device models are listed in the `xlat_cfg.py` in the `what` list. The `xlat.py` script has the following command line syntax:
+Loading the SPICE3 device model source code is slow. To speed up development of VADistiller the loaded device models and converter configuration are dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources is loaded from the corresponding .pck file which is much faster. Each SPICE3 device model has its own configuration file. The names of the configuration files are `xlat_<model_name>_<variant>.py`. All configured device models are listed in the `xlat_cfg.py` in the `what` list. The `xlat.py` script has the following command line syntax:
 ```
 python3 xlat.py [options] [model1 model2 ...]
 ``` 
 
-If no device model is specified all configured device models are converted. If you change the configuration of a device the SPICE3 source files must be reloaded. Option `-f` forces loading of the device model sources even if a .pck file is available. To force source file loading you can also delete the .pck file before running the conversion. By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. 
-
-Some device models create internal nodes that correspond to quantities like device currents so that they can later be accessed as opvars. To disable adding opvars that cause extra internal nodes to be created set `opvars_intnodes` variable in xlat_cfg.py to False. 
-
-Shot and flicker noise in SPICE3 device models are computed from device current which is the sum of the resistive and the reactive current. To be able to include the reactive current in computations internal nodes are created by OpenVAF that correspond to those currents. In classical SPICE3 noise analysis only the resistive current is used so there is no need to create internal nodes for reactive currents. If you do not intend to use the device model in advanced noise analyses you can disable the creation of these internal nodes by setting the `simplified_noise` variable in xlat_cfg.py to True. If you do that only the resistive current will be used for computing the shot and the flicker noise. 
-
-A call to $simparam in OpenVAF-generated device models is expensive (this is a weakness of OpenVAF) so it should be used sparingly. Some $simparam values are accessed as part of device model initialization code (in devsetup.c and devtemp.c). To reduce the number of $simparam calls they should be moved to compiled device model initialization code. To allow OpenVAF to do that $siparam calls must be assigned to constants in the device models generated by VADistiller. When compiling these device models OpenVAF issues warnings that a $simparam is accessed at constant initialization (which by the way is what we want). To disable this warning `--allow variant_const_simparam` is added to the OpenVAF command line. 
+If no device model is specified all configured device models are converted. If you change the configuration of a device the SPICE3 source files must be reloaded. Option `-f` forces loading of the device model sources even if a .pck file is available. To force source file loading you can also delete the .pck file before running the conversion. The `-o` option specifies which variant of the models will be handled. If omitted, all variants are handled.  By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. 
 
 The converter has been tested under Debian 13. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in xlat_cfg.py under the `defines` section of the `config` variable. 
 
 Stay tuned for more. 
+
+
+# Notes
+
+A call to $simparam in OpenVAF-generated device models is expensive (this is a weakness of OpenVAF) so it should be used sparingly. Some $simparam values are accessed as part of device model initialization code (in devsetup.c and devtemp.c). To reduce the number of $simparam calls they should be moved to compiled device model initialization code. To allow OpenVAF to do that $siparam calls must be assigned to constants in the device models generated by VADistiller. When compiling these device models OpenVAF issues warnings that a $simparam is accessed at constant initialization (which by the way is what we want). To disable this warning `--allow variant_const_simparam` is added to the OpenVAF command line. 
 
 
 # Acknowledgement

@@ -9,8 +9,6 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler, valimit
 
-common = importlib.import_module("xlat_cfg")
-
 def ic_sel(p, dstl):
     """
     *p* .. parameter descriptor
@@ -23,7 +21,8 @@ def ic_sel(p, dstl):
     """
     return p["flags"] & dstl.code2pflag["IF_SET"]
 
-config = {
+def config(**kwargs):
+    return {
     # Input files
     "input_files": {
         # tag: file
@@ -115,7 +114,7 @@ config = {
                 "*(ckt->CKTstate0 + inst->BJTcb);", 
                 "inst->BJTdcBaseCurrent;"
             ), 
-        ] if common.config["simplified_noise"]==True else []
+        ] if kwargs["simplified_noise"]==True else []
     },
     # Comments added to the generated .va file
     "comments": """
@@ -259,7 +258,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
             re.compile("^ie$"), 
             re.compile("^isubs$"), 
             re.compile("^p$"), 
-        ] if common.config["opvars_intnodes"]==False else []), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -335,7 +334,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
                 "opvar": True, 
                 "vascript": "isubs = -[#mod,BJTsubs#] * ([#state,BJTcqsub#] + [#state,BJTcdsub#]) * [#mod,BJTtype#];"
             }, 
-        } if common.config["opvars_intnodes"]==True else {}), 
+        } if kwargs["opvars_intnodes"]==True else {}), 
         # Capacitances that were stored in the state vector by SPICE3
         # This is the same ugly kludge as in the bjt model
         # Fortunately they are also stored in instance fields

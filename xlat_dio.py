@@ -9,9 +9,8 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler, valimit
 
-common = importlib.import_module("xlat_cfg")
-
-config = {
+def config(**kwargs):
+    return {
     # Input files
     "input_files": {
         # tag: file
@@ -79,7 +78,7 @@ config = {
                 "*(ckt->CKTstate0 + inst->DIOcurrent);", 
                 "inst->DIOdcCurrent;"
             ), 
-        ] if common.config["simplified_noise"]==True else []
+        ] if kwargs["simplified_noise"]==True else []
     }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -163,7 +162,7 @@ config and rebuild the model.
             re.compile("^id$"), 
             re.compile("^capcur$"), 
             re.compile("^p$"), 
-        ] if common.config["opvars_intnodes"]==False else []), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
             re.compile("^DIOthermal$"), 
             re.compile(".*_dT$"), 

@@ -9,9 +9,8 @@ from pycparser import c_ast
 
 from vadistiller import astlib, transform, compiler, valimit
 
-common = importlib.import_module("xlat_cfg")
-
-config = {
+def config(**kwargs):
+    return {
     # Input files
     "input_files": {
         # tag: file
@@ -59,7 +58,7 @@ config = {
         		"inst->MOS1cd;", 
         		"inst->MOS1dcCurrent;"
         	), 
-        ] if common.config["simplified_noise"]==True else []
+        ] if kwargs["simplified_noise"]==True else []
     }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -70,8 +69,8 @@ Opvars rs and rd were removed due to a conflict with model parameters.
 Their inverses are available as sourceconductance and drainconductance 
 opvars. 
 
-Opvars cbd and cbs were renamed to c_bd and c_bs due to a conflict 
-with model parameters. 
+Opvars cbd, cbs, ig, id, is, and ib were renamed to c_bd and c_bs, 
+i_g, i_d, i_s, i_b due to conflicts with model parameters. 
 
 Meyer charge is not computed and therefore not available. Opvars qgs, 
 qgd, and qgb were removed. 
@@ -161,7 +160,7 @@ equations do not go away even if simplified noise model is used.
             re.compile("^ig$"), re.compile("^id$"), 
             re.compile("^is$"), re.compile("^ib$"), 
             re.compile("^p$"), 
-        ] if common.config["opvars_intnodes"]==False else []), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -188,6 +187,10 @@ equations do not go away even if simplified noise model is used.
         # Opvars in conflict with model parameters
         "cbd": "c_bd", 
         "cbs": "c_bs", 
+        "ig": "i_g", 
+        "id": "i_d", 
+        "is": "i_s", 
+        "ib": "i_b", 
     }, 
     "model_params_rename": {}, 
     # Graft model and instance parameters (updates a parameter that exists)

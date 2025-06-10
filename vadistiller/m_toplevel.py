@@ -45,3 +45,8 @@ class ToplevelMixin:
         # Noise function
         if "noise" in self.data["ast"]:
             self.process_noise()
+
+        # Process local declarations in parameter getters/setters
+        self._param_access_process_locals("mod")
+        self._param_access_process_locals("inst")
+        

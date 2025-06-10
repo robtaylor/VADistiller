@@ -5,8 +5,9 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-63-g7f6b23354
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-06-09 06:57:22 UTC
+// Date         : 2025-06-10 10:02:57 UTC
 // Module name  : sp_inductor
+// Model variant: default
 // 
 // Notes:
 //   Parameter m was replaced with builtin Verilog-A parameter $mfactor.
@@ -20,11 +21,8 @@
 //   Alias l for instance parameter inductance was added. 
 //   
 //   Parameter ic was removed. Initial conditions should be set via the 
-//   simulator's initial conditions mechanism. 
-//   
-//   Opvars v and p cause internal nodes to be added to the model. If you 
-//   need them comment out the appropriate section of the config and rebuild 
-//   the model.
+//   simulator's initial conditions mechanism.
+//
 // CKTcircuit member mapping
 //   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //      CKTtemp -> (None, '$temperature')
@@ -110,6 +108,10 @@ module sp_inductor(pos, neg);
   // States
   real INDflux;
   real INDvolt;
+
+  // Model parameter access locals
+
+  // Instance parameter access locals
 
   // Device setup locals
 
