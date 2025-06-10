@@ -10,6 +10,35 @@ from pycparser import c_ast
 from vadistiller import astlib, transform, compiler, valimit
 
 def config(**kwargs):
+    grafted_noise_model = """
+// Grafted noise model
+if (MOS6tempGiven) begin
+    noise_dtemp = MOS6temp-$temperature+(MOS6tnom-273.15);
+end else begin
+    noise_dtemp = dtemp;
+end
+I(d_int, d) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS6drainConductance)), "rd");
+I(s_int, s) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS6sourceConductance)), "rs");
+if (nlev<3) begin
+    Sid = 2.0/3.0*abs(MOS6gm);
+end else begin
+    $fatal(0, "nlev>2 is not supported.");
+end
+I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*Sid)), "id");
+if (nlev==0) begin
+    flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/((MOS6l-2*ld)*(MOS6l-2*ld)*MOS6oxideCapFactor);
+    flicker_exp = 1;
+end else if (nlev==1) begin
+    flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
+    flicker_exp = 1;
+end else if (nlev==2) begin
+    flicker_psd = kf*MOS6gm*MOS6gm/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
+    flicker_exp = af;
+end
+I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
+"""
+    grafted_full_noise_model = grafted_noise_model.replace("MOS6dcCurrent", "MOS6cd")
+
     return {
     # Input files
     "input_files": {
@@ -301,33 +330,11 @@ end
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
-        ( "load", "MOS6load" ): """
-// Grafted noise model
-if (MOS6tempGiven) begin
-    noise_dtemp = MOS6temp-$temperature+(MOS6tnom-273.15);
-end else begin
-    noise_dtemp = dtemp;
-end
-I(d_int, d) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS6drainConductance)), "rd");
-I(s_int, s) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*MOS6sourceConductance)), "rs");
-if (nlev<3) begin
-    Sid = 2.0/3.0*abs(MOS6gm);
-end else begin
-    $fatal(0, "nlev>2 is not supported.");
-end
-I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*Sid)), "id");
-if (nlev==0) begin
-    flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/((MOS6l-2*ld)*(MOS6l-2*ld)*MOS6oxideCapFactor);
-    flicker_exp = 1;
-end else if (nlev==1) begin
-    flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
-    flicker_exp = 1;
-end else if (nlev==2) begin
-    flicker_psd = kf*MOS6gm*MOS6gm/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
-    flicker_exp = af;
-end
-I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
-"""
+        ( "load", "MOS6load" ): (
+            # No noise function so there will be no message regarding noise model
+            grafted_noise_model if kwargs["simplified_noise"]==True 
+            else grafted_full_noise_model
+        ), 
     }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
