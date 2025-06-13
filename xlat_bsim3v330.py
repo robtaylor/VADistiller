@@ -120,10 +120,11 @@ def config(**kwargs):
             }
 """
             ), 
-            # Conditions that printing messages outside sensitivity analysis 
-            # must always be true (print)
+            # Conditions allowing printing messages only outside sensitivity analysis 
+            # must always be true because we never do any sensitivity stuff. 
             ( "(!ckt->CKTcurJob) || (ckt->CKTcurJob->JOBtype < 9);", "1;" ), 
             # Remove check
+            # TODO someday, but must have an option to skip it, because it takes a lot of time
             ( "BSIM3checkModel(model, here, ckt);", "0;" )
         ], 
 		"load": [
@@ -239,6 +240,24 @@ of the config and rebuild the model.
             re.compile("^delvds$"), 
             re.compile("^cghat$"), 
             re.compile("^cdhat$"), 
+            # Conductances corresponding to capacitances obtained via numerical differentiation. 
+            # We don't need these as they will be eliminated from residuals anyway. 
+            re.compile("^gcggb$"), 
+            re.compile("^gcgdb$"), 
+            re.compile("^gcgsb$"), 
+            re.compile("^gcdgb$"), 
+            re.compile("^gcddb$"), 
+            re.compile("^gcdsb$"), 
+            re.compile("^gcbgb$"), 
+            re.compile("^gcbdb$"), 
+            re.compile("^gcbsb$"), 
+            # These do not appear in residuals. 
+            # Linear resistors obtained via numerical differentiation. 
+            re.compile("^gcsgb$"), 
+            re.compile("^gcsdb$"), 
+            re.compile("^gcssb$"), 
+            # Numerical differentiation coefficient 
+            re.compile("^ag0$"), 
         ],
         "noise": [
         ]
@@ -290,25 +309,34 @@ of the config and rebuild the model.
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
-[#state,JFETvgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,JFETvgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitOldGet);
+/* Previous vgs, vds, vbs, and vbd */
+[#state,BSIM3vgs#] = [#mod,BSIM3type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,BSIM3vds#] = [#mod,BSIM3type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,BSIM3vbs#] = [#mod,BSIM3type#] * $limit(V(b, s_int), DEVlimitOldGet);
+[#state,BSIM3vbd#] = [#mod,BSIM3type#] * $limit(V(b, d_int), DEVlimitOldGet);
+
+[#load,0,von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b3sd,BSIM3k1#] * [#b3sd,BSIM3sqrtPhi#];
         """, 
         # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
-    [#load,0,vgs#] = -1;
-    [#load,0,vgd#] = -1;
+    [#load,0,vbs#] = 0;
+    [#load,0,vgs#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] + 0.1;
+    [#load,0,vds#] = 0.1;
+    [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
 end
-[#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,BSIM3type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,BSIM3type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vbs#] = [#mod,BSIM3type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vbs#], [#load,0,limited#]);
+[#load,0,vbd#] = [#mod,BSIM3type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vbd#], [#load,0,limited#]);
         """, 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
         ( "setup", "BSIM3setup" ), 
         ( "temp", "BSIM3temp" ), 
-        #( "load", "BSIM3load" ), 
+        ( "load", "BSIM3load" ), 
         #( "noise", "BSIM3noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
@@ -702,6 +730,28 @@ def customize(dstl, config):
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.remove_addressof_from_call_arguments(tfunc, "ACM_SourceDrainResistances", [16, 17])
     
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+
+    # Remove declaration and assignments to ChargeComputationNeeded
+    transform.eliminate_declarations(lfunc, "ChargeComputationNeeded")
+    transform.eliminate_assignments(lfunc, "ChargeComputationNeeded")
+
+    # Remove assignments to pParam
+    transform.eliminate_assignments(lfunc, "pParam")
+
+    # Fold ifs assuming ChargeComputationNeeded is 1
+    transform.fold_ifs(lfunc, {
+            (None, "ChargeComputationNeeded"): 1,
+        }, None
+    )
+
+    # Scaling with m is done via local variable m. Remove scaling. 
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+    
+    # TODO: must remove acnqs because it is not used 
+    #       AC delay -(j tau omega) can only be implemented with absdelay()
+    
     # print(compiler.dump_c(ast))
     # 1/0
 
@@ -716,13 +766,10 @@ def customize_post(dstl, config):
     # Temp function
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
 
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+
     # Translate size dependent parameters structure references
     var_xlat = { "pParam": "sdstruct" }
     transform.StructRefTranslator(var_xlat, xlat)(tfunc)
-
-    
-
-
-
-    
-    
+    transform.StructRefTranslator(var_xlat, xlat)(lfunc)
