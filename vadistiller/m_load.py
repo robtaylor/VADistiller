@@ -87,6 +87,9 @@ class LoadMixin:
         # Load function
         ast = self.data["ast"][tag]
         load_func = astlib.func_def(ast, self.cfg["load_func"])
+        if load_func is None:
+            raise Exception("Load function not found")
+
         in_model_var = load_func.decl.type.args.params[0].name
         in_ckt_var = load_func.decl.type.args.params[1].name
 

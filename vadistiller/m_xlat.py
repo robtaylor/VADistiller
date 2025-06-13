@@ -596,7 +596,7 @@ class TranslationMixin:
                 )
 
         # Simplify (will remove any remainig delaration)
-        self._cleanup_statements(funcdef)
+        self._cleanup_statements(funcdef, keep_return=True)
 
         # Preprocess return statements in compounds
         for node, placement, _ in Hierarchy(funcdef.body).matches(
@@ -615,28 +615,36 @@ class TranslationMixin:
         # If blocks without else branch with return as last statement
         # Put everything that follows in an else branch
         # TODO: this need further refinement
+        processed = set()
         while True:
+            changed = False
             node, placement, history = Hierarchy(funcdef.body).first(
                 lambda node: (
                     isinstance(node, c_ast.If) and
                     node.iffalse is None
+                    and node not in processed
                 )
             )
+            
+            # Found one that was not processed yet
             if node is not None:
                 # Check last statement in if branch
+                pnode = placement.parent
                 if (
                     isinstance(node.iftrue, c_ast.Compound) and
                     len(node.iftrue.block_items)>0 and
-                    isinstance(node.iftrue.block_items[-1], c_ast.Return)
+                    isinstance(node.iftrue.block_items[-1], c_ast.Return) and 
+                    isinstance(pnode, c_ast.Compound)
                 ):
                     # Add else branch with everything that follows if
-                    pnode = placement.parent
-                    if isinstance(pnode, c_ast.Compound):
-                        eblk = pnode.block_items[placement.ndx+1:]
-                        node.iffalse = c_ast.Compound(eblk)
-                        pnode.block_items = pnode.block_items[:placement.ndx+1]
-            else:
-                # No more ifs with return statements
+                    eblk = pnode.block_items[placement.ndx+1:]
+                    node.iffalse = c_ast.Compound(eblk)
+                    pnode.block_items = pnode.block_items[:placement.ndx+1]
+                    processed.add(node)
+                    changed = True
+            
+            # No more ifs to process
+            if not changed:
                 break
 
         # TODO: Check that after a return statement there is no other statement 

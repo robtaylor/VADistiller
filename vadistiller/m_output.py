@@ -717,7 +717,16 @@ class VAOutputMixin:
         txt += "\n"
         txt += (" "*ind) + "// Model fields\n"
         txt += self._dump_fields(ind, "mod")
-        
+
+        # Extra structure fields
+        for cname, info in self.cfg["structures"].items():
+            if cname in [ "inst", "mod" ]:
+                continue
+            name, _, _, _ = info
+            txt += "\n"
+            txt += (" "*ind) + "// Structure: "+name+"\n"
+            txt += self._dump_fields(ind, cname)
+                
         # States
         txt += "\n"
         txt += (" "*ind) + "// States\n"

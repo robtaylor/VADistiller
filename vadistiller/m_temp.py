@@ -18,6 +18,9 @@ class TempMixin:
         # Temp function
         ast = self.data["ast"][tag]
         temp_func = astlib.func_def(ast, self.cfg["temp_func"])
+        if temp_func is None:
+            raise Exception("Temp function not found")
+
         in_model_var = temp_func.decl.type.args.params[0].name
         in_ckt_var = temp_func.decl.type.args.params[1].name
 

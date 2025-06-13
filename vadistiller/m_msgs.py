@@ -8,6 +8,8 @@ from . import astlib, evaluate
 from .compiler import ccex, ccblk, dump_c
 from .astlib import Hierarchy, Placement
 
+import re 
+
 class MessagesMixin:
     def _process_messages(self, ast):
         # Find all calls of the form (*(SPfrontEnd->IFerror))(_, _, _) calls (SPICE3)
@@ -59,10 +61,30 @@ class MessagesMixin:
                 
             # Remove severity
             args = nf.args.exprs[1:]
-            
-            # Remove leading '%s: ' and the second argument
+
+            # Get format string            
             fstr = evaluate.eval_const(args[0])
+
+            # Handle %s parts of format string
             ok = False
+            if not ok:
+                # BSIM error pattern
+                # "[a-zA-Z0-9_]*: mosfet %s, model %s:"
+                b3fmt = re.compile("^([a-zA-Z0-9_]*: mosfet %s, model %s:[ ]*)")
+                if re.match(b3fmt, fstr):
+                    # Remove matched part and first 2 args
+                    fstr = re.sub(b3fmt, "", fstr)
+                    args = [ c_ast.Constant("string", '"' + fstr +'"') ] + args[3:]
+                    ok = True
+            if not ok:
+                # BSIM error pattern
+                # "for %s in model %s$"
+                b3fmt = re.compile(" for %s in model %s$")
+                if re.search(b3fmt, fstr):
+                    # Remove matched part and last 2 args
+                    fstr = re.sub(b3fmt, "", fstr)
+                    args = [ c_ast.Constant("string", '"' + fstr +'"') ] + args[1:-2]
+                    ok = True
             if not ok:
                 pat = "%s: "
                 if fstr.startswith(pat):

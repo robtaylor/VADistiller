@@ -20,6 +20,9 @@ class SetupMixin:
         # Setup function
         ast = self.data["ast"][tag]
         setup_func = func_def(ast, self.cfg["setup_func"])
+        if setup_func is None:
+            raise Exception("Setup function not found")
+
         in_model_var = setup_func.decl.type.args.params[1].name
         in_ckt_var = setup_func.decl.type.args.params[2].name
         in_states_var = setup_func.decl.type.args.params[3].name
@@ -341,8 +344,8 @@ class SetupMixin:
                 
             elif (
                 isinstance(node.rvalue, c_ast.Constant) and 
-                node.type == "int" and
-                evaluate.eval_const(node) == 0
+                node.rvalue.type == "int" and
+                evaluate.eval_const(node.rvalue) == 0
             ):
                 if self.debug>0:
                     print("  Node-ground collapse found:", node.lvalue.field.name)
@@ -476,5 +479,6 @@ class SetupMixin:
                     )
                 )
 
-        
+        # print(compiler.dump_c(setup_func))
+        # 1/0
         

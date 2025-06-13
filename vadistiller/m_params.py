@@ -30,6 +30,8 @@ class ParametersMixin:
             lambda node: isinstance(node, c_ast.Decl) and 
             node.name==self.cfg["instance_params_table"]
         )
+        if iptab_decl is None:
+            raise Exception("Instance parameters table not found")          
         iptab = self._param_table(iptab_decl, self.cfg["instance_params_rename"])
         self.data["iptab"] = iptab
         
@@ -37,6 +39,8 @@ class ParametersMixin:
             lambda node: isinstance(node, c_ast.Decl) and 
             node.name==self.cfg["model_params_table"]
         )
+        if mptab_decl is None:
+            raise Exception("Model parameters table not found")
         mptab = self._param_table(mptab_decl, self.cfg["model_params_rename"])
         self.data["mptab"] = mptab
 
@@ -77,6 +81,8 @@ class ParametersMixin:
         ast = self.data["ast"][tag_set]
         # Find setter function 
         func = func_def(ast, self.cfg["instance_param_write_func"])
+        if func is None:
+            raise Exception("Instance parameter write function not found.")
         # Translate cp_getvar
         self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
@@ -86,6 +92,8 @@ class ParametersMixin:
         ast = self.data["ast"][tag_mset]
         # Find setter function 
         func = func_def(ast, self.cfg["model_param_write_func"])
+        if func is None:
+            raise Exception("Model parameter write function not found.")
         # Translate cp_getvar
         self._translate_getvar(func, "const", var_rename=True)
         # Extract data from setter function
@@ -107,6 +115,8 @@ class ParametersMixin:
         ast = self.data["ast"][tag_ask]
         # Find getter function 
         func = func_def(ast, self.cfg["instance_param_read_func"])
+        if func is None:
+            raise Exception("Instance parameter read function not found.")
         # Extract instance opvars
         self._param_getter(func, instance_struct_name, iptab, icode2index, True)
         
@@ -114,6 +124,8 @@ class ParametersMixin:
         ast = self.data["ast"][tag_mask]
         # Find getter function 
         func = func_def(ast, self.cfg["model_param_read_func"])
+        if func is None:
+            raise Exception("Model parameter read function not found.")
         # Extract model opvars
         self._param_getter(func, model_struct_name, mptab, mcode2index, False)
         

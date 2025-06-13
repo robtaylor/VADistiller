@@ -1,0 +1,728 @@
+# SPDX-FileCopyrightText: 2025 Arpad Buermen
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# BSIM3 v3.3.0 configuration and conversion
+
+import re, importlib
+from pycparser import c_ast
+
+from vadistiller import astlib, transform, compiler, valimit
+
+def config(**kwargs):
+    return {
+	# Input files
+	"input_files": {
+        # tag: file
+        "devsup": "devsup.c", 
+        "defs":   "bsim3/bsim3def.h", 
+        "dev":    "bsim3/b3.c",  
+        "param":  "bsim3/b3par.c",  
+        "mparam": "bsim3/b3mpar.c",  
+        "ask":    "bsim3/b3ask.c", 
+        "mask":   "bsim3/b3mask.c", 
+        "setup":  "bsim3/b3set.c",  
+        "temp":   "bsim3/b3temp.c",  
+        "load":   "bsim3/b3ld.c", 
+		# "noise":  "bsim3/b3noi.c", 
+    }, 
+	# Tree patches applied to loaded files
+	"tree_patches": {
+        "setup": [
+            # Remove defaulting of version parameter
+            (
+"""
+            if (!model->BSIM3versionGiven)
+                model->BSIM3version = copy("3.3.0");
+""",
+            ";"
+            ), 
+            # Error calling ACM_SourceDrainResistances()
+            # No need to add return, IFerrorf(ERR_FATAL, ...) call is converted to $fatal
+            (
+"""
+            if (error)
+                return error;
+""", 
+"""
+            if (error) {
+                SPfrontEnd->IFerrorf (ERR_FATAL,
+                    "ACM_SourceDrainResistances() returned an error."
+                );
+            }
+"""
+            ), 
+        ],
+        "temp": [
+            # Remove size dependent parameters structure cleanup
+            (
+"""
+            struct bsim3SizeDependParam *p = model->pSizeDependParamKnot;
+            while (p) {
+                struct bsim3SizeDependParam *next_p = p->pNext;
+                FREE(p);
+                p = next_p;
+            }
+            model->pSizeDependParamKnot = NULL;
+            pLastKnot = NULL;
+""", 
+            ";"
+            ), 
+            # Remove size dependent parameters lookup
+            (
+"""
+            pSizeDependParamKnot = model->pSizeDependParamKnot;
+            Size_Not_Found = 1;
+            while ((pSizeDependParamKnot != NULL) && Size_Not_Found) {   
+                if ((here->BSIM3l == pSizeDependParamKnot->Length)
+                      && (here->BSIM3w == pSizeDependParamKnot->Width))
+                {   
+                    Size_Not_Found = 0;
+                    here->pParam = pSizeDependParamKnot;
+                    pParam = here->pParam; /*bug-fix  */
+                }
+                else
+                {   
+                    pLastKnot = pSizeDependParamKnot;
+                    pSizeDependParamKnot = pSizeDependParamKnot->pNext;
+                }
+            }
+""",
+            ";"
+            ), 
+            # Remove size dependent parameters creation
+            (
+"""
+            pParam = TMALLOC(struct bsim3SizeDependParam, 1);
+            if (pLastKnot == NULL)
+                model->pSizeDependParamKnot = pParam;
+            else
+                pLastKnot->pNext = pParam;
+            pParam->pNext = NULL;
+            here->pParam = pParam;
+""",
+            ";"
+            ),
+            # No need to do return after $fatal()
+            ( "return(E_BADPARM);", ";" ), 
+            # Error calling ACM_SourceDrainResistances()
+            # No need to add return, IFerrorf(ERR_FATAL, ...) call is converted to $fatal
+            (
+"""
+            if (error)
+                return error;
+""", 
+"""
+            if (error) {
+                SPfrontEnd->IFerrorf (ERR_FATAL,
+                    "ACM_SourceDrainResistances() returned an error."
+                );
+            }
+"""
+            ), 
+            # Conditions that printing messages outside sensitivity analysis 
+            # must always be true (print)
+            ( "(!ckt->CKTcurJob) || (ckt->CKTcurJob->JOBtype < 9);", "1;" ), 
+            # Remove check
+            ( "BSIM3checkModel(model, here, ckt);", "0;" )
+        ], 
+		"load": [
+			# Store DC current separately before capacitive current is added to it
+			# We need it in noise analysis
+			(
+				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
+				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
+			), 
+		], 
+		"noise": [
+			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
+			# to get the resistive part of the current 
+			(
+				"*(ckt->CKTstate0 + inst->JFETcd);", 
+				"inst->JFETdcCurrent;"
+			), 
+		] if kwargs["simplified_noise"]==True else []
+	}, 
+    "comments": """
+Parameter off was removed. Bypassing is not available in Verilog-A. 
+
+Device type is set by the type parameter to NJF (1) or PJF (-1). 
+
+Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
+due to a conflict between is and model parameter is. To keep names 
+consistent all current opvars were renamed. 
+
+Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
+should be set via the simulator's initial conditions mechanism. 
+
+Opvars i_g, i_d, i_s, i_gd, and p cause internal nodes to be added 
+to the model. If you need them comment out the appropriate section 
+of the config and rebuild the model. 
+""", 
+    "va_file": "bsim3v330.va", 
+    "va_module": "sp_bsim3v330", 
+    # Verilog-A terminal names
+    "terminals": [ 
+        "d", 
+        "g", 
+        "s", 
+        "b"
+    ], 
+    # Internal node translation from SPICE3 to Verilog-A names
+    "internals_xlat": { 
+        "drain": "d_int", 
+        "source": "s_int", 
+        "charge": "q_int"
+    }, 
+    # Internal flow node translation from SPICE3 to Verilog-A branch names
+    "flows_xlat": {}, 
+    # Grafted internal nodes, a set with entries of the form
+    # (Verilog-A node name, node field name)
+    "graft_internals": {},
+    # Grafted matrix entries, dictionary of the form
+    # matrix_entry_field : (node1_field, node2_field)
+    "graft_matrix_entries": {}, 
+    # Verilog-A names of terminals that should be grounded if not connected
+    "ground_unconnected_terminals": [], 
+    # Data structures
+	"structures": {
+        # cname: name, VA disambiguation prefix, tag, struct name
+        "mod": [ "model", "m", "defs", "BSIM3model" ], 
+        "inst": [ "instance", "i", "defs", "BSIM3instance" ], 
+        "b3sd": [ "size dependent parameters", "sd", "defs", "bsim3SizeDependParam" ], 
+    },
+	# Graft c namespace entries
+    "graft_cname": {
+        "mod": [
+			# JFETtype was removed when we ignored njf and pjf parameters
+			("int", "BSIM3type"), 
+		], 
+    	"inst": [
+			("double", "JFETdcCurrent"), 
+		], 
+    }, 
+    # Model and instance parameters table
+    "model_params_table": "BSIM3mPTable", 
+    "instance_params_table": "BSIM3pTable", 
+    # Ignore C namespace entries
+    "ignore" : {
+        "state": [], 
+        "mpar": [
+            re.compile("^nmos$"), 
+            re.compile("^pmos$"), 
+            # Version is not used for anything
+            re.compile("^version$")
+            # Comment out if you want to have an opvar for series conductance
+            # re.compile("^gd$"), 
+            # re.compile("^gs$"), 
+        ], 
+        "ipar": [ 
+            re.compile("^sens_.+"), 
+            re.compile("^m$"), re.compile("^off$"), 
+            re.compile("^icv.s"), re.compile("^ic$"), # No initial condition
+            re.compile("^BSIM3.Node(Prime)?$"), # Nodes cannot be accessed
+            
+        ]+([
+            # Opvars that might add implicit equations
+            re.compile("^i_g$"), re.compile("^i_d$"), 
+            re.compile("^i_s$"), re.compile("^i_gd$"), 
+            re.compile("^p$"), 
+        ] if kwargs["opvars_intnodes"]==False else []), 
+        "inst": [
+        ], 
+        "temp": [
+        ], 
+        "load": [
+            re.compile("^m$"), 
+            re.compile("^delvgs$"), 
+            re.compile("^delvgd$"), 
+            re.compile("^delvds$"), 
+            re.compile("^cghat$"), 
+            re.compile("^cdhat$"), 
+        ],
+        "noise": [
+        ]
+    }, 
+    # Parameter renaming
+    "instance_params_rename": {
+        # "id": "i_d",
+        # "is": "i_s",
+        # "ig": "i_g",
+        # "igd": "i_gd",
+        "nqsmod": "instance_nqsmod", 
+        "acnqsmod": "instance_acnqsmod", 
+    }, 
+    "model_params_rename": {
+    }, 
+    # Graft model and instance parameters (updates a parameter that exists)
+    "graft_model_params": {
+        "type": {
+            "descr": "N-type (1) or P-type (-1)", 
+            "type": "int", 
+            "opvar": False, 
+            "default": "1",
+            "member_name" : "BSIM3type", 
+            "vascript": "BSIM3type = type;", 
+        }, 
+    },
+    "graft_instance_params": {
+    }, 
+    # Function names
+    "instance_param_write_func": "BSIM3param",
+    "model_param_write_func": "BSIM3mParam", 
+    "instance_param_read_func": "BSIM3ask", 
+    "model_param_read_func": "BSIM3mAsk", 
+    "setup_func": "BSIM3setup", 
+    "temp_func": "BSIM3temp", 
+    "load_func": "BSIM3load", 
+    "noise_func": "BSIM3noise", 
+    # Verbatim Verilog-A functions
+    "verbatim_va_functions": [
+        valimit.DEVlimitInit, 
+        valimit.DEVlimitOldGet, 
+        valimit.DEVlimitNewSet, 
+        valimit.DEVpnjlim, 
+        valimit.DEVfetlim
+    ], 
+    # Do not tag reactive part of model
+    "tag_react_model": False, 
+    # Verilog-A fragments that will replace select identifiers
+    "output_va_fragments": {
+        # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
+        "PLACEHOLDER_INPUT_BEFORE": """
+[#state,JFETvgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,JFETvgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitOldGet);
+        """, 
+        # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
+        # Takes care of limiting initialization
+        "PLACEHOLDER_INPUT_AFTER": """
+if (initialize_limiting()) begin
+    [#load,0,vgs#] = -1;
+    [#load,0,vgd#] = -1;
+end
+[#load,0,vgs#] = [#mod,JFETtype#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vgd#] = [#mod,JFETtype#] * $limit(V(g, d_int), DEVlimitNewSet, [#mod,JFETtype#] * [#load,0,vgd#], [#load,0,limited#]);
+        """, 
+    }, 
+    # Output code segments (ast_tag, function_name)
+    "code_segments": [
+        ( "setup", "BSIM3setup" ), 
+        ( "temp", "BSIM3temp" ), 
+        #( "load", "BSIM3load" ), 
+        #( "noise", "BSIM3noise" ), 
+    ], 
+    # Custom Verilog-A code to dump after converted segments
+    "va_code": {}, 
+    # Members of ckt structure that will be stored in constants
+    "va_uses_ckt_member": {
+        # ("CKTgmin", "lconst"), 
+    }, 
+    # Noise source merging (name, type)
+    # Type can be either flicker or white. 
+    "merge_noise": {
+        "id": "white", 
+    },
+}
+
+validation = {
+    "files": {
+        "testn.cir": """
+            * DC
+            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            j1 d g 0 nf m=2 area=3
+            vgs g 0 dc=0
+            vds d 0 dc=0
+            .control
+                set filetype=binary
+                dc vgs -4 1 1 vds -1 5 0.1
+                write dcn.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testnva.cir": """
+            * DC - Verilog-A
+            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            n1 d g 0 nf _mfactor=2 area=3 
+            vgs g 0 dc=0
+            vds d 0 dc=0
+            .control
+                pre_osdi jfet1.osdi
+                set filetype=binary
+                dc vgs -4 1 1 vds -1 5 0.1
+                write dcnva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testp.cir": """
+            * DC
+            .model nf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            j1 d g 0 nf m=2 area=3
+            vgs g 0 dc=0
+            vds d 0 dc=0
+            .control
+                set filetype=binary
+                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                write dcp.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testpva.cir": """
+            * DC - Verilog-A
+            .model nf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            n1 d g 0 nf _mfactor=2 area=3 
+            vgs g 0 dc=0
+            vds d 0 dc=0
+            .control
+                pre_osdi jfet1.osdi
+                set filetype=binary
+                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                write dcpva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testnamp.cir": """
+            * Amp
+            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 1 d 1.4k
+            j1 d g s nf m=2 area=3
+            rs s 0 1k
+            rg g 0 1meg
+            c1 in g 1u
+            cblk s 0 100u
+            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .control
+                set filetype=binary
+                tran 0.01m 200m 1m uic
+                write trann.raw
+                ac dec 50 0.1 1g
+                write acn.raw
+                noise v(d) vin dec 50 1 1g 1
+                setplot noise1
+                write noisen.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testnampva.cir": """
+            * Amp - Verilog-A
+            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 1 d 1.4k
+            n1 d g s nf _mfactor=2 area=3 
+            rs s 0 1k
+            rg g 0 1meg
+            c1 in g 1u
+            cblk s 0 100u
+            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .control
+                pre_osdi jfet1.osdi
+                set filetype=binary
+                tran 0.01m 200m 1m uic
+                write trannva.raw
+                ac dec 50 0.1 1g
+                write acnva.raw
+                noise v(d) vin dec 50 1 1g 1
+                setplot noise1
+                write noisenva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testpamp.cir": """
+            * Amp
+            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 0 d 1.4k
+            j1 d g s pf m=2 area=3
+            rs s 1 1k
+            rg g 1 1meg
+            c1 in g 1u
+            cblk s 1 100u
+            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .control
+                set filetype=binary
+                tran 0.01m 200m 1m uic
+                write tranp.raw
+                ac dec 50 0.1 1g
+                write acp.raw
+                noise v(d) vin dec 50 1 1g 1
+                setplot noise1
+                write noisep.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testpampva.cir": """
+            * Amp - Verilog-A
+            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 0 d 1.4k
+            n1 d g s pf _mfactor=2 area=3 
+            rs s 1 1k
+            rg g 1 1meg
+            c1 in g 1u
+            cblk s 1 100u
+            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .control
+                pre_osdi jfet1.osdi
+                set filetype=binary
+                tran 0.01m 200m 1m uic
+                write tranpva.raw
+                ac dec 50 0.1 1g
+                write acpva.raw
+                noise v(d) vin dec 50 1 1g 1
+                setplot noise1
+                write noisepva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testninv.cir": """
+            * Inverter
+            .model nf njf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 1 d 2k
+            j1 d g 0 nf m=2 area=3
+            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
+            rin in g 100
+            .options method=gear reltol=1e-5 itl4=50
+            .control
+                set filetype=binary
+                tran 0.1n 5u 0 0.1n uic
+                write traninvn.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testninvva.cir": """
+            * Inverter - Verilog-A
+            .model nf sp_jfet1 type=1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 1 d 2k
+            n1 d g 0 nf _mfactor=2 area=3
+            vin in 0 pulse -5 0 1n 0.1n 0.1n 0.5u 1u
+            rin in g 100
+            .options method=gear reltol=1e-5 itl4=50
+            .control
+                pre_osdi jfet1.osdi
+                set filetype=binary
+                tran 0.1n 5u 0 0.1n uic
+                write traninvnva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testpinv.cir": """
+            * Inverter
+            .model pf pjf vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 0 d 2k
+            j1 d g 1 pf m=2 area=3
+            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
+            rin in g 100
+            .options method=gear reltol=1e-5 itl4=50
+            .control
+                set filetype=binary
+                tran 0.1n 5u 0 0.1n uic
+                write traninvp.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testpinvva.cir": """
+            * Inverter - Verilog-A
+            .model pf sp_jfet1 type=-1 vt0=-4 beta=2m lambda=0.05 rs=0.1 rd=0.1 cgs=10p cgd=20p kf=1e-14 af=1
+            vdd 1 0 dc 10
+            rd 0 d 2k
+            n1 d g 1 pf _mfactor=2 area=3
+            vin in 0 pulse 10 15 1n 0.1n 0.1n 0.5u 1u
+            rin in g 100
+            .options method=gear reltol=1e-5 itl4=50
+            .control
+                pre_osdi jfet1.osdi
+                set filetype=binary
+                tran 0.1n 5u 0 0.1n uic
+                write traninvpva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+    }, 
+    "run": [
+        ["$(NGSPICE)", "-b", "testn.cir"], 
+        ["$(NGSPICE)", "-b", "testnva.cir"], 
+        ["$(NGSPICE)", "-b", "testp.cir"], 
+        ["$(NGSPICE)", "-b", "testpva.cir"], 
+        ["$(NGSPICE)", "-b", "testnamp.cir"], 
+        ["$(NGSPICE)", "-b", "testnampva.cir"], 
+        ["$(NGSPICE)", "-b", "testpamp.cir"], 
+        ["$(NGSPICE)", "-b", "testpampva.cir"], 
+        ["$(NGSPICE)", "-b", "testninv.cir"], 
+        ["$(NGSPICE)", "-b", "testninvva.cir"], 
+        ["$(NGSPICE)", "-b", "testpinv.cir"], 
+        ["$(NGSPICE)", "-b", "testpinvva.cir"], 
+    ], 
+    "reltol": 1e-3, 
+    "check": [
+        {	
+            # file, plot index, optional scale
+            "file1": ("dcn.raw", 0), 
+            "file2": ("dcnva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("i(vds)", "i(vds)", 1e-12), 
+                ("i(vgs)", "i(vgs)", 1e-12), 
+            ]
+        }, 
+        {	
+            "file1": ("dcp.raw", 0), 
+            "file2": ("dcpva.raw", 0), 
+            "vectors": [ 
+                ("i(vds)", "i(vds)", 1e-12), 
+                ("i(vgs)", "i(vgs)", 1e-12), 
+            ]
+        }, 
+        {	
+            "file1": ("trann.raw", 0, "time"), 
+            "file2": ("trannva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6), 
+                ("i(vdd)", "i(vdd)", 1e-12), 
+            ]
+        },
+        {	
+            "file1": ("acn.raw", 0), 
+            "file2": ("acnva.raw", 0), 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6), 
+                ("i(vdd)", "i(vdd)", 1e-12), 
+            ]
+        },
+        {	
+            "file1": ("noisen.raw", 0), 
+            "file2": ("noisenva.raw", 0), 
+            "vectors": [ 
+                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+                ("onoise_j1", "onoise_n1", 1e-60), 
+                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
+                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
+                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
+                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+            ]
+        },
+        {	
+            "file1": ("tranp.raw", 0, "time"), 
+            "file2": ("tranpva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6), 
+                ("i(vdd)", "i(vdd)", 1e-12), 
+            ]
+        },
+        {	
+            "file1": ("acp.raw", 0), 
+            "file2": ("acpva.raw", 0), 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6), 
+                ("i(vdd)", "i(vdd)", 1e-12), 
+            ]
+        },
+        {	
+            "file1": ("noisep.raw", 0), 
+            "file2": ("noisepva.raw", 0), 
+            "vectors": [ 
+                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+                ("onoise_j1", "onoise_n1", 1e-60), 
+                ("onoise_j1_rd", "onoise_n1_rd", 1e-60), 
+                ("onoise_j1_rs", "onoise_n1_rs", 1e-60), 
+                ("onoise_j1_id", "onoise_n1_id", 1e-60), 
+                ("onoise_j1_1overf", "onoise_n1_flicker", 1e-60), 
+            ]
+        },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninvn.raw", 0, "time"), 
+            "file2": ("traninvnva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninvp.raw", 0, "time"), 
+            "file2": ("traninvpva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
+    ]
+}
+
+def customize(dstl, config):
+    # Setup function
+    sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
+
+    # Dereference arguments ... in all calls to DEVqmeyer
+    transform.remove_addressof_from_call_arguments(sfunc, "ACM_SourceDrainResistances", [16, 17])
+
+    # Temp function
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+
+    # Remove declaration of size not found
+    transform.eliminate_declarations(tfunc, "Size_Not_Found")
+
+    # Set Size_Not_Found to 1 to remove the if statement
+    transform.fold_ifs(tfunc, {
+            (None, "Size_Not_Found"): 1,
+        }, None
+    )
+
+    # Get ACM_SourceDrainResistances() function, transfrom it, and add it 
+    # to the list of functions that will be dumped in Verilog-A
+    ast = astlib.func_def(dstl.data["ast"]["devsup"], "ACM_SourceDrainResistances")
+    transform.case_to_if(ast)
+    dstl.add_funcdef(ast)
+
+    # Dereference arguments ... in all calls to DEVqmeyer
+    transform.remove_addressof_from_call_arguments(tfunc, "ACM_SourceDrainResistances", [16, 17])
+    
+    # print(compiler.dump_c(ast))
+    # 1/0
+
+    
+def customize_post(dstl, config):
+    # Prepare translator for size dependent parameters structure
+    xlat = {}
+    for name, data in dstl.cname["b3sd"].items():
+        # Get Verilog-A name, set up xlat
+        xlat[("sdstruct", name)] = data["vaname"]
+
+    # Temp function
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+
+    # Translate size dependent parameters structure references
+    var_xlat = { "pParam": "sdstruct" }
+    transform.StructRefTranslator(var_xlat, xlat)(tfunc)
+
+    
+
+
+
+    
+    

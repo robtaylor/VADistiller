@@ -214,18 +214,25 @@ class StructsMixin:
         for cname, info in self.cfg["structures"].items():
             descr_name, pfx, tag, struct_name = info
             print("  Processing structure:", descr_name, "named", struct_name)
-            
-            # Add disambiguation prefix
-            if pfx in self.prefix:
-                # Already there
-                print("  Tag", tag, "disambiguation prefix changed from", self.prefix[tag], "to", pfx)
-            self.prefix[tag] = pfx
 
+            if cname not in self.cname:
+                print("  Adding C namespace", cname)
+                self.cname[cname] = {}
+
+            # Add disambiguation prefix for cname namespace
+            if cname not in self.prefix:
+                self.prefix[cname] = pfx
+            elif self.prefix[cname]!=pfx:
+                # Already there, error
+                raise Exception("  Tag "+cname+" disambiguation prefix changed from "+self.prefix[cname]+" to "+pfx)
+                
             # Get tag AST
             tag_ast = self.data["ast"][tag]
 
             # Get struct AST
             ast, _ = find_struct_or_typedef_decl(tag_ast, struct_name)
+            if ast is None:
+                raise Exception("Structure "+struct_name+ "not found.")
 
             # Get ignore patterns
             ignore_patterns = self.cfg["ignore"].get(cname, [])
@@ -263,36 +270,6 @@ class StructsMixin:
             # Graft entries
             if cname in self.cfg["graft_cname"]:
                 self._graft_fields(self.cfg["graft_cname"][cname], cname)
-
-    def _process_struct_fields(self, struct, c_namespace):
-        """
-        Collect model and instance data structure fields from ast *struct*. 
-        Collects only int and double fields. These fields will later 
-        be mapped into Verilog-A namespace. 
-
-        The fields are catalogued in C namespace *c_namespace*. 
-        """
-        # Collect model and instance structure fields (only int and double)
-        for ii, decl in enumerate(struct.decls):
-            # Flag fields are ignored by default
-            if (
-                isinstance(decl.type, c_ast.TypeDecl) and
-                isinstance(decl.type.type, c_ast.IdentifierType)
-            ):
-                name = decl.name
-                type_name = decl.type.type.names
-                if not isinstance(type_name, list):
-                    print("  Ignoring", c_namespace, "field", name, "due to unsupported type")
-                # Unwrap
-                type_name = type_name[0]
-                if type_name not in [ "int", "double" ]:
-                    if self.debug>0:
-                        print("  Ignoring", c_namespace, "field", name, "due to unsupported type")
-                    continue
-                else:
-                    if self.debug>0:
-                        print("  Adding", c_namespace, "field", name, "of type", type_name)
-                    self._c_add(c_namespace, name, { "type": type_name })
 
     def _graft_fields(self, grafts, cname, warn=True, map_now=False):
         """

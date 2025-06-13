@@ -61,6 +61,9 @@ class NoiseMixin:
         # Setup function
         ast = self.data["ast"][tag]
         noise_func = astlib.func_def(ast, self.cfg["noise_func"])
+        if noise_func is None:
+            raise Exception("Noise function not found")
+
         in_mode = noise_func.decl.type.args.params[0].name
         in_operation = noise_func.decl.type.args.params[1].name
         in_model_var = noise_func.decl.type.args.params[2].name
