@@ -134,6 +134,50 @@ def config(**kwargs):
 				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
 				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
 			), 
+            # Make sure to initialize BSIM3qcdump and BSIM3qcheq if nqs model is not enabled. 
+            # We need this because ddt() will be applied even if nqs model is disabled. 
+            (
+"""
+            if (here->BSIM3nqsMod)
+            {   
+                *(ckt->CKTstate0 + here->BSIM3qcdump) = qdef * ScalingFactor;
+                *(ckt->CKTstate0 + here->BSIM3qcheq) = qcheq;
+            }
+""", 
+"""
+            if (here->BSIM3nqsMod)
+            {   
+                *(ckt->CKTstate0 + here->BSIM3qcdump) = qdef * ScalingFactor;
+                *(ckt->CKTstate0 + here->BSIM3qcheq) = qcheq;
+            } else {
+                *(ckt->CKTstate0 + here->BSIM3qcdump) = 0;
+                *(ckt->CKTstate0 + here->BSIM3qcheq) = 0;
+            }
+"""
+            ), 
+            # NIIntegrate() is converted to ddt(), but it is not allowed inside conditionals. 
+            # Make ddt() unconditional. 
+            (
+"""
+            if (here->BSIM3nqsMod)
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcdump);
+                if (error)
+                    return(error);
+                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcheq);
+                if (error)
+                    return(error);
+            }
+""", 
+"""
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcdump);
+                if (error)
+                    return(error);
+                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcheq);
+                if (error)
+                    return(error);
+            }
+"""
+            )
 		], 
 		"noise": [
 			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
@@ -234,12 +278,14 @@ of the config and rebuild the model.
         "temp": [
         ], 
         "load": [
+            # Declarations and assignments will be removed
             re.compile("^m$"), 
             re.compile("^delvgs$"), 
             re.compile("^delvgd$"), 
             re.compile("^delvds$"), 
             re.compile("^cghat$"), 
             re.compile("^cdhat$"), 
+            re.compile("^cbhat$"), 
             # Conductances corresponding to capacitances obtained via numerical differentiation. 
             # We don't need these as they will be eliminated from residuals anyway. 
             re.compile("^gcggb$"), 
@@ -251,6 +297,13 @@ of the config and rebuild the model.
             re.compile("^gcbgb$"), 
             re.compile("^gcbdb$"), 
             re.compile("^gcbsb$"), 
+
+            re.compile("^gcqgb$"), 
+            re.compile("^gcqdb$"), 
+            re.compile("^gcqsb$"), 
+            re.compile("^gcqbb$"), 
+            re.compile("^gqdef$"), 
+
             # These do not appear in residuals. 
             # Linear resistors obtained via numerical differentiation. 
             re.compile("^gcsgb$"), 
@@ -258,6 +311,8 @@ of the config and rebuild the model.
             re.compile("^gcssb$"), 
             # Numerical differentiation coefficient 
             re.compile("^ag0$"), 
+            # ByPass flag wil be removed with if folding (assume 0)
+            re.compile("^ByPass$"), 
         ],
         "noise": [
         ]
@@ -301,7 +356,8 @@ of the config and rebuild the model.
         valimit.DEVlimitOldGet, 
         valimit.DEVlimitNewSet, 
         valimit.DEVpnjlim, 
-        valimit.DEVfetlim
+        valimit.DEVfetlim, 
+        valimit.DEVlimvds
     ], 
     # Do not tag reactive part of model
     "tag_react_model": False, 
@@ -345,6 +401,53 @@ end
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
     }, 
+    # Jacobian terms to ignore (not removed from residuals)
+    "exclude_jacobian_terms" : [
+        ("load", "dxpart", 0), 
+        ("load", "sxpart", 0), 
+        ("load", "T1", 0), 
+    ], 
+    # Jacobian terms that will be considered linear (added to residuals)
+    # Even if such term appears in residual expression (should be nonlinear)
+    # it is still considered linear. 
+    "linear_jacobian_terms": [
+        ("inst", "BSIM3sourceConductance"), 
+        ("inst", "BSIM3drainConductance"), 
+        ("inst", "BSIM3gbs"), 
+        ("inst", "BSIM3gbd"), 
+    ], 
+    # After Jacobian term classification is done some terms are marked as 
+    # linear and some as nonlinear. These terms will be reclassified as 
+    # nonlinear regardless of how they were classified by the converter. 
+    "nonlinear_jacobian_terms": [
+        ("load", "FwdSum", 0), 
+        ("load", "RevSum", 0), 
+        ("load", "dsxpart_dVb", 0), 
+        ("load", "dsxpart_dVd", 0), 
+        ("load", "dsxpart_dVg", 0), 
+        ("load", "dsxpart_dVs", 0), 
+        ("load", "ggtd", 0), 
+        ("load", "ggtg", 0), 
+        ("load", "ggts", 0), 
+        ("load", "ggtb", 0), 
+        ("load", "ddxpart_dVb", 0), 
+        ("inst", "BSIM3gtau"), 
+        ("load", "gbbdp", 0), 
+        ("load", "gbbsp", 0), 
+        ("load", "gbdpb", 0), 
+        ("load", "gbdpdp", 0), 
+        ("load", "gbdpg", 0), 
+        ("load", "gbdpsp", 0), 
+        ("load", "gbspb", 0), 
+        ("load", "gbspdp", 0), 
+        ("load", "gbspg", 0), 
+        ("load", "gbspsp", 0), 
+    ], 
+    # Assignments to these variables should not be processed for nonlinear Jacobian term removal
+    "exclude_assignments" : [
+        # ("load", "T0", 0), 
+        # ("load", "T1", 0), 
+    ], 
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
     "merge_noise": {
@@ -741,18 +844,70 @@ def customize(dstl, config):
     transform.eliminate_assignments(lfunc, "pParam")
 
     # Fold ifs assuming ChargeComputationNeeded is 1
+    # ByPass is 0
     transform.fold_ifs(lfunc, {
             (None, "ChargeComputationNeeded"): 1,
+            (None, "ByPass"): 0, 
         }, None
     )
 
+    # If there is any ChargeComputationNeeded left, replace it with 1
+    for n, p, _ in astlib.Hierarchy(lfunc).matches(
+        lambda node: isinstance(node, c_ast.ID) and 
+        node.name=="ChargeComputationNeeded"
+    ):
+        p.replace(c_ast.Constant("int", "1"))
+
+    # Remove code between labels line850 and line860
+    # A jump to line850 happens only on bypass. 
+    # Immediately before line850 there is a jump to line860. 
+    # Therefore this code is dead. 
+    # Remove jump to line860 (this is now the next line after goto). 
+    transform.remove_between_labels(lfunc, "line850", "line860")
+    transform.remove_gotos(lfunc, "line860")
+
+    # Jump to finished jumps from if block to end of if-else if-else chain. 
+    # Remove it because it has no effect. 
+    transform.remove_gotos(lfunc, "finished")
+
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+
+    # Replace certain Jacobian terms with 0 or rhs of assignments
+    # (conductances obtained via numerical differentiation of capacitors)
+    names = set([
+        "gcggb", 
+        "gcgdb", 
+        "gcgsb", 
+        "gcdgb", 
+        "gcddb", 
+        "gcdsb", 
+        "gcbgb", 
+        "gcbdb", 
+        "gcbsb", 
+        "gcqgb", 
+        "gcqdb", 
+        "gcqsb", 
+        "gcqbb", 
+        "gqdef", 
+        "gcsdb", 
+        "gcsgb", 
+        "gcssb", 
+    ])
+    for n1, p1, _ in astlib.Hierarchy(lfunc).matches(
+        lambda node: isinstance(node, c_ast.Assignment)
+    ):
+        for n, p, _ in astlib.Hierarchy(astlib.Placement(n1, "rvalue")).matches(
+            lambda node: isinstance(node, c_ast.ID) and 
+            node.name in names
+        ):
+            p.replace(c_ast.Constant("double", "0"))
+
     
     # TODO: must remove acnqs because it is not used 
     #       AC delay -(j tau omega) can only be implemented with absdelay()
     
-    # print(compiler.dump_c(ast))
+    # print(compiler.dump_c(lfunc))
     # 1/0
 
     

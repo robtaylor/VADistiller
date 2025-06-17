@@ -447,8 +447,9 @@ I(p_avg) <+ V(p_avg) + [#mpar,taud#] * ddt(V(p_avg)) - [#load,0,vdst#]*[#load,0,
         ("load", "gdpr", 0), 
         ("load", "gspr", 0), 
     ], 
-    # Assignments to these variables should not be processed for linear term removal
+    # Assignments to these variables should not be processed for nonlinear Jacobian term removal
     "exclude_assignments" : [
+        # This is the DC current computed by PSids(), it should be left untouched
         ("load", "idrain", 0)
     ], 
     # Noise source merging (name, type)

@@ -27,7 +27,8 @@ __all__ = [
     "remove_dereference_from_variable", 
     "find_for", "if_continue_tail_transform", 
     "unroll_for", 
-    "scalarize_indexed_arrays"
+    "scalarize_indexed_arrays", 
+    "remove_between_labels", "remove_gotos"
 ] 
 
 def nowrap_nodes(node):
@@ -218,18 +219,25 @@ def move_assignments_from_assignments(ast):
       b=c;
       a=...b...
     
-    Assumes assignment is inside a compound statement. 
+    Assumes assignment is inside a compound statement,  
+    inside a case, or under a label. 
     """
     while True:
         replaced = False
         # Find a compound or a case
         for(node, placement, _) in Hierarchy(ast).matches(
             lambda node: isinstance(node, c_ast.Compound) or
-            isinstance(node, c_ast.Case)
+            isinstance(node, c_ast.Case) or 
+            isinstance(node, c_ast.Label)
         ):
             # Get statements list
+            is_label = False
             if isinstance(node, c_ast.Compound):
                 stmts = node.block_items
+            elif isinstance(node, c_ast.Label):
+                # Prepare a list of statements for newly created compound
+                stmts = [ node.stmt ]
+                is_label = True
             else:
                 stmts = node.stmts
             
@@ -252,6 +260,11 @@ def move_assignments_from_assignments(ast):
                     if assignment is not None:
                         stmts.insert(ndx, assignment)
                         replaced = True
+                    
+                    # Label needs special handling 
+                    # Put newly created compund under the label
+                    if is_label:
+                        node.stmt = c_ast.Compound(stmts)
                 
                 if replaced:
                     break
@@ -1333,3 +1346,33 @@ def scalarize_indexed_arrays(ast):
             p.replace(
                 c_ast.ID(var+"_"+str(ndx))
             )
+
+def remove_between_labels(ast, l1, l2):
+    """
+    Removes code between labels *l1* and *l2* in *ast*. 
+    """
+    # Find label l1
+    n1, p1, _ = Hierarchy(ast).first(
+        lambda node: isinstance(node, c_ast.Label) and 
+        node.name==l1
+    )
+    if n1 is not None:
+        blk = p1.parent
+        if isinstance(blk, c_ast.Compound):
+            # Within same block find l2
+            n2, p2, _ = Hierarchy(blk).first(
+                lambda node: isinstance(node, c_ast.Label) and 
+                node.name==l2
+            )
+            if n2 is not None:
+                blk.block_items = blk.block_items[:p1.ndx] + blk.block_items[p2.ndx:]
+
+def remove_gotos(ast, l):
+    """
+    Remove all gotos to label *l* in *ast*. 
+    """
+    for n, p, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.Goto) and 
+        node.name==l
+    ):
+        p.replace(c_ast.EmptyStatement())

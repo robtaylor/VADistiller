@@ -192,34 +192,43 @@ class VADistiller(
       * ckt member name
       * C namespace where to define it 
         (const for global constants or lconst for load function constants)
-	* numint_cddt .. dictionary of NIintegrate() calls that should be handled 
-	  as c ddt(v) instead of default ddt(q). Capacitance variable name 
-	  is the key. Values are tuples holding 
-      * voltage variable name given as a tuple of the form 
-      * (namespace, name) for ordinary namespace members or 
-      * (namespace, name, index) for local variables
-      * scaling factor to multiply voltage with before ddt(). After ddt() 
-        the result is divided by unscaling factor. Same syntax as for 
-        voltage variable must be used. 
-        If None scaling is not applied. 
-      * unscaling_factor for dividing the ddt() result. Must not be 0. 
-        Same syntax as for voltage variable must be used. 
-        If None, unscaling is not applied. 
-      * Flag that enables the removal of assignments to current variable 
-        (3rd argument to NIintegrate()). Needs to be False for models 
-        that share the same current variable across multiple NIintegrate() 
-        calls. 
-	* opvar_model_var .. model structure pointer variable for translating 
-	  instance parameter getters (opvar assignment). If None, no translation 
-	  of model structure fields is performed. 
+    * numint_cddt .. dictionary of NIintegrate() calls that should be handled 
+      as c ddt(v) instead of default ddt(q). Capacitance variable name 
+      is the key. Values are tuples holding 
+        * voltage variable name given as a tuple of the form 
+        * (namespace, name) for ordinary namespace members or 
+        * (namespace, name, index) for local variables
+        * scaling factor to multiply voltage with before ddt(). After ddt() 
+          the result is divided by unscaling factor. Same syntax as for 
+          voltage variable must be used. 
+          If None scaling is not applied. 
+        * unscaling_factor for dividing the ddt() result. Must not be 0. 
+          Same syntax as for voltage variable must be used. 
+          If None, unscaling is not applied. 
+        * Flag that enables the removal of assignments to current variable 
+          (3rd argument to NIintegrate()). Needs to be False for models 
+          that share the same current variable across multiple NIintegrate() 
+          calls. 
+    * opvar_model_var .. model structure pointer variable for translating 
+      instance parameter getters (opvar assignment). If None, no translation 
+      of model structure fields is performed. 
     * exclude_jacobian_terms .. list of Jacobian terms that will be excluded from 
       processing when looking for linear and nonlinear terms (e.g. various 
       polarity and orientation terms). Each term is a tuple (cname, name) or 
       (cname, name, index) (for local variables). 
     * exclude_assignments .. list of variables for which assignments to them 
-      are not subject to linear term removal. See exclude_jacobian_terms for format. 
+      are not subject to nonlinear term removal. See exclude_jacobian_terms for format. 
     * linear_jacobian_terms .. list of Jacobian terms that will be treated as 
       linear, no matter what. See exclude_jacobian_terms for format. 
+      These terms multiplied by respective voltages are added to the residuals. 
+      If not sure, make a term linear. It might increase numerical error, because 
+      the same terms will be first subtracted and then added to the residuals. 
+      The resulting residuals will be mathematically correct. 
+    * nonlinear_jacobian_terms .. list of Jacobian terms that will be treated as 
+      nonlinear, no matter what. See exclude_jacobian_terms for format. 
+      These terms are removed from the residuals and from all their dependencies. 
+      This results in smaller numerical error. But if incorrect terms are labelled 
+      as nonlinear, the residuals are mathematically incorrect. 
     * merge_noise .. dictionary with noise source name as key and noise source type
       for value. For each listed noise source name all contributions with that name 
       will be merged into a single one. All contributions with the same name must 

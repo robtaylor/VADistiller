@@ -520,6 +520,12 @@ class LoadMixin:
         else:
             jac_force_lin = {}
 
+        # Make a set of VA name from nonlinear_jacobian_terms
+        if "nonlinear_jacobian_terms" in self.cfg:
+            jac_force_nonlin = { self._resolve_to_va(*k) for k in self.cfg["nonlinear_jacobian_terms"] } 
+        else:
+            jac_force_nonlin = {}
+
         # Look for these two patterns where instance_var is an instance field 
         # corresponding to a matrix entry pointer. We collected those in 
         # the self.data["matrix_map"] dictionary. 
@@ -582,7 +588,42 @@ class LoadMixin:
                     if self.debug>0:
                         print("  Constant Jacobian contribution", pos, ":", val)
             else:
+                # A term is OK if it contains only constants, jac_exclude IDs, 
+                # unary ops, and binary ops
+                def term_ok(placement, jac_exclude):
+                    for node, _, _ in Hierarchy(placement).matches(
+                        lambda node: not (
+                            isinstance(node, c_ast.Constant) or
+                            ( isinstance(node, c_ast.ID) and node.name in jac_exclude ) or
+                            isinstance(node, c_ast.UnaryOp) or
+                            isinstance(node, c_ast.BinaryOp)
+                        )
+                    ):
+                        return False
+                    return True
+                
                 # Not a constant contribution
+                # Check all multiplications and divisions, if mutiplying or dividing 
+                # with anything else but exclude_jacobian_terms, panic. 
+                for term, term_p, _ in Hierarchy(Placement(node, "rvalue")).matches(
+                    lambda node: isinstance(node, c_ast.BinaryOp) and
+                    node.op in [ "*", "/" ]
+                ):
+                    if term.op=="/":
+                        # Division, check second operand
+                        # Must be a constant or in exclude_jacobian_terms
+                        if not term_ok(Placement(term, "right"), jac_exclude):
+                            print(compiler.dump_c(term))
+                            raise Exception("Jacobian term: second argument of division cannot be handled.")
+                    else:
+                        # Multiplication, check both arguments
+                        if not (
+                            term_ok(Placement(term, "left"), jac_exclude) or 
+                            term_ok(Placement(term, "right"), jac_exclude)
+                        ):
+                            print(compiler.dump_c(term))
+                            raise Exception("Jacobian term: multiplication argument cannot be handled.")
+
                 # Collect all identifiers and a->b stuff on RHS (linear and nonlinear)
                 # All variables have been translated. There should be no more -> stuff. 
                 # If we find one, panic. 
@@ -806,6 +847,9 @@ class LoadMixin:
             # In next pass process new_scan_vars
             scan_vars = new_scan_vars
         
+        # Take into account jac_force_nonlin
+        jac_terms_nl = jac_terms_nl.union(jac_force_nonlin)
+            
         if self.debug>0:
             print("  Final list of nonlinear Jacobian terms:")
             for t in jac_terms_nl:
