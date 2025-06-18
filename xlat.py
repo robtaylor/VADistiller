@@ -232,4 +232,5 @@ for variant in do_variants:
         l = sum([ l for _, l in dstl.data["source_length"].items() ])
         if l>0:
             print("Sources length:         ", l, "lines")
-        print("Verilog-A code length:  ", dstl.data["stats"]["va_size"], "lines")
+        if "va_size" in dstl.data["stats"]:
+            print("Verilog-A code length:  ", dstl.data["stats"]["va_size"], "lines")
