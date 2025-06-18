@@ -526,6 +526,10 @@ class LoadMixin:
         else:
             jac_force_nonlin = {}
 
+        # Counters
+        jacobian_term_seen = {}
+        jacobian_term_removed = {}
+
         # Look for these two patterns where instance_var is an instance field 
         # corresponding to a matrix entry pointer. We collected those in 
         # the self.data["matrix_map"] dictionary. 
@@ -624,14 +628,14 @@ class LoadMixin:
                             print(compiler.dump_c(term))
                             raise Exception("Jacobian term: multiplication argument cannot be handled.")
 
-                # Collect all identifiers and a->b stuff on RHS (linear and nonlinear)
+                # Collect all identifiers on RHS (linear and nonlinear). 
                 # All variables have been translated. There should be no more -> stuff. 
                 # If we find one, panic. 
                 for term, _, _ in Hierarchy(Placement(node, "rvalue")).matches(
                     lambda node: isinstance(node, c_ast.ID) or
                     isinstance(node, c_ast.StructRef)
                 ):
-                    # term is an identifier or an a->b term on the RHS of node  
+                    # Term is an identifier or an a->b term on the RHS of node  
                     # Panic on a->b stuff
                     if isinstance(node, c_ast.StructRef):
                         print(compiler.dump_c(node))
@@ -744,9 +748,15 @@ class LoadMixin:
             ):
                 # Look for identifiers in contrib, see if they are Jacobian terms
                 if t.name in jac_terms:
-                    # Jacobian term found in residual, add to nonlinear Jacobian terms and remove it
-                    jac_terms_nl.add(t.name)
-                    tp.replace(c_ast.Constant("int", "0"))
+                    # Increase term seen counter
+                    jacobian_term_seen[t.name] = jacobian_term_seen.get(t.name, 0) + 1
+                    # Is it not a forced linear term
+                    if t.name not in jac_force_lin:
+                        # Add to nonlinear Jacobian terms and remove it
+                        jac_terms_nl.add(t.name)
+                        tp.replace(c_ast.Constant("int", "0"))
+                        # Increase term removed counter
+                        jacobian_term_removed[t.name] = jacobian_term_removed.get(t.name, 0) + 1
                 else:
                     # Not a Jacobian term, add to scan vars
                     scan_vars.add(t.name)
@@ -826,11 +836,21 @@ class LoadMixin:
                 ):
                     # Jacobian terms found in residuals are assumed to be nonlinear
                     # with the exception of terms listed in linear_jacobian_terms
-                    if t.name in jac_terms and t.name not in jac_force_lin:
-                        jac_terms_nl.add(t.name)
-                        tp.replace(c_ast.Constant("int", "0"))
-                        replaced = True
+                    if t.name in jac_terms:
+                        # Increase term seen counter
+                        jacobian_term_seen[t.name] = jacobian_term_seen.get(t.name, 0) + 1
+                        # Is it not a forced linear term
+                        if t.name not in jac_force_lin:
+                            jac_terms_nl.add(t.name)
+                            tp.replace(c_ast.Constant("int", "0"))
+                            replaced = True
+                            # Increase term removed counter
+                            jacobian_term_removed[t.name] = jacobian_term_removed.get(t.name, 0) + 1
+                        # else:
+                        #     # Add forced linear terms to scan vars
+                        #     new_scan_vars.add(t.name)
                     else:
+                        # Add terms that are not Jacobian terms to scan vars
                         new_scan_vars.add(t.name)
                 
                 # Simplify expression to remove zero terms
@@ -847,20 +867,22 @@ class LoadMixin:
             # In next pass process new_scan_vars
             scan_vars = new_scan_vars
         
-        # Take into account jac_force_nonlin
+        # All terms listed in jac_force_nonlin are added to nonlinear terms list
+        # This means that even if a Jacobian term is never encountered in residuals
+        # it is still treated as a nonlinear term. 
         jac_terms_nl = jac_terms_nl.union(jac_force_nonlin)
-            
+
         if self.debug>0:
-            print("  Final list of nonlinear Jacobian terms:")
+            print("  Final list of nonlinear Jacobian terms (name, encountered, removed):")
             for t in jac_terms_nl:
-                print("    ", t)
+                print("    ", t, jacobian_term_seen.get(t, 0), jacobian_term_removed.get(t, 0))
         
         # Make a list of linear Jacobian contributions, sort it
         jac_terms_lin = sorted(list(jac_terms.difference(jac_terms_nl)))
         if self.debug>0:
-            print("  Final list of linear Jacobian terms:")
+            print("  Final list of linear Jacobian terms (name, encountered, removed):")
             for t in jac_terms_lin: 
-                print("    ", t)
+                print("    ", t, jacobian_term_seen.get(t, 0), jacobian_term_removed.get(t, 0))
 
         # We need linear Jacobian contributions to reconstruct 
         # linear residual contributions. Therefore we set nonlinear 
