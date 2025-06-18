@@ -204,8 +204,8 @@ Opvars i_g, i_d, i_s, i_gd, and p cause internal nodes to be added
 to the model. If you need them comment out the appropriate section 
 of the config and rebuild the model. 
 """, 
-    "va_file": "bsim3v330.va", 
-    "va_module": "sp_bsim3v330", 
+    "va_file": "bsim3v30.va", 
+    "va_module": "sp_bsim3v30", 
     # Verilog-A terminal names
     "terminals": [ 
         "d", 
