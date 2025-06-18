@@ -386,10 +386,10 @@ validation = {
             m1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-6
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs 0.4 1.6 0.2 vds 0 5 0.02
+                dc vds 0 5 0.02 vgs 0.4 1.6 0.2
                 * dc vgs 1.5 1.6 0.2 vds 4.99 5 0.02
                 write dcn.raw
                 *rusage all
@@ -409,11 +409,11 @@ validation = {
             n1 d g 0 0 nm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-6
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi mos6.osdi
                 set filetype=binary
-                dc vgs 0.4 1.6 0.2 vds 0 5 0.02
+                dc vds 0 5 0.02 vgs 0.4 1.6 0.2
                 write dcnva.raw
                 *rusage all
             .endc
@@ -432,10 +432,10 @@ validation = {
             m1 d g 0 0 pm w=200u l=50u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-6
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs -0.4 -1.6 -0.2 vds 0 -5 -0.02
+                dc vds 0 -5 -0.02 vgs -0.4 -1.6 -0.2
                 write dcp.raw
                 *rusage all
             .endc
@@ -454,11 +454,11 @@ validation = {
             n1 d g 0 0 pm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-6
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi mos6.osdi
                 set filetype=binary
-                dc vgs -0.4 -1.6 -0.2 vds 0 -5 -0.02
+                dc vds 0 -5 -0.02 vgs -0.4 -1.6 -0.2
                 write dcpva.raw
                 *rusage all
             .endc

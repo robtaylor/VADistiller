@@ -473,9 +473,10 @@ validation = {
             q1 c b 0 t2n2222 m=2 area=3
             vbe b 0 0
             vce c 0 0
+            .options reltol=1e-11 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vbe 0.6 0.8 0.05 vce 0 2 0.01
+                dc vce 0 2 0.01 vbe 0.6 0.8 0.05
                 write dcn.raw
                 *rusage all
             .endc
@@ -491,10 +492,11 @@ validation = {
             n1 c b 0 t2n2222 m=2 area=3
             vbe b 0 0
             vce c 0 0
+            .options reltol=1e-11 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi bjt.osdi
                 set filetype=binary
-                dc vbe 0.6 0.8 0.05 vce 0 2 0.01
+                dc vce 0 2 0.01 vbe 0.6 0.8 0.05
                 write dcnva.raw
                 *rusage all
             .endc
@@ -511,9 +513,10 @@ validation = {
             q1 c b 0 t2n2907a m=2 area=3
             vbe b 0 0
             vce c 0 0
+            .options reltol=1e-10 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vbe -0.6 -0.8 -0.05 vce 0 -2 -0.01
+                dc vce 0 -2 -0.01 vbe -0.6 -0.8 -0.05
                 write dcp.raw
                 *rusage all
             .endc
@@ -530,10 +533,11 @@ validation = {
             n1 c b 0 t2n2907a m=2 area=3
             vbe b 0 0
             vce c 0 0
+            .options reltol=1e-10 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi bjt.osdi
                 set filetype=binary
-                dc vbe -0.6 -0.8 -0.05 vce 0 -2 -0.01
+                dc vce 0 -2 -0.01 vbe -0.6 -0.8 -0.05
                 write dcpva.raw
                 *rusage all
             .endc

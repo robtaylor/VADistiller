@@ -242,9 +242,10 @@ validation = {
             j1 d g 0 nf m=2 area=3
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs -4 1 1 vds -1 5 0.1
+                dc vds -1 5 0.1 vgs -4 1 1
                 write dcn.raw
                 *rusage all
             .endc
@@ -256,10 +257,11 @@ validation = {
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi jfet1.osdi
                 set filetype=binary
-                dc vgs -4 1 1 vds -1 5 0.1
+                dc vds -1 5 0.1 vgs -4 1 1
                 write dcnva.raw
                 *rusage all
             .endc
@@ -271,9 +273,10 @@ validation = {
             j1 d g 0 nf m=2 area=3
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                dc vds 1 -5 -0.1 vgs 4 -1 -1
                 write dcp.raw
                 *rusage all
             .endc
@@ -285,10 +288,11 @@ validation = {
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi jfet1.osdi
                 set filetype=binary
-                dc vgs 4 -1 -1 vds 1 -5 -0.1
+                dc vds 1 -5 -0.1 vgs 4 -1 -1
                 write dcpva.raw
                 *rusage all
             .endc

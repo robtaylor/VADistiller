@@ -291,7 +291,7 @@ validation = {
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs -1.75 0.25 0.25 vds -1 5 0.1
+                dc vds -1 5 0.1 vgs -1.75 0.25 0.25
                 write dcn.raw
                 *rusage all
             .endc
@@ -307,7 +307,7 @@ validation = {
             .control
                 pre_osdi mes1.osdi
                 set filetype=binary
-                dc vgs -1.75 0.25 0.25 vds -1 5 0.1
+                dc vds -1 5 0.1 vgs -1.75 0.25 0.25
                 write dcnva.raw
                 *rusage all
             .endc
@@ -322,7 +322,7 @@ validation = {
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vgs 1.75 -1 -0.25 vds 1 -5 -0.1
+                dc vds 1 -5 -0.1 vgs 1.75 -1 -0.25
                 write dcp.raw
                 *rusage all
             .endc
@@ -338,7 +338,7 @@ validation = {
             .control
                 pre_osdi mes1.osdi
                 set filetype=binary
-                dc vgs 1.75 -1 -0.25 vds 1 -5 -0.1
+                dc vds 1 -5 -0.1 vgs 1.75 -1 -0.25
                 write dcpva.raw
                 *rusage all
             .endc
