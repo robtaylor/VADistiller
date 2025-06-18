@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-import os, shutil, subprocess, textwrap
+import os, shutil, subprocess, textwrap, re
 import numpy as np
 
 from .rawfile import rawread
@@ -54,6 +54,7 @@ class Validator:
         self.cfg = config
         self.dstlcfg = dstlcfg
         self.debug = debug
+        self.data = { "stats": {} }
 
         self.filenames = set()
         self.result = {}
@@ -134,7 +135,22 @@ class Validator:
 
             # Run VACASK
             cmdline = [ self.cfg["vacask"], vfile ]
-            ret = subprocess.run(cmdline, capture_output=False, check=True)
+            ret = subprocess.run(cmdline, capture_output=True, check=True)
+            out = ret.stdout.decode("utf-8")
+            err = ret.stderr.decode("utf-8")
+            print(out)
+            print(err)
+
+            # Find model and instance structure size
+            match = re.search(r"Model structure size\s*:\s*(\d+)\s*bytes", out)
+            if match:
+                number = int(match.group(1))
+                self.data["stats"]["model_data_size"] = number
+
+            match = re.search(r"Instance structure size\s*:\s*(\d+)\s*bytes", out)
+            if match:
+                number = int(match.group(1))
+                self.data["stats"]["instance_data_size"] = number
 
         # Exit directory
         retval = os.getcwd()

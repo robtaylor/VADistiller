@@ -265,6 +265,7 @@ class VADistiller(
         self.data["raw"] = {}
         self.data["preproc"] = {}
         self.data["ast"] = {}
+        self.data["source_length"] = {}
 
         # State definitions, the ones that were not ignored
         # State index for key, tuple (name, prefix) for value
@@ -336,6 +337,9 @@ class VADistiller(
 
         # Paths to dumped files
         self.data["dumped_files"] = []
+
+        # Model stats
+        self.data["stats"] = {}
 
         # C namespaces - a dictionary with namespace name as key
         # Value is another a dictionary. This time value name is the key while  

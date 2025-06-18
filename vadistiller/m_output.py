@@ -978,6 +978,8 @@ class VAOutputMixin:
         # Store for later use
         self.data["output_text"] = txt
 
+        self.data["stats"]["va_size"] = len(txt.splitlines())
+
         # Dump model
         for output_dir in self.cfg["output_directories"]:
             # Check if it exists and is a directory

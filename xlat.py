@@ -222,4 +222,14 @@ for variant in do_variants:
                     print("Validation of", dev, "variant", variant, "OK")
                 else:
                     raise Exception("Validation of "+dev+" variant "+variant+" FAILED")
+
+                # Print stats collected by validator
+                if "model_data_size" in val.data["stats"]:
+                    print("Model structure size:   ", val.data["stats"]["model_data_size"], "bytes")
+                if "instance_data_size" in val.data["stats"]:
+                    print("Instance structure size:", val.data["stats"]["instance_data_size"], "bytes")
         
+        l = sum([ l for _, l in dstl.data["source_length"].items() ])
+        if l>0:
+            print("Sources length:         ", l, "lines")
+        print("Verilog-A code length:  ", dstl.data["stats"]["va_size"], "lines")

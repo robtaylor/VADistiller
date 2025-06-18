@@ -84,7 +84,7 @@ class LoadingMixin:
         * Replace enums with integer constants. 
         * Split chain assignments. 
         """
-        print("Loading file", file)
+        print("Loading file", file, end="")
         
         self.data["sources"][tag] = file
         self.data["sources_order"].append(tag)
@@ -97,6 +97,10 @@ class LoadingMixin:
         # Load raw file
         raw = self.read_file(fname)
         self.data["raw"][tag] = raw
+
+        # Count lines of input source
+        self.data["source_length"][tag] = len(raw.splitlines())
+        print(",", self.data["source_length"][tag], "lines")
 
         # Extract credits
         cred = self.extract_credits(raw)
