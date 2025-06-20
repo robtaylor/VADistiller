@@ -788,24 +788,28 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
             ])
         )
     else:
-        # Function returns a value, go up the hierarchy until you reach a compound statement
+        # Function returns a value, go up the hierarchy until you reach a compound statement or a case
         par = None
         ndx = None
         for h in reversed(call_history):
             if isinstance(h.parent, c_ast.Compound):
                 par = h.parent
                 ndx = h.ndx
+                items = par.block_items
+                break
+            if isinstance(h.parent, c_ast.Case):
+                par = h.parent
+                ndx = h.ndx
+                items = par.stmts
                 break
         
         # Replace call with stored return value
         call_placement.replace(c_ast.ID(retval_name))
 
         # Inline function body before the statement with the call
-        par.block_items = par.block_items[:ndx]+[
-            ccex('VA_LITERAL_OUTPUT("// inlined: '+call_txt+'")'), 
-            body, 
-            ccex('VA_LITERAL_OUTPUT("// end of inlined: '+call_txt+'")'), 
-        ]+par.block_items[ndx:]
+        items.insert(ndx, ccex('VA_LITERAL_OUTPUT("// inlined: '+call_txt+'")'))
+        items.insert(ndx+1, body)
+        items.insert(ndx+2, ccex('VA_LITERAL_OUTPUT("// end of inlined: '+call_txt+'")'))
         
 def indent_text(ind, txt):
     """
