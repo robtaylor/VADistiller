@@ -6,7 +6,7 @@ from pycparser import c_ast
 
 from .astlib import Hierarchy
 
-__all__ = [ "eval_const", "eval_expr", "simplify_zero", "remove_pm_seq", "remove_inv_seq" ]
+__all__ = [ "eval_const", "eval_expr", "simplify_zero", "simplify_one", "remove_pm_seq", "remove_inv_seq" ]
 
 
 # Evaluate a constant
@@ -201,7 +201,7 @@ def eval_expr(node, xlat={}, struct_vars=None):
         # Unknown node type. The expression is undecided. 
         return None
 
-# Simplify +,',* with 0
+# Simplify +,- with 0
 def simplify_zero(ast):
     """
     Simplify arithmetic operations with zeros.  
@@ -287,6 +287,49 @@ def simplify_zero(ast):
             placement.replace(node.right)
             change = True
             continue
+
+# Simplify *,/ with 1
+def simplify_one(ast):
+    """
+    Simplify arithmetic operations with ones.  
+    """
+    # Repeat until nothing changes
+    change = True
+    while change:
+        change = False
+
+        # All calls to eval_expr() are preformed without values for 
+        # identifiers and struct field references. They can handle 
+        # only constants. 
+
+        # 1 * x -> x
+        # x * 1 -> x
+        for node, placement, _ in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.BinaryOp) and 
+            node.op == "*"
+        ):
+            e = eval_expr(node.left)
+            if e is not None and e==1:
+                placement.replace(node.right)
+                change = True
+                continue
+            
+            e = eval_expr(node.right)
+            if e is not None and e==1:
+                placement.replace(node.left)
+                change = True
+                continue
+        
+        # x / 1 -> x
+        for node, placement, _ in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.BinaryOp) and 
+            node.op == "/"
+        ):
+            e = eval_expr(node.right)
+            if e is not None and e==1:
+                placement.replace(node.left)
+                change = True
+                continue
 
 def remove_pm_seq(ast):
     """
