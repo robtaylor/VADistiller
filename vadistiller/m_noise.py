@@ -461,7 +461,17 @@ class NoiseMixin:
                     # Store something3 as noise exponent
                     nexp = n1.right.right.args.exprs[1]
                     ok = True
-            
+            if not ok:
+                # Look for something1 / pow(f, something2)
+                pat1 = compiler.ccex("_ / pow(" + in_data_var+"->freq, _)")
+                n1, p1, _ = Hierarchy(node).first(node=pat1, wildcard="_")
+                if n1 is not None:
+                    # Found it, replace with something1
+                    p1.replace(n1.left)
+                    # Store something2 as noise exponent
+                    nexp = n1.right.args.exprs[1]
+                    ok = True
+                    
             if nexp is None:
                 print(compiler.dump_c(node))
                 raise Exception("Don't know how to handle flicker noise.")

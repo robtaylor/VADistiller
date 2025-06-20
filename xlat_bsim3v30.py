@@ -4,10 +4,10 @@
 
 # BSIM3 v3.3.0 configuration and conversion
 
-import re, importlib
+import re, importlib, copy
 from pycparser import c_ast
 
-from vadistiller import astlib, transform, compiler, valimit
+from vadistiller import astlib, transform, compiler, valimit, evaluate
 
 def config(**kwargs):
     return {
@@ -24,7 +24,7 @@ def config(**kwargs):
         "setup":  "bsim3/b3set.c",  
         "temp":   "bsim3/b3temp.c",  
         "load":   "bsim3/b3ld.c", 
-		# "noise":  "bsim3/b3noi.c", 
+		"noise":  "bsim3/b3noi.c", 
     }, 
 	# Tree patches applied to loaded files
 	"tree_patches": {
@@ -245,6 +245,9 @@ of the config and rebuild the model.
     	"inst": [
 			("double", "JFETdcCurrent"), 
 		], 
+        "noise": [
+            ("double", ("sne_retval", 0)), 
+        ], 
     }, 
     # Model and instance parameters table
     "model_params_table": "BSIM3mPTable", 
@@ -393,7 +396,7 @@ end
         ( "setup", "BSIM3setup" ), 
         ( "temp", "BSIM3temp" ), 
         ( "load", "BSIM3load" ), 
-        #( "noise", "BSIM3noise" ), 
+        ( "noise", "BSIM3noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {}, 
@@ -598,14 +601,17 @@ validation = {
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 0 n1 w=10u l=0.35u m=2
+            m1 d g 0 b n1 w=10u l=0.35u m=2
             vgs g 0 dc=0
-            vds d 0 dc=0
+            vds d 0 dc=0.1
+            vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
                 dc vds -0.5 3.5 0.1 vgs 0 3.5 0.5 
                 write dcn.raw
+                dc vgs 0 3.5 0.05 vbs 0.0 -3 -0.5
+                write dcgbn.raw
                 *rusage all
             .endc
             .end
@@ -613,15 +619,18 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 0 n1 w=10u l=0.35u _mfactor=2
+            n1 d g 0 b n1 w=10u l=0.35u _mfactor=2
             vgs g 0 dc=0
-            vds d 0 dc=0
+            vds d 0 dc=0.1
+            vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi bsim3v30.osdi
                 set filetype=binary
                 dc vds -0.5 3.5 0.1 vgs 0 3.5 0.5 
                 write dcnva.raw
+                dc vgs 0 3.5 0.05 vbs 0.0 -3 -0.5
+                write dcgbnva.raw
                 *rusage all
             .endc
             .end
@@ -629,14 +638,17 @@ validation = {
         "testp.cir": """
             * DC
             .include models.inc
-            m1 d g 0 0 p1 m=2
+            m1 d g 0 b p1 m=2
             vgs g 0 dc=0
-            vds d 0 dc=0
+            vds d 0 dc=-0.1
+            vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
                 dc vds 0.5 -3.5 -0.1 vgs 0 -3.5 -0.5 
                 write dcp.raw
+                dc vgs 0 -3.5 -0.05 vbs 0.0 3 0.5
+                write dcgbp.raw
                 *rusage all
             .endc
             .end
@@ -644,15 +656,18 @@ validation = {
         "testpva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 0 p1 _mfactor=2
+            n1 d g 0 b p1 _mfactor=2
             vgs g 0 dc=0
-            vds d 0 dc=0
+            vds d 0 dc=-0.1
+            vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi bsim3v30.osdi
                 set filetype=binary
                 dc vds 0.5 -3.5 -0.1 vgs 0 -3.5 -0.5 
                 write dcpva.raw
+                dc vgs 0 -3.5 -0.05 vbs 0.0 3 0.5
+                write dcgbpva.raw
                 *rusage all
             .endc
             .end
@@ -852,12 +867,31 @@ validation = {
             ]
         }, 
         {	
+            # file, plot index, optional scale
+            "file1": ("dcgbn.raw", 0), 
+            "file2": ("dcgbnva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("i(vds)", "i(vds)", 1e-12), 
+            ]
+        }, 
+        {	
             "file1": ("dcp.raw", 0), 
             "file2": ("dcpva.raw", 0), 
             "vectors": [ 
                 ("i(vds)", "i(vds)", 1e-12), 
             ]
         }, 
+        {	
+            # file, plot index, optional scale
+            "file1": ("dcgbp.raw", 0), 
+            "file2": ("dcgbpva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("i(vds)", "i(vds)", 1e-12), 
+            ]
+        }, 
+        
         # {	
         #     "file1": ("trann.raw", 0, "time"), 
         #     "file2": ("trannva.raw", 0, "time"), 
@@ -944,6 +978,15 @@ validation = {
         # },
     ]
 }
+
+def b3sd_xlat(dstl):
+    # Prepare translator for size dependent parameters structure
+    xlat = {}
+    for name, data in dstl.cname["b3sd"].items():
+        # Get Verilog-A name, set up xlat
+        xlat[("sdstruct", name)] = data["vaname"]
+    
+    return xlat
 
 def customize(dstl, config):
     # Setup function
@@ -1042,21 +1085,91 @@ def customize(dstl, config):
             node.name in names
         ):
             p.replace(c_ast.Constant("double", "0"))
-
-    
     # TODO: must remove acnqs because it is not used 
     #       AC delay -(j tau omega) can only be implemented with absdelay()
+
+    # In noise function we have 
+    #  Swi = T10 / T11 * here->BSIM3cd * here->BSIM3cd;
+    #  T1 = Swi + Ssi;
+    # SSi is produced by StrongInversionNoiseEval() and has 
+    # a pow(freq, model->BSIM3ef) term in the denominator. 
+    # 
+    # T11 is proportional to pow(data->freq, model->BSIM3ef)
+    # so Swi has a pow(data->freq, model->BSIM3ef) term in 
+    # the denominator. 
+    # Therefore T1 has a pow(data->freq, model->BSIM3ef) term 
+    # in the denominator. 
+    # Flicker noise is computed as
+    #   (Ssi * Swi) / T1
+    # and therefore has pow(data->freq, model->BSIM3ef) term in
+    # the denominator. 
+    # We remove the pow(data->freq, model->BSIM3ef) term from 
+    # StrongInversionNoiseEval() and T11. We compensate by 
+    # dividing (m * (SSi * Swi)) / T1 with pow(data->freq, model->BSIM3ef). 
     
-    # print(compiler.dump_c(lfunc))
+    # StrongInversionNoiseEval()
+    # Remove EffFreq = pow(freq, model->BSIM3ef); from expressions
+    sne = astlib.func_def(dstl.data["ast"]["noise"], "StrongInversionNoiseEval")
+    transform.eliminate_declarations(sne, "EffFreq")
+    transform.eliminate_assignments(sne, "EffFreq")
+
+    # Remove declaration of pParam and all assignments to pParam
+    transform.eliminate_declarations(sne, "pParam")
+    transform.eliminate_assignments(sne, "pParam")
+
+    # Replace with x*EffFreq with x in StrongInversionNoiseEval()
+    pat = compiler.ccex("_*EffFreq")
+    for n1, p1, _ in astlib.Hierarchy(sne).matches(
+        node=pat, wildcard="_"
+    ):
+        p1.replace(n1.left)
+
+    # In noise function 
+    nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
+
+    # Remove declaration and assignments to pParam
+    transform.eliminate_assignments(nfunc, "pParam")
+
+    # In T11 = ... 
+    # replace 
+    #   _ * pow(data->freq, model->BSIM3ef) 
+    # with
+    #   _
+    pat = compiler.ccex("T11 = _")
+    freqpat = compiler.ccex("_ * pow(data->freq, model->BSIM3ef)")
+    for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
+        for n2, p2, _ in astlib.Hierarchy(p1).matches(node=freqpat, wildcard="_"):
+            p2.replace(n2.left)
+
+    # Divide (m * (Ssi * Swi)) / T1 with pow(data->freq, model->BSIM3ef)
+    pat = compiler.ccex("(m * (Ssi * Swi)) / T1")
+    freqpow = compiler.ccex("pow(data->freq, model->BSIM3ef)")
+    for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
+        p1.replace(c_ast.BinaryOp("/", n1, copy.deepcopy(freqpow)))
+
+    # Flicker noise contribuition 
+    #   += 0.0 
+    # should be
+    #   += 0.0 / pow(data->freq, model->BSIM3ef)
+    pat = compiler.ccex("_ *= 0.0")
+    for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
+        n1.rvalue = c_ast.BinaryOp("/", c_ast.Constant("double", "0.0"), copy.deepcopy(freqpow))
+
+    # Inline StrongInversionNoiseEval()
+    # Inline PSids call
+    transform.inline_function(sne, nfunc, 0, "sne_retval")
+
+    # print(compiler.dump_c(nfunc))
     # 1/0
 
     
 def customize_post(dstl, config):
     # Prepare translator for size dependent parameters structure
-    xlat = {}
-    for name, data in dstl.cname["b3sd"].items():
-        # Get Verilog-A name, set up xlat
-        xlat[("sdstruct", name)] = data["vaname"]
+    xlat = b3sd_xlat(dstl)
+    #xlat = {}
+    #for name, data in dstl.cname["b3sd"].items():
+    #    # Get Verilog-A name, set up xlat
+    #    xlat[("sdstruct", name)] = data["vaname"]
 
     # Temp function
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
@@ -1064,7 +1177,15 @@ def customize_post(dstl, config):
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
+    # Noise function
+    nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
+
     # Translate size dependent parameters structure references
     var_xlat = { "pParam": "sdstruct" }
     transform.StructRefTranslator(var_xlat, xlat)(tfunc)
     transform.StructRefTranslator(var_xlat, xlat)(lfunc)
+    transform.StructRefTranslator(var_xlat, xlat)(nfunc)
+    transform.StructRefTranslator(var_xlat, xlat)(nfunc)
+
+    # print(compiler.dump_c(nfunc))
+    # 1/0

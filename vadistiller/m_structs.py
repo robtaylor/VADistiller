@@ -283,6 +283,8 @@ class StructsMixin:
           * optional initializer (None means no initializer)
         
         If *warn* is False does not warn when replacing an existing field. 
+
+        If *map_now* is True names are immediately mapped to VA namespace. 
         """
         for graft in grafts:
             type_name, name = graft[:2]
