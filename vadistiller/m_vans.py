@@ -334,3 +334,6 @@ class VANamespaceMixin:
         # (initializers are not handled at load time)
         transform.move_assignments_from_assignments(func)
         
+        # Graft stuff (local variables)
+        if cname in self.cfg["graft_cname"]:
+            self._graft_fields(self.cfg["graft_cname"][cname], cname, map_now=True)

@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-63-g7f6b23354
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-06-18 13:01:47 UTC
+// Date         : 2025-06-23 06:06:56 UTC
 // Module name  : sp_bsim3v30
 // Model variant: default
 // 
@@ -29,6 +29,9 @@
 //   Opvars i_g, i_d, i_s, i_gd, and p cause internal nodes to be added 
 //   to the model. If you need them comment out the appropriate section 
 //   of the config and rebuild the model.
+//
+//   Full noise model used (appropriate for all noise analyses).
+//   OpenVAF may create implicit equations.
 //
 // SPICE variable mapping
 //   scale -> $simparam("scale", 1)
@@ -101,6 +104,13 @@
 //      * Author: 2001 Xuemei Xi
 //      * Modified by Xuemei Xi, 10/05, 12/21, 2001.
 //      * Modified by Xuemei Xi, 07/29/2005.
+//   bsim3/b3noi.c
+//      * Copyright 2004 Regents of the University of California. All rights reserved.
+//      * File: b3noi.c of BSIM3v3.3.0
+//      * Author: 1995 Gary W. Ng and Min-Chie Jeng.
+//      * Author: 1997-1999 Weidong Liu.
+//      * Author: 2001 Xuemei Xi
+//      * Modified by Xuemei Xi, 10/05/2001.
 
 `include "constants.vams"
 `include "disciplines.vams"
@@ -1235,6 +1245,33 @@ module sp_bsim3v30(d, g, s, b);
   real dQsub0_dVb;
 
   // Device noise locals
+  real noise_vds;
+  real noise_T1;
+  real noise_T10;
+  real noise_T11;
+  real Ssi;
+  real Swi;
+  real m;
+  real cd;
+  real esat;
+  real DelClm;
+  real N0;
+  real Nl;
+  real noise_Leff;
+  real Leffsq;
+  real noise_T0;
+  real noise_T2;
+  real noise_T3;
+  real noise_T4;
+  real noise_T5;
+  real noise_T6;
+  real noise_T7;
+  real noise_T8;
+  real noise_T9;
+  real noise1_Ssi;
+  real sne_retval;
+  real flicker_psd = 0;
+  real flicker_exp = 1;
 
   // Global constants
   real CONSTroot2 = sqrt(2.0);
@@ -4085,6 +4122,69 @@ module sp_bsim3v30(d, g, s, b);
     I(d_int) <+ BSIM3drainConductance*V(d_int, d)+BSIM3gbd*V(d_int, b)+-(ceqbd-cdreq-ceqqd);
     I(s_int) <+ BSIM3gbs*V(s_int, b)+BSIM3sourceConductance*V(s_int, s)+-(cdreq+ceqbs+ceqqg+ceqqb+ceqqd);
     I(q_int) <+ -(cqcheq-cqdef);
+
+    // Tag: noise, function: BSIM3noise
+    m = 1;
+    I(d_int, d) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM3drainConductance*m))), "rd");
+    I(s_int, s) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM3sourceConductance*m))), "rs");
+    if (noimod==1||noimod==3) begin
+      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*(2.0*abs(BSIM3gm+BSIM3gds+BSIM3gmbs)/3.0*m))), "id");
+    end else if (noimod==5||noimod==6) begin
+      noise_vds = ((BSIM3vds<BSIM3vdsat) ? (BSIM3vds) : (BSIM3vdsat));
+      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*((3.0-noise_vds/BSIM3vdsat)*abs(BSIM3gm+BSIM3gds+BSIM3gmbs)/3.0*m))), "id");
+    end else if (noimod==2||noimod==4) begin
+      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*(m*BSIM3ueff*abs(BSIM3qinv)/(BSIM3leff*BSIM3leff+BSIM3ueff*abs(BSIM3qinv)*BSIM3rds)))), "id");
+    end
+    if (noimod==1||noimod==4||noimod==5) begin
+      flicker_psd = m*kf*exp(af*ln(((abs(BSIM3cd)>1E-38) ? (abs(BSIM3cd)) : (1E-38))))/(BSIM3leff*BSIM3leff*BSIM3cox);
+      flicker_exp = ef;
+    end else if (noimod==2||noimod==3||noimod==6) begin
+      noise_vds = BSIM3vds;
+      if (noise_vds<0.0) begin
+        noise_vds = -noise_vds;
+      end
+      // inlined: StrongInversionNoiseEval(vds, model, here, data->freq, ckt->CKTtemp) -> sne_retval
+      cd = abs(BSIM3cd);
+      noise_Leff = BSIM3leff-2.0*lintnoi;
+      Leffsq = noise_Leff*noise_Leff;
+      esat = 2.0*BSIM3vsattemp/BSIM3ueff;
+      if (em<=0.0) begin
+        DelClm = 0.0;
+      end else begin
+        noise_T0 = ((noise_vds-BSIM3Vdseff)/BSIM3litl+em)/esat;
+        DelClm = BSIM3litl*ln(((noise_T0>1E-38) ? (noise_T0) : (1E-38)));
+        if (DelClm<0.0) begin
+          DelClm = 0.0;
+        end
+      end
+      noise_T1 = 1.6021766208e-19*1.6021766208e-19*8.62e-5*cd*$temperature*BSIM3ueff;
+      noise_T2 = 1.0e8*BSIM3Abulk*BSIM3cox*Leffsq;
+      N0 = BSIM3cox*BSIM3Vgsteff/1.6021766208e-19;
+      Nl = BSIM3cox*BSIM3Vgsteff*(1.0-BSIM3AbovVgst2Vtm*BSIM3Vdseff)/1.6021766208e-19;
+      noise_T3 = BSIM3oxideTrapDensityA*ln((((N0+2.0e14)/(Nl+2.0e14)>1E-38) ? ((N0+2.0e14)/(Nl+2.0e14)) : (1E-38)));
+      noise_T4 = BSIM3oxideTrapDensityB*(N0-Nl);
+      noise_T5 = BSIM3oxideTrapDensityC*0.5*(N0*N0-Nl*Nl);
+      noise_T6 = 8.62e-5*$temperature*cd*cd;
+      noise_T7 = 1.0e8*Leffsq*BSIM3weff;
+      noise_T8 = BSIM3oxideTrapDensityA+BSIM3oxideTrapDensityB*Nl+BSIM3oxideTrapDensityC*Nl*Nl;
+      noise_T9 = (Nl+2.0e14)*(Nl+2.0e14);
+      noise1_Ssi = noise_T1/noise_T2*(noise_T3+noise_T4+noise_T5)+noise_T6/noise_T7*DelClm*noise_T8/noise_T9;
+      sne_retval = noise1_Ssi;
+      // end of inlined: StrongInversionNoiseEval(vds, model, here, data->freq, ckt->CKTtemp) -> sne_retval
+      Ssi = sne_retval;
+      noise_T10 = BSIM3oxideTrapDensityA*8.62e-5*$temperature;
+      noise_T11 = BSIM3weff*BSIM3leff*4.0e36;
+      Swi = noise_T10/noise_T11*BSIM3cd*BSIM3cd;
+      noise_T1 = Swi+Ssi;
+      if (noise_T1>0.0) begin
+        flicker_psd = m*(Ssi*Swi)/noise_T1;
+        flicker_exp = ef;
+      end else begin
+        flicker_psd = 0.0;
+        flicker_exp = ef;
+      end
+    end
+    I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
 
     // Instance opvar computation
     gmbs = BSIM3gmbs;

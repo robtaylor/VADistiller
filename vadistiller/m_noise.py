@@ -217,9 +217,6 @@ class NoiseMixin:
         ):
             placement.replace(c_ast.EmptyStatement())
 
-        # Process local declarations
-        self._process_local_declarations(noise_func, "noise")
-
         # Collect density arrays again 
         # (they may have been renamed by local declaration processing)
         dens_var, log_dens_var = self._get_noise_arrays(noise_func)
