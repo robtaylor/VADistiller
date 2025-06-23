@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-63-g7f6b23354
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-06-23 06:06:56 UTC
+// Date         : 2025-06-23 07:32:57 UTC
 // Module name  : sp_bsim3v30
 // Model variant: default
 // 
@@ -17,21 +17,12 @@
 //
 //   Parameter off was removed. Bypassing is not available in Verilog-A. 
 //   
-//   Device type is set by the type parameter to NJF (1) or PJF (-1). 
+//   Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 //   
-//   Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
-//   due to a conflict between is and model parameter is. To keep names 
-//   consistent all current opvars were renamed. 
-//   
-//   Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
-//   should be set via the simulator's initial conditions mechanism. 
-//   
-//   Opvars i_g, i_d, i_s, i_gd, and p cause internal nodes to be added 
-//   to the model. If you need them comment out the appropriate section 
-//   of the config and rebuild the model.
+//   Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
+//   should be set via the simulator's initial conditions mechanism.
 //
 //   Full noise model used (appropriate for all noise analyses).
-//   OpenVAF may create implicit equations.
 //
 // SPICE variable mapping
 //   scale -> $simparam("scale", 1)
@@ -578,11 +569,8 @@ module sp_bsim3v30(d, g, s, b);
   (* desc = "gbd" *) real gbd;
   (* desc = "gbs" *) real gbs;
   (* desc = "Qbulk" *) real qb;
-  (* desc = "CQbulk" *) real cqb;
   (* desc = "Qgate" *) real qg;
-  (* desc = "CQgate" *) real cqg;
   (* desc = "Qdrain" *) real qd;
-  (* desc = "CQdrain" *) real cqd;
   (* desc = "Cggb" *) real cgg;
   (* desc = "Cgdb" *) real cgd;
   (* desc = "Cgsb" *) real cgs;
@@ -668,7 +656,6 @@ module sp_bsim3v30(d, g, s, b);
   real BSIM3Abulk;
   real BSIM3AbovVgst2Vtm;
   real BSIM3taunet;
-  real JFETdcCurrent;
   integer BSIM3lGiven = 0;
   integer BSIM3wGiven = 0;
   integer BSIM3drainAreaGiven = 0;
@@ -1251,7 +1238,6 @@ module sp_bsim3v30(d, g, s, b);
   real noise_T11;
   real Ssi;
   real Swi;
-  real m;
   real cd;
   real esat;
   real DelClm;
@@ -4124,19 +4110,18 @@ module sp_bsim3v30(d, g, s, b);
     I(q_int) <+ -(cqcheq-cqdef);
 
     // Tag: noise, function: BSIM3noise
-    m = 1;
-    I(d_int, d) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM3drainConductance*m))), "rd");
-    I(s_int, s) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM3sourceConductance*m))), "rs");
+    I(d_int, d) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM3drainConductance)), "rd");
+    I(s_int, s) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM3sourceConductance)), "rs");
     if (noimod==1||noimod==3) begin
-      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*(2.0*abs(BSIM3gm+BSIM3gds+BSIM3gmbs)/3.0*m))), "id");
+      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*(2.0*abs(BSIM3gm+BSIM3gds+BSIM3gmbs)/3.0))), "id");
     end else if (noimod==5||noimod==6) begin
       noise_vds = ((BSIM3vds<BSIM3vdsat) ? (BSIM3vds) : (BSIM3vdsat));
-      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*((3.0-noise_vds/BSIM3vdsat)*abs(BSIM3gm+BSIM3gds+BSIM3gmbs)/3.0*m))), "id");
+      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*((3.0-noise_vds/BSIM3vdsat)*abs(BSIM3gm+BSIM3gds+BSIM3gmbs)/3.0))), "id");
     end else if (noimod==2||noimod==4) begin
-      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*(m*BSIM3ueff*abs(BSIM3qinv)/(BSIM3leff*BSIM3leff+BSIM3ueff*abs(BSIM3qinv)*BSIM3rds)))), "id");
+      I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM3ueff*abs(BSIM3qinv)/(BSIM3leff*BSIM3leff+BSIM3ueff*abs(BSIM3qinv)*BSIM3rds)))), "id");
     end
     if (noimod==1||noimod==4||noimod==5) begin
-      flicker_psd = m*kf*exp(af*ln(((abs(BSIM3cd)>1E-38) ? (abs(BSIM3cd)) : (1E-38))))/(BSIM3leff*BSIM3leff*BSIM3cox);
+      flicker_psd = kf*exp(af*ln(((abs(BSIM3cd)>1E-38) ? (abs(BSIM3cd)) : (1E-38))))/(BSIM3leff*BSIM3leff*BSIM3cox);
       flicker_exp = ef;
     end else if (noimod==2||noimod==3||noimod==6) begin
       noise_vds = BSIM3vds;
@@ -4177,7 +4162,7 @@ module sp_bsim3v30(d, g, s, b);
       Swi = noise_T10/noise_T11*BSIM3cd*BSIM3cd;
       noise_T1 = Swi+Ssi;
       if (noise_T1>0.0) begin
-        flicker_psd = m*(Ssi*Swi)/noise_T1;
+        flicker_psd = Ssi*Swi/noise_T1;
         flicker_exp = ef;
       end else begin
         flicker_psd = 0.0;
@@ -4201,11 +4186,8 @@ module sp_bsim3v30(d, g, s, b);
     gbd = BSIM3gbd;
     gbs = BSIM3gbs;
     qb = BSIM3qb;
-    cqb = BSIM3cqb;
     qg = BSIM3qg;
-    cqg = BSIM3cqg;
     qd = BSIM3qd;
-    cqd = BSIM3cqd;
     cgg = BSIM3cggb;
     cgd = BSIM3cgdb;
     cgs = BSIM3cgsb;

@@ -136,10 +136,6 @@ of capacitors are not available in Verilog-A.
 
 Opvars for accessing node numbers (*node) were removed. 
 
-Opvars ic, ib, ie, isubs, and p cause internal nodes to be added to 
-the model. They were removed. If you need them comment out the appropriate 
-sections of the config and rebuild the model. 
-
 The Weil-McNamee excess phase model has been implemented using the 
 McAndrew-Huszka-Coram approach. The model adds two internal nodes (xf1 and 
 xf2) when the excess phase parameter (ptf) is nonzero. 

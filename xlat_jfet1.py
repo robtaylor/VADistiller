@@ -60,10 +60,6 @@ consistent all current opvars were renamed.
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
-
-Opvars i_g, i_d, i_s, i_gd, and p cause internal nodes to be added 
-to the model. If you need them comment out the appropriate section 
-of the config and rebuild the model. 
 """, 
     "va_file": "jfet1.va", 
     "va_module": "sp_jfet1", 

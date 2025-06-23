@@ -11,6 +11,10 @@ from vadistiller import astlib, transform, compiler, valimit, evaluate
 
 def config(**kwargs):
     return {
+    # Irrelevant variant flags
+    "irrelevant_variant_flags": set([
+        "simplified_noise"
+    ]), 
 	# Input files
 	"input_files": {
         # tag: file
@@ -128,13 +132,7 @@ def config(**kwargs):
             ( "BSIM3checkModel(model, here, ckt);", "0;" )
         ], 
 		"load": [
-			# Store DC current separately before capacitive current is added to it
-			# We need it in noise analysis
-			(
-				"cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);", 
-				"here->JFETdcCurrent=cd; cd=cd-*(ckt->CKTstate0 + here->JFETcqgd);"
-			), 
-            # Make sure to initialize BSIM3qcdump and BSIM3qcheq if nqs model is not enabled. 
+			# Make sure to initialize BSIM3qcdump and BSIM3qcheq if nqs model is not enabled. 
             # We need this because ddt() will be applied even if nqs model is disabled. 
             (
 """
@@ -179,30 +177,15 @@ def config(**kwargs):
 """
             )
 		], 
-		"noise": [
-			# Use JFETdcCurrent grafted field instead of DIOcurrent state 
-			# to get the resistive part of the current 
-			(
-				"*(ckt->CKTstate0 + inst->JFETcd);", 
-				"inst->JFETdcCurrent;"
-			), 
-		] if kwargs["simplified_noise"]==True else []
+		"noise": []
 	}, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
 
-Device type is set by the type parameter to NJF (1) or PJF (-1). 
+Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 
-Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
-due to a conflict between is and model parameter is. To keep names 
-consistent all current opvars were renamed. 
-
-Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
+Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
-
-Opvars i_g, i_d, i_s, i_gd, and p cause internal nodes to be added 
-to the model. If you need them comment out the appropriate section 
-of the config and rebuild the model. 
 """, 
     "va_file": "bsim3v30.va", 
     "va_module": "sp_bsim3v30", 
@@ -242,9 +225,6 @@ of the config and rebuild the model.
 			# JFETtype was removed when we ignored njf and pjf parameters
 			("int", "BSIM3type"), 
 		], 
-    	"inst": [
-			("double", "JFETdcCurrent"), 
-		], 
         "noise": [
             ("double", ("sne_retval", 0)), 
         ], 
@@ -260,9 +240,6 @@ of the config and rebuild the model.
             re.compile("^pmos$"), 
             # Version is not used for anything
             re.compile("^version$")
-            # Comment out if you want to have an opvar for series conductance
-            # re.compile("^gd$"), 
-            # re.compile("^gs$"), 
         ], 
         "ipar": [ 
             re.compile("^sens_.+"), 
@@ -272,9 +249,9 @@ of the config and rebuild the model.
             
         ]+([
             # Opvars that might add implicit equations
-            re.compile("^i_g$"), re.compile("^i_d$"), 
-            re.compile("^i_s$"), re.compile("^i_gd$"), 
-            re.compile("^p$"), 
+            re.compile("^cqd$"), 
+            re.compile("^cqg$"), 
+            re.compile("^cqb$"), 
         ] if kwargs["opvars_intnodes"]==False else []), 
         "inst": [
         ], 
@@ -318,6 +295,7 @@ of the config and rebuild the model.
             re.compile("^ByPass$"), 
         ],
         "noise": [
+            re.compile("^m$"), 
         ]
     }, 
     # Parameter renaming
@@ -1127,6 +1105,9 @@ def customize(dstl, config):
     # In noise function 
     nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
 
+    # Scaling with m is done via local variable m. Remove scaling. 
+    transform.remove_mfactor_scaling(nfunc, compiler.ccex("m"))
+
     # Remove declaration and assignments to pParam
     transform.eliminate_assignments(nfunc, "pParam")
 
@@ -1142,7 +1123,7 @@ def customize(dstl, config):
             p2.replace(n2.left)
 
     # Divide (m * (Ssi * Swi)) / T1 with pow(data->freq, model->BSIM3ef)
-    pat = compiler.ccex("(m * (Ssi * Swi)) / T1")
+    pat = compiler.ccex("(Ssi * Swi) / T1")
     freqpow = compiler.ccex("pow(data->freq, model->BSIM3ef)")
     for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
         p1.replace(c_ast.BinaryOp("/", n1, copy.deepcopy(freqpow)))

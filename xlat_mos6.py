@@ -171,9 +171,6 @@ equations do not go away even if simplified noise model is used.
         "mpar": [
             re.compile("^nmos$"), 
             re.compile("^pmos$"), 
-            # Comment out if you want to have an opvar for series conductance
-            # re.compile("^gd$"), 
-            # re.compile("^gs$"), 
         ], 
         "ipar": [ 
             re.compile("^sens_.+"), 
