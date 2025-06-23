@@ -521,6 +521,9 @@ class NoiseMixin:
                     )
                 )
 
+        # Translate output
+        self._process_messages(noise_func)
+        
         # Translate ckt members to $simparam
         self._translate_ckt_simparam(noise_func, in_ckt_var, "lconst")
 
