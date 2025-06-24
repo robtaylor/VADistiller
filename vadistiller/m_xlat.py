@@ -411,10 +411,11 @@ class TranslationMixin:
 
         If *fact* is not None the term is scaled by *fact*. 
         If *fact* is a string it results in an identifier. 
-        Otherwise it is considered to be a double number. 
-        If number is 1, it is omitted. 
-        If number is -1 it produces an unary - operation. 
-        Otherwise a binary * with the *fact* is produced.
+        If *fact* is an integer 
+          * If  1, it is omitted. 
+          * If -1 it produces an unary - operation. 
+          * Otherwise a binary * with the *fact* is produced.
+        Otherwise fact is considered to be an AST. 
         """
         if col2 is not None:
             # Voltage difference, both columns must be voltages
@@ -442,11 +443,18 @@ class TranslationMixin:
         
         if isinstance(fact, str):
             term = c_ast.BinaryOp("*", c_ast.ID(fact), term)
-        elif fact==-1:
-            term = c_ast.UnaryOp("-", term)
-        elif fact!=1:
-            term = c_ast.BinaryOp("*",  c_ast.Constant("double", str(fact)), term)
-
+        elif isinstance(fact, int):
+            if fact==-1:
+                term = c_ast.UnaryOp("-", term)
+            elif fact!=1:
+                term = c_ast.BinaryOp("*",  c_ast.Constant("double", str(fact)), term)
+            else:
+                # fact=1 is omitted
+                pass
+        else:
+            # AST
+            term = c_ast.BinaryOp("*", copy.deepcopy(fact), term)
+        
         return term
 
     def _row_accessor(self, row):

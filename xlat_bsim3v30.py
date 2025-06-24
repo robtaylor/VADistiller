@@ -279,27 +279,27 @@ appropriate for simulating circuits with many transistors.
             re.compile("^cbhat$"), 
             # Conductances corresponding to capacitances obtained via numerical differentiation. 
             # We don't need these as they will be eliminated from residuals anyway. 
-            re.compile("^gcggb$"), 
-            re.compile("^gcgdb$"), 
-            re.compile("^gcgsb$"), 
-            re.compile("^gcdgb$"), 
-            re.compile("^gcddb$"), 
-            re.compile("^gcdsb$"), 
-            re.compile("^gcbgb$"), 
-            re.compile("^gcbdb$"), 
-            re.compile("^gcbsb$"), 
+            re.compile("^gcggb$"), #
+            re.compile("^gcgdb$"), #
+            re.compile("^gcgsb$"), #
+            re.compile("^gcdgb$"), #
+            re.compile("^gcddb$"), #
+            re.compile("^gcdsb$"), #
+            re.compile("^gcbgb$"), #
+            re.compile("^gcbdb$"), #
+            re.compile("^gcbsb$"), #
 
-            re.compile("^gcqgb$"), 
-            re.compile("^gcqdb$"), 
-            re.compile("^gcqsb$"), 
-            re.compile("^gcqbb$"), 
-            re.compile("^gqdef$"), 
+            re.compile("^gcqgb$"), #
+            re.compile("^gcqdb$"), #
+            re.compile("^gcqsb$"), #
+            re.compile("^gcqbb$"), #
+            re.compile("^gqdef$"), #
 
             # These do not appear in residuals. 
             # Linear resistors obtained via numerical differentiation. 
-            re.compile("^gcsgb$"), 
-            re.compile("^gcsdb$"), 
-            re.compile("^gcssb$"), 
+            re.compile("^gcsgb$"), #
+            re.compile("^gcsdb$"), #
+            re.compile("^gcssb$"), #
             # Numerical differentiation coefficient 
             re.compile("^ag0$"), 
             # ByPass flag wil be removed with if folding (assume 0)
@@ -403,23 +403,54 @@ end
         ("inst", "BSIM3drainConductance"), 
         ("inst", "BSIM3gbs"), 
         ("inst", "BSIM3gbd"), 
+
+        ("inst", "BSIM3gtau"), 
+
+        # ("load", "ggtb", 0), 
+        # ("load", "ggtd", 0), 
+        # ("load", "ggtg", 0), 
+        # ("load", "ggts", 0), 
+
+        # ("load", "ddxpart_dVb", 0), 
+        # ("load", "ddxpart_dVd", 0), 
+        # ("load", "ddxpart_dVs", 0), 
+        # ("load", "ddxpart_dVg", 0), 
+
+        # ("load", "gbbdp", 0), 
+        # ("load", "gbbsp", 0), 
+        # ("load", "gbdpb", 0), 
+        # ("load", "gbdpdp", 0), 
+        # ("load", "gbdpg", 0), 
+        # ("load", "gbdpsp", 0), 
+        # ("load", "gbspb", 0), 
+        # ("load", "gbspdp", 0), 
+        # ("load", "gbspg", 0), 
+        # ("load", "gbspsp", 0), 
+
+        # ("load", "dsxpart_dVb", 0), 
+        # ("load", "dsxpart_dVd", 0), 
+        # ("load", "dsxpart_dVg", 0), 
+        # ("load", "dsxpart_dVs", 0), 
     ], 
     # After Jacobian term classification is done some terms are marked as 
     # linear and some as nonlinear. These terms will be reclassified as 
     # nonlinear regardless of how they were classified by the converter. 
     "nonlinear_jacobian_terms": [
+        # ("inst", "BSIM3gtau"), 
+        
         ("load", "FwdSum", 0), 
         ("load", "RevSum", 0), 
-        ("load", "dsxpart_dVb", 0), 
-        ("load", "dsxpart_dVd", 0), 
-        ("load", "dsxpart_dVg", 0), 
-        ("load", "dsxpart_dVs", 0), 
+        
         ("load", "ggtd", 0), 
         ("load", "ggtg", 0), 
         ("load", "ggts", 0), 
         ("load", "ggtb", 0), 
+        
         ("load", "ddxpart_dVb", 0), 
-        ("inst", "BSIM3gtau"), 
+        ("load", "ddxpart_dVd", 0), 
+        ("load", "ddxpart_dVs", 0), 
+        ("load", "ddxpart_dVg", 0), 
+        
         ("load", "gbbdp", 0), 
         ("load", "gbbsp", 0), 
         ("load", "gbdpb", 0), 
@@ -430,6 +461,11 @@ end
         ("load", "gbspdp", 0), 
         ("load", "gbspg", 0), 
         ("load", "gbspsp", 0), 
+        
+        ("load", "dsxpart_dVb", 0), 
+        ("load", "dsxpart_dVd", 0), 
+        ("load", "dsxpart_dVg", 0), 
+        ("load", "dsxpart_dVs", 0), 
     ], 
     # Assignments to these variables should not be processed for nonlinear Jacobian term removal
     "exclude_assignments" : [
@@ -788,6 +824,43 @@ validation = {
             .endc
             .end
         """, 
+        "testnqs.cir": """
+            * Inverter
+            .model nch nmos level=49 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
+
+            vg1 0 g1 pulse 5 -5 1m 10
+            vg2 0 g2 pulse 5 -5 1m 10
+
+            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2
+            m_nqs 0 g2 0 0 nch w=10.0u l=5.0u m=2 nqsmod=1
+            
+            .control
+                set filetype=binary
+                tran 5m 10 1m 2m
+                write trannqs.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testnqsva.cir": """
+            * Inverter
+            .model nch sp_bsim3v30 type=1 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
+
+            vg1 0 g1 pulse 5 -5 1m 10
+            vg2 0 g2 pulse 5 -5 1m 10
+
+            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2
+            n_nqs 0 g2 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_nqsmod=1
+            
+            .control
+                pre_osdi bsim3v30.osdi
+                set filetype=binary
+                tran 5m 10 1m 2m
+                write trannqsva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
     }, 
     "run": [
         ["$(NGSPICE)", "-b", "testn.cir"], 
@@ -800,7 +873,8 @@ validation = {
         ["$(NGSPICE)", "-b", "testpampva.cir"], 
         ["$(NGSPICE)", "-b", "testinv.cir"], 
         ["$(NGSPICE)", "-b", "testinvva.cir"], 
-        
+        ["$(NGSPICE)", "-b", "testnqs.cir"], 
+        ["$(NGSPICE)", "-b", "testnqsva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -908,6 +982,18 @@ validation = {
             "vectors": [ 
                 ("v(out)", "v(out)", 1e-6, {"tolref": "global"}), 
                 ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("trannqs.raw", 0, "time"), 
+            "file2": ("trannqsva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("i(vg1)", "i(vg1)", 1e-12, {"tolref": "global"}), 
+                ("i(vg2)", "i(vg2)", 1e-12, {"tolref": "global"}), 
             ]
         },
         # {	
@@ -1136,5 +1222,18 @@ def customize_post(dstl, config):
     transform.StructRefTranslator(var_xlat, xlat)(nfunc)
     transform.StructRefTranslator(var_xlat, xlat)(nfunc)
 
-    # print(compiler.dump_c(nfunc))
+    # Remove empty ifs with i_BSIM3nqsMod for condition
+    # They are not removed automatically because condition is not a constant. 
+    vn = dstl.cname["inst"]["BSIM3nqsMod"]["vaname"]
+    for n, p, _ in astlib.Hierarchy(lfunc).matches(
+        lambda node: isinstance(node, c_ast.If) and 
+        isinstance(node.cond, c_ast.ID) and 
+        node.cond.name==vn and 
+        astlib.branch_empty(node.iftrue) and 
+        astlib.branch_empty(node.iffalse)
+    ):
+        p.replace(c_ast.EmptyStatement())
+    transform.compact(lfunc)
+
+    # print(compiler.dump_c(lfunc))
     # 1/0

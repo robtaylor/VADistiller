@@ -82,6 +82,13 @@ def eval_expr(node, xlat={}, struct_vars=None):
         # Binary operator, evaluate left and right operand
         l = eval_expr(node.left, xlat, struct_vars)
         r = eval_expr(node.right, xlat, struct_vars)
+        # Check zero multiplication
+        if node.op=="*":
+            if (
+                (l is not None and l==0) or
+                (r is not None and r==0)
+            ):
+                return 0
         # Both nodes failed to be evaluated
         if l is None and r is None:
             # Insufficient information, undecided
@@ -355,7 +362,7 @@ def remove_pm_seq(ast):
             placement.replace(expr)
         else:
             placement.replace(c_ast.UnaryOp("-", expr))
-        
+    
     return tmp.block_items[0]
 
 def remove_inv_seq(ast):

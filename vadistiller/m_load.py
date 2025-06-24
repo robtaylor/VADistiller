@@ -9,6 +9,37 @@ from pprint import pprint
 from . import astlib, transform, compiler, evaluate
 from .astlib import Hierarchy, Placement
 
+class ConstantChecker(astlib.NodeVisitor):
+    """ 
+    Checks if expression is a constant. *const_names* are 
+    the only identifiers allowed. 
+
+    See NodeVisitor class on how to invoke the translator. 
+    """
+    def __init__(self, const_names):
+        self.const_names = const_names
+        self.isconst = True
+
+    def generic_visit(self, node, placement):
+        if isinstance(node, c_ast.Constant):
+            pass
+        elif isinstance(node, c_ast.UnaryOp):
+            pass
+        elif isinstance(node, c_ast.BinaryOp):
+            pass
+        elif isinstance(node, c_ast.ID):
+            if node.name in self.const_names:
+                pass
+            else:
+                self.isconst = False
+                self.abort()
+        else:
+            self.isconst = False
+            self.abort()
+    
+    def __call__(self, ast):
+        astlib.NodeVisitor.__call__(self, ast)
+        return self.isconst
 
 class LoadMixin:
     def _collect_node_pairs(self, weight4node):
@@ -19,9 +50,15 @@ class LoadMixin:
         *weight4node* is a dictionary with node field for key and 
         Jacobian term factor for value. 
 
+        Jacobian term factors can be constants or constant expressions. 
+
         Returns a dictionary where keys are pairs of the form
         * (nodep, noden) corresponding to weight*V(nodep, noden) terms
         * (nodep, None) corresponding to weight*V(nodep) terms
+        
+        The input dictionary *weight4node* is modified. Entries that 
+        could not be converted into node pairs with constant weight are 
+        left in the dictionary. The rest is removed. 
 
         The value is the pair's corresponding weight. 
         """
@@ -36,14 +73,19 @@ class LoadMixin:
         pairs = {}
         # If there is anything left in weight4node process it
         while len(weight4node)>0:
+            have_pair = True
             # Find maximal positive weight
-            maxp, maxpnode = max(zip(weight4node.values(), weight4node.keys()))
+            # maxp, maxpnode = max(zip(weight4node.values(), weight4node.keys()))
+            # Ignore 2-tuples where first member is not a number
+            maxp, maxpnode = max([(v, k) for v, k in zip(weight4node.values(), weight4node.keys()) if isinstance(v, int)])
             # If maximal weight is <=0, maxpnode is None
             if maxp<=0:
                 maxpnode = None
             
             # Find minimal negative weight
-            minn, minnnode = min(zip(weight4node.values(), weight4node.keys()))
+            # minn, minnnode = min(zip(weight4node.values(), weight4node.keys()))
+            # Ignore 2-tuples where first member is not a number
+            minn, minnnode = min([(v, k) for v, k in zip(weight4node.values(), weight4node.keys()) if isinstance(v, int)])
             # If minimal weight is >=0, minnnode is None
             if minn>=0:
                 minnnode = None
@@ -73,6 +115,14 @@ class LoadMixin:
                 del weight4node[minnnode]
             else:
                 # No maxpnode, nor minnnode, nothing left to do
+                have_pair = False
+
+            # Purge nodes that have weight 0
+            for kpurge in [k for k, v in weight4node.items() if isinstance(v, int) and v==0]:
+                del weight4node[kpurge]
+            
+            # No more pairs
+            if not have_pair:
                 break
         
         return pairs
@@ -997,6 +1047,21 @@ class LoadMixin:
                 xlat[(None, lt)] = 1
                 # Evaluation of the contribution returns the factor at Jacobian term lt
                 val = evaluate.eval_expr(contrib, xlat)
+                # If None, we cannot evaluate
+                if val is None:
+                    # Try to simplify
+                    cval = copy.deepcopy(contrib)
+                    # Substitute
+                    transform.SubstituteValues(xlat)(cval)
+                    # Simplify 1, 0, +/-
+                    evaluate.simplify_zero(cval)
+                    evaluate.simplify_one(cval)
+                    cval = evaluate.remove_pm_seq(cval)
+                    # Check if contains only constants, excluded Jacobian terms and unary/binary ops
+                    if not ConstantChecker(jac_exclude)(cval):
+                        print(contrib)
+                        raise Exception("Expression "+compiler.dump_c(cval)+" is not constant.")
+                    val = cval
                 # If evaluation fails to produce a number, panic
                 if val is None:
                     print(contrib)
@@ -1047,9 +1112,13 @@ class LoadMixin:
                 # factor*V(a,b) and factor*V(a). 
                 collected_pairs = self._collect_node_pairs(w4n)
                 if self.debug>0 and len(collected_pairs)>0:
-                    print("  Collected linear node pairs for residual of", resnode)
+                    print("  Collected linear node pairs for residual of", resnode, ": term", term)
                     for pair, w in collected_pairs.items():
                         print("    ", pair, ":", w)
+                if self.debug>0 and len(w4n)>0:
+                    print("  Unpaired contributions for residual of", resnode, ": term", term)
+                    for node, upe in w4n.items():
+                        print("    ", node, ":", compiler.dump_c(upe))
 
                 # Sort the pairs according to w 
                 tmplst = sorted([(pair, w) for pair, w in collected_pairs.items()], key=lambda x: x[1])
@@ -1058,6 +1127,13 @@ class LoadMixin:
                 # for (n1, n2), w in collected_pairs.items():
                 for (n1, n2), w in tmplst:
                     vterm = self._column_accessor(n1, n2, fact=w)
+                    vterm = c_ast.BinaryOp("*", c_ast.ID(term), vterm)
+                    expr = self._extend_expr(expr, vterm)
+
+                # Build unpaired linear residual contributions from voltages of voltage nodes
+                # for n, w in w4n.items()
+                for n, w in w4n.items():
+                    vterm = self._column_accessor(n1, None, fact=w)
                     vterm = c_ast.BinaryOp("*", c_ast.ID(term), vterm)
                     expr = self._extend_expr(expr, vterm)
                     

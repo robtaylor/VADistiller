@@ -16,7 +16,7 @@ __all__ = [
     "compact_compound", "compact", 
     "eliminate_model_loop", "eliminate_instance_loop", 
     "ignored_parameter_reduction", "nonexistent_field_reduction", 
-    "VariableTranslator", "StructRefTranslator", 
+    "SubstituteValues", "VariableTranslator", "StructRefTranslator", 
     "remove_non_va_declarations", "inline_function", 
     "indent_text", "eliminate_declarations", 
     "eliminate_assignments", "remove_mfactor_scaling", 
@@ -619,12 +619,42 @@ def nonexistent_field_reduction(ast, icname, mcname, instance_var, model_var):
     ):
         placement.replace(c_ast.EmptyStatement())
 
+class SubstituteValues(NodeVisitor):
+    """ 
+    Simple variable substitution. Values are eiter integers 
+    or floats. Translator. *xlat* is a dictionary translating 
+    names into values. 
+
+    Keys of the form (None, *name*) are equivalent to *name*. 
+
+    See NodeVisitor class on how to invoke the translator. 
+    """
+    def __init__(self, xlat):
+        self.xlat = xlat
+
+    def visit_ID(self, node, placement):
+        """
+        Visiting identifiers. 
+        Renames it if a match is found in *xlat*.  
+        """
+        if node.name in self.xlat:
+            val = self.xlat[node.name]
+        elif (None, node.name) in self.xlat:
+            val = self.xlat[(None, node.name)]
+        else:
+            val = None
+        if val is not None:
+            if isinstance(val, int):
+                placement.replace(c_ast.Constant("int", str(val)))
+            else:
+                placement.replace(c_ast.Constant("double", str(val)))
+        
 class VariableTranslator(NodeVisitor):
     """ 
     Simple variable name translator. *xlat* is a dictionary 
     translating old names into new ones. 
 
-    See NodeVisitor class on hw to invoke the translator. 
+    See NodeVisitor class on how to invoke the translator. 
     """
     def __init__(self, xlat):
         self.xlat = xlat
@@ -636,7 +666,7 @@ class VariableTranslator(NodeVisitor):
         """
         if node.name in self.xlat:
             node.name = self.xlat[node.name]
-
+        
 class StructRefTranslator(NodeVisitor):
     """
     Translates structure member references of the form ptr->field
