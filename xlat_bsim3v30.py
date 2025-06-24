@@ -406,15 +406,21 @@ end
 
         ("inst", "BSIM3gtau"), 
 
-        # ("load", "ggtb", 0), 
-        # ("load", "ggtd", 0), 
-        # ("load", "ggtg", 0), 
-        # ("load", "ggts", 0), 
+        # Unsure about these
+        ("load", "ggtb", 0), 
+        ("load", "ggtd", 0), 
+        ("load", "ggtg", 0), 
+        ("load", "ggts", 0), 
 
         # ("load", "ddxpart_dVb", 0), 
         # ("load", "ddxpart_dVd", 0), 
         # ("load", "ddxpart_dVs", 0), 
         # ("load", "ddxpart_dVg", 0), 
+
+        # ("load", "dsxpart_dVb", 0), 
+        # ("load", "dsxpart_dVd", 0), 
+        # ("load", "dsxpart_dVg", 0), 
+        # ("load", "dsxpart_dVs", 0), 
 
         # ("load", "gbbdp", 0), 
         # ("load", "gbbsp", 0), 
@@ -426,11 +432,6 @@ end
         # ("load", "gbspdp", 0), 
         # ("load", "gbspg", 0), 
         # ("load", "gbspsp", 0), 
-
-        # ("load", "dsxpart_dVb", 0), 
-        # ("load", "dsxpart_dVd", 0), 
-        # ("load", "dsxpart_dVg", 0), 
-        # ("load", "dsxpart_dVs", 0), 
     ], 
     # After Jacobian term classification is done some terms are marked as 
     # linear and some as nonlinear. These terms will be reclassified as 
@@ -440,17 +441,25 @@ end
         
         ("load", "FwdSum", 0), 
         ("load", "RevSum", 0), 
+
+        # Not sure, better treat them as linear
+        # ("load", "ggtd", 0), 
+        # ("load", "ggtg", 0), 
+        # ("load", "ggts", 0), 
+        # ("load", "ggtb", 0), 
         
-        ("load", "ggtd", 0), 
-        ("load", "ggtg", 0), 
-        ("load", "ggts", 0), 
-        ("load", "ggtb", 0), 
-        
+        # Definitely nonlinear, T1*term, where T1 is qdef*... 
+        # and qdef is the NQS charge node voltage 
         ("load", "ddxpart_dVb", 0), 
         ("load", "ddxpart_dVd", 0), 
         ("load", "ddxpart_dVs", 0), 
         ("load", "ddxpart_dVg", 0), 
-        
+
+        ("load", "dsxpart_dVb", 0), 
+        ("load", "dsxpart_dVd", 0), 
+        ("load", "dsxpart_dVg", 0), 
+        ("load", "dsxpart_dVs", 0), 
+
         ("load", "gbbdp", 0), 
         ("load", "gbbsp", 0), 
         ("load", "gbdpb", 0), 
@@ -462,10 +471,6 @@ end
         ("load", "gbspg", 0), 
         ("load", "gbspsp", 0), 
         
-        ("load", "dsxpart_dVb", 0), 
-        ("load", "dsxpart_dVd", 0), 
-        ("load", "dsxpart_dVg", 0), 
-        ("load", "dsxpart_dVs", 0), 
     ], 
     # Assignments to these variables should not be processed for nonlinear Jacobian term removal
     "exclude_assignments" : [
