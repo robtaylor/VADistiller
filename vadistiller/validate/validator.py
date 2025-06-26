@@ -16,6 +16,7 @@ class Validator:
     * *config* .. validation config 
     * *dstlcfg* .. distiller config
     * *debug* .. if >0 prints debug messages
+    * *forceplot* .. True forces plotting of all comparisons
 
     Validation config is a dictionary with the following entries:
     * compiler .. path to the OpenVAF compiler
@@ -542,39 +543,46 @@ class Validator:
                         print(" dscl={:e}".format(dt), end="")
 
                 # Check 
+                do_plot = self.cfg.get("forceplot", False)
+                passed = False
                 if (abs_delta<=tol).all():
+                    passed = True
                     if self.debug>0:
                         print(" OK")
                 else:
                     if self.debug>0:
+                        do_plot = True
                         print(" vectors differ")
                         
-                        import matplotlib.pyplot as plt 
 
-                        fig1, ax1 = plt.subplots(2, 1, figsize=(6,9), dpi=100)
-                        fig1.axes[0].set_title("Differing waveforms ({:s},{:d})-({:s},{:d})".format(fn1, n1, fn2, n2))
-                        if s1 is None:
-                            # Default integer scale
-                            s1 = np.arange(v1.shape[0])
-                            s2i = np.arange(v2i.shape[0])
-                        
-                        if v1.dtype.kind == 'c' or v2i.dtype.kind == 'c':
-                            # Complex vectors, assume real scale, plot absolute
-                            fig1.axes[0].plot(np.real(s), np.abs(v1i), label=vn1+" "+fn1)
-                            fig1.axes[0].plot(np.real(s), np.abs(v2i), label=vn2+" "+fn2)
-                        else:
-                            # Real vectors
-                            fig1.axes[0].plot(np.real(s), v1i, marker='.', label=vn1+" "+fn1)
-                            fig1.axes[0].plot(np.real(s), v2i, marker='.', label=vn2+" "+fn2)
-                        fig1.axes[0].legend(loc="upper right")
-                        
-                        fig1.axes[1].set_title("Difference vs tolerance")
-                        fig1.axes[1].semilogy(np.real(s[i1]), abs_delta, marker='.', label="abs("+vn1+" - "+vn2+")")
-                        fig1.axes[1].semilogy(np.real(s[i1]), tol, marker='.', label="tolerance", color="red")
-                        fig1.axes[1].legend(loc="upper right")
+                if do_plot:
+                    import matplotlib.pyplot as plt 
 
-                        plt.show()
+                    fig1, ax1 = plt.subplots(2, 1, figsize=(6,9), dpi=100)
+                    fig1.axes[0].set_title("Comparing waveforms ({:s},{:d})-({:s},{:d})".format(fn1, n1, fn2, n2))
+                    if s1 is None:
+                        # Default integer scale
+                        s1 = np.arange(v1.shape[0])
+                        s2i = np.arange(v2i.shape[0])
+                    
+                    if v1.dtype.kind == 'c' or v2i.dtype.kind == 'c':
+                        # Complex vectors, assume real scale, plot absolute
+                        fig1.axes[0].plot(np.real(s), np.abs(v1i), label=vn1+" "+fn1)
+                        fig1.axes[0].plot(np.real(s), np.abs(v2i), label=vn2+" "+fn2)
+                    else:
+                        # Real vectors
+                        fig1.axes[0].plot(np.real(s), v1i, marker='.', label=vn1+" "+fn1)
+                        fig1.axes[0].plot(np.real(s), v2i, marker='.', label=vn2+" "+fn2)
+                    fig1.axes[0].legend(loc="upper right")
+                    
+                    fig1.axes[1].set_title("Difference vs tolerance")
+                    fig1.axes[1].semilogy(np.real(s[i1]), abs_delta, marker='.', label="abs("+vn1+" - "+vn2+")")
+                    fig1.axes[1].semilogy(np.real(s[i1]), tol, marker='.', label="tolerance", color="red")
+                    fig1.axes[1].legend(loc="upper right")
 
+                    plt.show()
+
+                if not passed:
                     os.chdir(cwd)
                     return False
                 
