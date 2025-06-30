@@ -288,18 +288,18 @@ appropriate for simulating circuits with many transistors.
             re.compile("^gcbgb$"), #
             re.compile("^gcbdb$"), #
             re.compile("^gcbsb$"), #
-
+            # These do not appear in residuals. 
+            # Linear resistors obtained via numerical differentiation. 
+            re.compile("^gcsgb$"), #
+            re.compile("^gcsdb$"), #
+            re.compile("^gcssb$"), #
+            
             re.compile("^gcqgb$"), #
             re.compile("^gcqdb$"), #
             re.compile("^gcqsb$"), #
             re.compile("^gcqbb$"), #
             re.compile("^gqdef$"), #
 
-            # These do not appear in residuals. 
-            # Linear resistors obtained via numerical differentiation. 
-            re.compile("^gcsgb$"), #
-            re.compile("^gcsdb$"), #
-            re.compile("^gcssb$"), #
             # Numerical differentiation coefficient 
             re.compile("^ag0$"), 
             # ByPass flag wil be removed with if folding (assume 0)
@@ -384,7 +384,14 @@ end
         ( "noise", "BSIM3noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
-    "va_code": {}, 
+    "va_code": {
+        ( "load", "BSIM3load" ): """
+I(q_int) <+ [#inst,BSIM3gtau#] * V(q_int);
+I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM3gtau#] * V(q_int);
+I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM3gtau#] * V(q_int);
+I(g) <+ - [#inst,BSIM3gtau#] * V(q_int);
+""", 
+    }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
@@ -401,16 +408,19 @@ end
     "linear_jacobian_terms": [
         ("inst", "BSIM3sourceConductance"), 
         ("inst", "BSIM3drainConductance"), 
-        ("inst", "BSIM3gbs"), 
-        ("inst", "BSIM3gbd"), 
+        # ("inst", "BSIM3gbs"), 
+        # ("inst", "BSIM3gbd"), 
 
-        ("inst", "BSIM3gtau"), 
+        #("inst", "BSIM3gtau"), 
+
+        #("load", "FwdSum", 0), 
+        #("load", "RevSum", 0), 
 
         # Unsure about these
-        ("load", "ggtb", 0), 
-        ("load", "ggtd", 0), 
-        ("load", "ggtg", 0), 
-        ("load", "ggts", 0), 
+        #("load", "ggtb", 0), 
+        #("load", "ggtd", 0), 
+        #("load", "ggtg", 0), 
+        #("load", "ggts", 0), 
 
         # ("load", "ddxpart_dVb", 0), 
         # ("load", "ddxpart_dVd", 0), 
@@ -437,16 +447,19 @@ end
     # linear and some as nonlinear. These terms will be reclassified as 
     # nonlinear regardless of how they were classified by the converter. 
     "nonlinear_jacobian_terms": [
-        # ("inst", "BSIM3gtau"), 
+        ("inst", "BSIM3gtau"), 
+
+        ("inst", "BSIM3gbs"), 
+        ("inst", "BSIM3gbd"), 
         
         ("load", "FwdSum", 0), 
         ("load", "RevSum", 0), 
 
         # Not sure, better treat them as linear
-        # ("load", "ggtd", 0), 
-        # ("load", "ggtg", 0), 
-        # ("load", "ggts", 0), 
-        # ("load", "ggtb", 0), 
+        ("load", "ggtd", 0), 
+        ("load", "ggtg", 0), 
+        ("load", "ggts", 0), 
+        ("load", "ggtb", 0), 
         
         # Definitely nonlinear, T1*term, where T1 is qdef*... 
         # and qdef is the NQS charge node voltage 
@@ -485,6 +498,7 @@ end
 }
 
 validation = {
+    "forceplot": False, 
     "files": {
         "models.inc": """
             // model = bsim3v3
@@ -493,7 +507,7 @@ validation = {
 
             .model n1 nmos level=49 version=3.3.0
             + tnom=27.0
-            + acnqsmod=0 elm=3
+            + nqsmod=1 acnqsmod=0 elm=3
             + capmod=3 
             + nch= 2.498e+17  tox=9e-09 xj=1.00000e-07
             + lint=9.36e-8 wint=1.47e-7
@@ -530,7 +544,7 @@ validation = {
             
             .model p1 pmos level=49 version=3.3.0
             + tnom=27.0
-            + acnqsmod=0 elm=3
+            + nqsmod=1 acnqsmod=0 elm=3
             + nch= 3.533024e+17  tox=9e-09 xj=1.00000e-07
             + lint=6.23e-8 wint=1.22e-7
             + lintnoi=1e-9
@@ -566,7 +580,7 @@ validation = {
 
             .model n1 sp_bsim3v30 type=1
             + tnom=27.0
-            + acnqsmod=0 elm=3
+            + nqsmod=1 acnqsmod=0 elm=3
             + capmod=3 
             + nch= 2.498e+17  tox=9e-09 xj=1.00000e-07
             + lint=9.36e-8 wint=1.47e-7
@@ -603,7 +617,7 @@ validation = {
             
             .model p1 sp_bsim3v30 type=-1
             + tnom=27.0
-            + acnqsmod=0 elm=3
+            + nqsmod=1 acnqsmod=0 elm=3
             + nch= 3.533024e+17  tox=9e-09 xj=1.00000e-07
             + lint=6.23e-8 wint=1.22e-7
             + lintnoi=1e-9
@@ -643,6 +657,7 @@ validation = {
             .control
                 set filetype=binary
                 dc vds -0.5 3.5 0.1 vgs 0 3.5 0.5 
+                *dc vds 3.5 3.5 0.1 vgs 1 1 0.5 
                 write dcn.raw
                 dc vgs 0 3.5 0.05 vbs 0.0 -3 -0.5
                 write dcgbn.raw
@@ -662,6 +677,7 @@ validation = {
                 pre_osdi bsim3v30.osdi
                 set filetype=binary
                 dc vds -0.5 3.5 0.1 vgs 0 3.5 0.5 
+                *dc vds 3.5 3.5 0.1 vgs 1 1 0.5 
                 write dcnva.raw
                 dc vgs 0 3.5 0.05 vbs 0.0 -3 -0.5
                 write dcgbnva.raw
@@ -802,11 +818,11 @@ validation = {
             m1 out in 0 0 n1 l=0.35u w=10.0u m=2 nrs=1 nrd=1
             m2 out in d d p1 l=0.35u w=10.0u m=2 nrs=1 nrd=1
             vdd d 0 dc 2.0
-            vin in 0 dc 0 pulse 0 2 2n 2n 2n 10n 20n
-            .options method=gear reltol=1e-7 itl4=50
+            vin in 0 dc 0 pulse 0 2 10n 2n 2n 10n 20n
+            .options method=gear reltol=2e-8 itl4=50
             .control
                 set filetype=binary
-                tran 10p 60n 0 10p uic
+                tran 10p 60n 0 10p 
                 write traninv.raw
                 *rusage all
             .endc
@@ -818,27 +834,27 @@ validation = {
             n1 out in 0 0 n1 l=0.35u w=10.0u _mfactor=2 nrs=1 nrd=1
             n2 out in d d p1 l=0.35u w=10.0u _mfactor=2 nrs=1 nrd=1
             vdd d 0 dc 2.0
-            vin in 0 dc 0 pulse 0 2 2n 2n 2n 10n 20n
-            .options method=gear reltol=1e-7 itl4=50
+            vin in 0 dc 0 pulse 0 2 10n 2n 2n 10n 20n
+            .options method=gear reltol=2e-8 abstol=1e-16 itl4=50
             .control
                 pre_osdi bsim3v30.osdi
                 set filetype=binary
-                tran 10p 60n 0 10p uic
+                tran 10p 60n 0 10p 
                 write traninvva.raw
                 *rusage all
             .endc
             .end
         """, 
         "testnqs.cir": """
-            * Inverter
+            * NQS model
             .model nch nmos level=49 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
 
             vg1 0 g1 pulse 5 -5 1m 10
             vg2 0 g2 pulse 5 -5 1m 10
 
-            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2
+            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2 nqsmod=0
             m_nqs 0 g2 0 0 nch w=10.0u l=5.0u m=2 nqsmod=1
-            
+            .options method=gear reltol=1e-8 abstol=1e-16 itl4=50
             .control
                 set filetype=binary
                 tran 5m 10 1m 2m
@@ -848,15 +864,15 @@ validation = {
             .end
         """, 
         "testnqsva.cir": """
-            * Inverter
+            * NQS model
             .model nch sp_bsim3v30 type=1 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
 
             vg1 0 g1 pulse 5 -5 1m 10
             vg2 0 g2 pulse 5 -5 1m 10
 
-            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2
+            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_nqsmod=0
             n_nqs 0 g2 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_nqsmod=1
-            
+            .options method=gear reltol=1e-7 itl4=50
             .control
                 pre_osdi bsim3v30.osdi
                 set filetype=binary
@@ -997,22 +1013,10 @@ validation = {
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("i(vg1)", "i(vg1)", 1e-12, {"tolref": "global"}), 
-                ("i(vg2)", "i(vg2)", 1e-12, {"tolref": "global"}), 
+                ("i(vg1)", "i(vg1)", 1e-15, {"tolref": "global"}), 
+                ("i(vg2)", "i(vg2)", 5e-15, {"tolref": "global"}), 
             ]
         },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninvp.raw", 0, "time"), 
-        #     "file2": ("traninvpva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(d)", "v(d)", 1e-6, {"tolref": "global"}), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-        #     ]
-        # },
     ]
 }
 
