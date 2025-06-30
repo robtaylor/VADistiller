@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-65-g0654f477c
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-06-30 08:00:51 UTC
+// Date         : 2025-06-30 13:21:53 UTC
 // Module name  : sp_bsim3v30
 // Model variant: default
 // 
@@ -1111,8 +1111,6 @@ module sp_bsim3v30(d, g, s, b);
   real dDIBL_Sft_dVd;
   real Lambda;
   real dLambda_dVg;
-  real Idtot;
-  real Ibtot;
   real load_a1;
   real ScalingFactor;
   real Vgsteff;
@@ -2268,7 +2266,7 @@ module sp_bsim3v30(d, g, s, b);
     BSIM3vbs = BSIM3type * $limit(V(b, s_int), DEVlimitOldGet);
     BSIM3vbd = BSIM3type * $limit(V(b, d_int), DEVlimitOldGet);
     
-    von = BSIM3type * i_BSIM3vth0 - sd_BSIM3k1 * BSIM3sqrtPhi;
+    BSIM3von = BSIM3type * i_BSIM3vth0 - sd_BSIM3k1 * BSIM3sqrtPhi;
     load_vbs = BSIM3type*V(b, s_int);
     load_vgs = BSIM3type*V(g, s_int);
     load_vds = BSIM3type*V(d_int, s_int);
@@ -2278,12 +2276,8 @@ module sp_bsim3v30(d, g, s, b);
     vgdo = BSIM3vgs-BSIM3vds;
     delvbs = load_vbs-BSIM3vbs;
     delvbd = vbd-BSIM3vbd;
-    if (BSIM3mode>=0) begin
-      Idtot = BSIM3cd+BSIM3csub-BSIM3cbd;
-      Ibtot = BSIM3cbs+BSIM3cbd-BSIM3csub;
-    end else begin
-      Idtot = BSIM3cd-BSIM3cbd;
-      Ibtot = BSIM3cbs+BSIM3cbd-BSIM3csub;
+    if (!(BSIM3mode>=0)) begin
+
     end
     von = BSIM3von;
     if (BSIM3vds>=0.0) begin

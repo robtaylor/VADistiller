@@ -277,6 +277,8 @@ appropriate for simulating circuits with many transistors.
             re.compile("^cghat$"), 
             re.compile("^cdhat$"), 
             re.compile("^cbhat$"), 
+            re.compile("^Idtot$"), 
+            re.compile("^Ibtot$"), 
             # Conductances corresponding to capacitances obtained via numerical differentiation. 
             # We don't need these as they will be eliminated from residuals anyway. 
             re.compile("^gcggb$"), #
@@ -359,7 +361,7 @@ appropriate for simulating circuits with many transistors.
 [#state,BSIM3vbs#] = [#mod,BSIM3type#] * $limit(V(b, s_int), DEVlimitOldGet);
 [#state,BSIM3vbd#] = [#mod,BSIM3type#] * $limit(V(b, d_int), DEVlimitOldGet);
 
-[#load,0,von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b3sd,BSIM3k1#] * [#b3sd,BSIM3sqrtPhi#];
+[#inst,BSIM3von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b3sd,BSIM3k1#] * [#b3sd,BSIM3sqrtPhi#];
         """, 
         # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
