@@ -139,6 +139,24 @@ class VADump(NodeVisitor):
 
         return txt
 
+    def _check_case(self, node):
+        """
+        Check if case/default has a break at the end and no break in the middle. 
+        """
+        if node.stmts is None or len(node.stmts)==0:
+            return True
+        
+        if not isinstance(node.stmts[-1], c_ast.Break):
+            print(dump_c(node))
+            raise Exception(str(node.coord)+" : Case does not end with a break.")
+
+        for stmt in node.stmts[:-1]:
+            if isinstance(stmt, c_ast.Break):
+                print(dump_c(node))
+                raise Exception(str(node.coord)+" : Case has a break in the middle.")
+
+        return True
+
     def visit_ID(self, node, placement):
         """
         Handle identifiers. Pushes identifier name to stack. 
@@ -293,6 +311,16 @@ class VADump(NodeVisitor):
         if node.block_items is not None:
             first = True
             for n, s in zip(node.block_items, reversed(lst)):
+                # Empty defaults are ignored (inside switch stmt which is a Compound)
+                if (
+                    isinstance(n, c_ast.Default) and (
+                        n.stmts is None or
+                        ( len(n.stmts)>0 and isinstance(n.stmts[0], c_ast.Break) )
+                    )
+                ):
+                    # Empty default, ignore
+                    continue
+
                 stxt = self._make_statement(n, s)
                 if len(stxt)>0:
                     if first:
@@ -321,7 +349,7 @@ class VADump(NodeVisitor):
         """
         Handles if statement. Pushes formatted statement on stack. 
         """
-        self.ind +=2
+        self.ind += 2
         self.visit_children(node, placement)
         
         # Pop stack if child was not None, otherwise use None
@@ -363,6 +391,130 @@ class VADump(NodeVisitor):
                 txt += pfx + "end"
         
         self.stack.append(txt)
+
+    def visit_Switch(self, node, placement):
+        """
+        Handles switch statement. 
+        """
+        # stmt is always a compound holding cases
+        self.ind +=2
+        self.visit_children(node, placement)
+
+        body = self.stack.pop()
+        cond = self.stack.pop().lstrip().rstrip()
+
+        body = self._make_statement(node.stmt, body)
+        
+        self.ind -= 2
+
+        # Build string
+        pfx = " "*self.ind
+        txt = pfx + "case ("+cond+")\n"
+        
+        txt += body + "\n"
+
+        txt += pfx + "endcase\n"
+
+        self.stack.append(txt)
+
+    def visit_Case(self, node, placement):
+        """
+        Handles case statements. 
+
+        Case statements have a stmt member which is a list of statements. 
+        """
+        # stmts is a list of statements
+        self._check_case(node)
+
+        self.ind += 2
+        self.visit_children(node, placement)
+        self.ind -= 2
+
+        # Get statements
+        lst = []
+        for _ in range(len(node.stmts)):
+            lst.append(self.stack.pop())
+
+        # Get value
+        val = self.stack.pop()
+
+        pfx = " "*self.ind
+        txt = pfx + val 
+        
+        # Is this the last case before actual statements? 
+        if len(lst)>0:
+            txt += ": "
+        else: 
+            txt += ", "
+
+        if node.stmts is not None and len(node.stmts)>0:
+            first = True
+            txt += "begin\n"
+            self.ind += 2
+            for n, s in zip(node.stmts, reversed(lst)):
+                # Skip breaks
+                if isinstance(n, c_ast.Break):
+                    continue
+                stxt = self._make_statement(n, s)
+                if len(stxt)>0:
+                    if first:
+                        first = False
+                    else:
+                        txt += "\n"
+                # Indent expressions, add semicolon
+                txt += stxt
+            self.ind -= 2
+            txt += "\n" + pfx + "end"
+            
+        self.stack.append(txt)
+
+    def visit_Default(self, node, placement):
+        """
+        Default case. 
+        """
+        # stmts is a list of statements
+        self._check_case(node)
+        
+        self.ind += 2
+        self.visit_children(node, placement)
+        self.ind -= 2
+
+        # Get statements
+        lst = []
+        for _ in range(len(node.stmts)):
+            lst.append(self.stack.pop())
+        
+        if len(lst)>0 and len(lst[0])>0:
+            pfx = " "*self.ind
+            txt = pfx + "default:\n"
+            if node.stmts is not None:
+                first = True
+                txt += "begin\n"
+                self.ind += 2
+                for n, s in zip(node.stmts, reversed(lst)):
+                    # Skip breaks
+                    if isinstance(n, c_ast.Break):
+                        continue
+                    stxt = self._make_statement(n, s)
+                    if len(stxt)>0:
+                        if first:
+                            first = False
+                        else:
+                            txt += "\n"
+                    # Indent expressions, add semicolon
+                    txt += stxt
+                self.ind -= 2
+                txt += "\n" + pfx + "end"
+
+            self.stack.append(txt)
+        else:
+            self.stack.append("\n")
+
+    def visit_Break(self, node, placement):
+        """
+        Dump a break. If any break comes through, compiler will signal an error. 
+        """
+        self.stack.append("break")
 
     def visit_ExprList(self, node, placement):
         """
@@ -417,7 +569,7 @@ class VADump(NodeVisitor):
         """
         Handles return statements. Pushes formatted statement on stack.  
         """
-        raise Exception("Cannot handle return statements. Convert them before code output.")
+        raise Exception(str(node.coord)+" : Cannot handle return statements. Convert them before code output.")
 
     def visit_Decl(self, node, placement):
         """

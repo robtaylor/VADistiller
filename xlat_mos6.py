@@ -25,16 +25,20 @@ end else begin
     $fatal(0, "nlev>2 is not supported.");
 end
 I(d_int, s_int) <+ white_noise(4*(VACONSTboltz*(($temperature+noise_dtemp)*Sid)), "id");
-if (nlev==0) begin
+case (nlev)
+  0: begin
     flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/((MOS6l-2*ld)*(MOS6l-2*ld)*MOS6oxideCapFactor);
     flicker_exp = 1;
-end else if (nlev==1) begin
+  end
+  1: begin
     flicker_psd = kf*exp(af*ln(((abs(MOS6dcCurrent)>1E-38) ? (abs(MOS6dcCurrent)) : (1E-38))))/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
     flicker_exp = 1;
-end else if (nlev==2) begin
+  end
+  2: begin
     flicker_psd = kf*MOS6gm*MOS6gm/(MOS6w*(MOS6l-2*ld)*MOS6oxideCapFactor);
     flicker_exp = af;
-end
+  end
+endcase
 I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
 """
     grafted_full_noise_model = grafted_noise_model.replace("MOS6dcCurrent", "MOS6cd")

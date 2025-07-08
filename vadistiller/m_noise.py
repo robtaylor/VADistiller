@@ -399,7 +399,7 @@ class NoiseMixin:
                 # Remove noise evaluation call
                 placement.replace(c_ast.EmptyStatement())
         
-        transform.case_to_if(noise_func)
+        # transform.case_to_if(noise_func)
         
         # Find flicker noise computations, i.e. 
         # assignments of the form: dens_var[some_index] *= ...

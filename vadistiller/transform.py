@@ -328,6 +328,7 @@ def compact(ast):
     Remove empty if and else branches, whiles, and do-whiles. 
     Remove whiles and do-whiles with a False condition. 
     Remove compounds from if statements if they contain only one statement. 
+    Merge compounds and statements into lists of statements in case and default. 
     """
     # If it is a compound compact it
     compact_compound(ast)
@@ -402,7 +403,20 @@ def compact(ast):
                 # Empty do-while, constant condition, remove do-while
                 placement.replace(c_ast.EmptyStatement())
                 change = True
-    
+
+    # Join stements under case/default into a list
+    for (node, placement, _) in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.Case) or
+        isinstance(node, c_ast.Default)
+    ):
+        lst = []
+        for stmt in node.stmts:
+            if isinstance(stmt, c_ast.Compound):
+                lst += stmt.block_items
+            else:
+                lst.append(stmt)
+            node.stmts = lst
+
     # Remove compunds with single statements from ifs
     change = True
     while change:

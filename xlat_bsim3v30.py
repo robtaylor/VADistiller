@@ -1053,7 +1053,6 @@ def customize(dstl, config):
     # Get ACM_SourceDrainResistances() function, transfrom it, and add it 
     # to the list of functions that will be dumped in Verilog-A
     ast = astlib.func_def(dstl.data["ast"]["devsup"], "ACM_SourceDrainResistances")
-    transform.case_to_if(ast)
     dstl.add_funcdef(ast)
 
     # Dereference arguments ... in all calls to DEVqmeyer
