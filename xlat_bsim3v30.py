@@ -4,6 +4,40 @@
 
 # BSIM3 v3.3.0 configuration and conversion
 
+# NQS model notes
+#
+#          q_int
+#   -------------------
+#   |        |        |
+#   |        |       | |
+# ( ^ ) I   === C    | | G
+#   |        |       | |
+#   |        |        |
+#   -------------------
+#          gnd
+#
+# The NQS model input
+#   I = ddt(qcheq)
+# where qcheq = -(qbulk+qgate) is the channel surplus charge. 
+# 
+# The model delays capacitive surplus currect ddt(qcheq). 
+#   Delay = C/G
+#   C = 1nF
+#   G = Gtau_drift + Gtau_diff
+# 
+# Equilibrium q_int = I/G = ddt(qcheq)/G
+# q_int is delay(ddt(qcheq))/G
+# 
+# Drain surplus charge: dxpart * qcheq
+# Source surplus charge: sxpart * qcheq
+#
+# Drain surplus charge current
+#   delay(ddt(dxpart*qcheq)) = dxpart*delay(ddt(qcheq)) = dxpart*q_int*G
+# Source surplus charge current
+#   delay(ddt(sxpart*qcheq)) = sxpart*q_int*G
+# Gate surplus charge current - assume ddt(qbulk)=0 ?
+#   delay(ddt(-qcheq-qbulk)) = -q_int*G
+
 import re, importlib, copy
 from pycparser import c_ast
 
@@ -388,10 +422,12 @@ end
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
         ( "load", "BSIM3load" ): """
-I(q_int) <+ [#inst,BSIM3gtau#] * V(q_int);
-I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM3gtau#] * V(q_int);
-I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM3gtau#] * V(q_int);
-I(g) <+ - [#inst,BSIM3gtau#] * V(q_int);
+if ([#inst,BSIM3nqsMod#]) begin
+    I(q_int) <+ [#inst,BSIM3gtau#] * V(q_int);
+    I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM3gtau#] * V(q_int);
+    I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM3gtau#] * V(q_int);
+    I(g) <+ - [#inst,BSIM3gtau#] * V(q_int);
+end
 """, 
     }, 
     # Members of ckt structure that will be stored in constants
