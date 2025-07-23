@@ -31,7 +31,7 @@ See the [models](models) directory for the converted device models. Older device
 |MOSFET level 3 (empirical)        |mos3.va     |sp_mos3      |
 |MOSFET level 6 (Sakurai-Newton)   |mos6.va     |sp_mos6      |
 |MOSFET level 9 (modified level 3) |mos9.va     |sp_mos9      |
-|BSIM3 3.3.0                       |bsim3v30.va |sp_bsim3v30  |
+|BSIM3 3.3.0                       |bsim3v3.va  |sp_bsim3v3   |
 
 # Obtaining Ngspice sources
 
