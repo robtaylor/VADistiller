@@ -53,16 +53,16 @@ def config(**kwargs):
 	"input_files": {
         # tag: file
         "devsup": "devsup.c", 
-        "defs":   "bsim3/bsim3def.h", 
-        "dev":    "bsim3/b3.c",  
-        "param":  "bsim3/b3par.c",  
-        "mparam": "bsim3/b3mpar.c",  
-        "ask":    "bsim3/b3ask.c", 
-        "mask":   "bsim3/b3mask.c", 
-        "setup":  "bsim3/b3set.c",  
-        "temp":   "bsim3/b3temp.c",  
-        "load":   "bsim3/b3ld.c", 
-		"noise":  "bsim3/b3noi.c", 
+        "defs":   "bsim4/bsim4def.h", 
+        "dev":    "bsim4/b4.c",  
+        "param":  "bsim4/b4par.c",  
+        "mparam": "bsim4/b4mpar.c",  
+        "ask":    "bsim4/b4ask.c", 
+        "mask":   "bsim4/b4mask.c", 
+        "setup":  "bsim4/b4set.c",  
+        "temp":   "bsim4/b4temp.c",  
+        "load":   "bsim4/b4ld.c", 
+		"noise":  "bsim4/b4noi.c", 
     }, 
 	# Tree patches applied to loaded files
 	"tree_patches": {
@@ -232,8 +232,8 @@ domain but is not supported by OpenVAF. Implementations of $absdelay()
 use a lot of memory for storing past samples, and are thus not 
 appropriate for simulating circuits with many transistors. 
 """, 
-    "va_file": "bsim3v30.va", 
-    "va_module": "sp_bsim3v30", 
+    "va_file": "bsim4v8.va", 
+    "va_module": "sp_bsim4v8", 
     # Verilog-A terminal names
     "terminals": [ 
         "d", 
@@ -244,7 +244,12 @@ appropriate for simulating circuits with many transistors.
     # Internal node translation from SPICE3 to Verilog-A names
     "internals_xlat": { 
         "drain": "d_int", 
+        "gate": "g_int", 
+        "midgate": "gmid_int", 
         "source": "s_int", 
+        "body": "b_int", 
+        "dbody": "db_int", 
+        "sbody": "sb_int", 
         "charge": "q_int"
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
@@ -260,38 +265,34 @@ appropriate for simulating circuits with many transistors.
     # Data structures
 	"structures": {
         # cname: name, VA disambiguation prefix, tag, struct name
-        "mod": [ "model", "m", "defs", "BSIM3model" ], 
-        "inst": [ "instance", "i", "defs", "BSIM3instance" ], 
-        "b3sd": [ "size dependent parameters", "sd", "defs", "bsim3SizeDependParam" ], 
+        "mod": [ "model", "m", "defs", "BSIM4model" ], 
+        "inst": [ "instance", "i", "defs", "BSIM4instance" ], 
+        "b4sd": [ "size dependent parameters", "sd", "defs", "bsim4SizeDependParam" ], 
     },
 	# Graft c namespace entries
     "graft_cname": {
         "mod": [
 			# JFETtype was removed when we ignored njf and pjf parameters
-			("int", "BSIM3type"), 
+			("int", "BSIM4type"), 
 		], 
         "noise": [
             ("double", ("sne_retval", 0)), 
         ], 
     }, 
     # Model and instance parameters table
-    "model_params_table": "BSIM3mPTable", 
-    "instance_params_table": "BSIM3pTable", 
+    "model_params_table": "BSIM4mPTable", 
+    "instance_params_table": "BSIM4pTable", 
     # Ignore C namespace entries
     "ignore" : {
         "state": [], 
         "mpar": [
             re.compile("^nmos$"), 
             re.compile("^pmos$"), 
-            # Version is not used for anything
-            re.compile("^version$")
         ], 
         "ipar": [ 
             re.compile("^sens_.+"), 
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^icv.s"), re.compile("^ic$"), # No initial condition
-            re.compile("^BSIM3.Node(Prime)?$"), # Nodes cannot be accessed
-            
         ]+([
             # Opvars that might add implicit equations
             re.compile("^cqd$"), 
@@ -359,21 +360,21 @@ appropriate for simulating circuits with many transistors.
             "type": "int", 
             "opvar": False, 
             "default": "1",
-            "member_name" : "BSIM3type", 
-            "vascript": "BSIM3type = type;", 
+            "member_name" : "BSIM4type", 
+            "vascript": "BSIM4type = type;", 
         }, 
     },
     "graft_instance_params": {
     }, 
     # Function names
-    "instance_param_write_func": "BSIM3param",
-    "model_param_write_func": "BSIM3mParam", 
-    "instance_param_read_func": "BSIM3ask", 
-    "model_param_read_func": "BSIM3mAsk", 
-    "setup_func": "BSIM3setup", 
-    "temp_func": "BSIM3temp", 
-    "load_func": "BSIM3load", 
-    "noise_func": "BSIM3noise", 
+    "instance_param_write_func": "BSIM4param",
+    "model_param_write_func": "BSIM4mParam", 
+    "instance_param_read_func": "BSIM4ask", 
+    "model_param_read_func": "BSIM4mAsk", 
+    "setup_func": "BSIM4setup", 
+    "temp_func": "BSIM4temp", 
+    "load_func": "BSIM4load", 
+    "noise_func": "BSIM4noise", 
     # Verbatim Verilog-A functions
     "verbatim_va_functions": [
         valimit.DEVlimitInit, 
