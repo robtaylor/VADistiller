@@ -479,6 +479,6 @@ class SetupMixin:
                     )
                 )
 
-        # print(compiler.dump_c(setup_func))
-        # 1/0
+        if self.cfg.get("output_preprocessed_code", False):
+            print(compiler.dump_c(setup_func))
         

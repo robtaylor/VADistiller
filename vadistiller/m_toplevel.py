@@ -22,29 +22,61 @@ class ToplevelMixin:
         # Process definitions
         self.process_defs()
 
+        if self.cfg.get("stop_after_preprocessing", "")=="defs":
+            print("Stopping")
+            sys.exit(0)
+
         # Load structures
         self.load_structs()
+
+        if self.cfg.get("stop_after_preprocessing", "")=="structs":
+            print("Stopping")
+            sys.exit(0)
 
         # Process parameters
         self.process_parameters()
 
+        if self.cfg.get("stop_after_preprocessing", "")=="params":
+            print("Stopping")
+            sys.exit(0)
+
         # Map nams to Verilog-A
         self.map_names_to_verilog_a()
+
+        if self.cfg.get("stop_after_preprocessing", "")=="mapping":
+            print("Stopping")
+            sys.exit(0)
 
         # Setup function
         if "setup" in self.data["ast"]:
             self.process_setup()
 
+            if self.cfg.get("stop_after_preprocessing", "")=="setup":
+                print("Stopping")
+                sys.exit(0)
+
         # Temp function
         if "temp" in self.data["ast"]:
             self.process_temp()
+
+            if self.cfg.get("stop_after_preprocessing", "")=="temp":
+                print("Stopping")
+                sys.exit(0)
         
         # Load function
         self.process_load()
 
+        if self.cfg.get("stop_after_preprocessing", "")=="load":
+            print("Stopping")
+            sys.exit(0)
+
         # Noise function
         if "noise" in self.data["ast"]:
             self.process_noise()
+
+            if self.cfg.get("stop_after_preprocessing", "")=="noise":
+                print("Stopping")
+                sys.exit(0)
 
         # Process local declarations in parameter getters/setters
         self._param_access_process_locals("mod")

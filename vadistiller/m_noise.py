@@ -608,7 +608,6 @@ class NoiseMixin:
                     )
                 )
 
-        # print(compiler.dump_c(noise_func))
-        # 1/0
+        if self.cfg.get("output_preprocessed_code", False):
+            print(compiler.dump_c(noise_func))
         
-

@@ -73,6 +73,17 @@ class VADistiller(
       and the translation is $simparam(cp_getvar_name, default). 
 	  * off_parameter .. name of the off parameter. Used in DEVload() processing. 
     * multiplier_parameter .. multiplier instance parameter name
+    * output_preprocessed_code .. if True prints preprocessed C code
+    * stop_after_preprocessing .. stops after preprocessing of the given part 
+      of the model is finished. Possible values: 
+      * defs .. definitions
+      * structs .. structures
+      * params .. parameters
+      * mapping .. name mapping
+      * setup .. setup function
+      * temp .. temp function
+      * load .. load function
+      * noise .. noise function
     
     Device-specific config
     * input_files .. a dictionary with AST tag for key and file name for value. 

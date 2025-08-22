@@ -1210,6 +1210,6 @@ class LoadMixin:
         # Add residual contributions block at the end
         load_func.body.block_items.extend(resblk)
         
-        # print(compiler.dump_c(load_func))
-        # 1/0
+        if self.cfg.get("output_preprocessed_code", False):
+            print(compiler.dump_c(load_func))
         

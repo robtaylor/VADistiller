@@ -79,5 +79,6 @@ class TempMixin:
         self._remove_labels(temp_func)
         self._cleanup_statements(temp_func)
 
-        # print(compiler.dump_c(temp_func))
-        # 1/0
+        if self.cfg.get("output_preprocessed_code", False):
+            print(compiler.dump_c(temp_func))
+        
