@@ -9,7 +9,7 @@
             "type": "debugpy",
             "request": "launch",
             "program": "xlat.py",
-            "args": [ "-f", "-o", "default", "mos1" ],
+            "args": [ "-o", "default", "bsim4v8" ],
             "console": "integratedTerminal"
         }
     ]

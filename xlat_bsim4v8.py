@@ -1072,6 +1072,9 @@ def customize(dstl, config):
     # Setup function
     sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
 
+    # Replace strcmp and strncmp with string comparisons
+
+
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.remove_addressof_from_call_arguments(sfunc, "ACM_SourceDrainResistances", [16, 17])
 
@@ -1186,6 +1189,9 @@ def customize(dstl, config):
     # StrongInversionNoiseEval() and T11. We compensate by 
     # dividing (m * (SSi * Swi)) / T1 with pow(data->freq, model->BSIM3ef). 
     
+    # TODO
+    return
+     
     # StrongInversionNoiseEval()
     # Remove EffFreq = pow(freq, model->BSIM3ef); from expressions
     sne = astlib.func_def(dstl.data["ast"]["noise"], "StrongInversionNoiseEval")
