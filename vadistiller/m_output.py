@@ -16,6 +16,7 @@ class VAOutputMixin:
     vaTypeMap = {
         "double": "real", 
         "int": "integer", 
+        "char*": "string", 
     }
 
     def _dump_function(self, ind, func_desc, dumper):
@@ -238,6 +239,7 @@ class VAOutputMixin:
         fieldxlat.update({
             ("value", "rValue"): pname, 
             ("value", "iValue"): pname, 
+            ("value", "sValue"): pname, 
             (objt, member): nsname, 
         })
         varxlat = {
@@ -322,7 +324,8 @@ class VAOutputMixin:
         # value translation (handles only real and integer SPICE3 values)
         fieldxlat.update({
             ("value", "rValue"): pname, 
-            ("value", "iValue"): pname
+            ("value", "iValue"): pname, 
+            ("value", "sValue"): pname
         })
         varxlat = {
             val_var: "value", 

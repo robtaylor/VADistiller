@@ -120,7 +120,7 @@ class VANamespaceMixin:
         if "type" not in data:
             return None
         
-        if data["type"] not in ["int", "double", "node"]:
+        if data["type"] not in ["int", "double", "node", "char*"]:
             return None
 
         self.cname[cname][key] = data

@@ -227,6 +227,8 @@ class ParametersMixin:
                 tn = "int" 
             elif p["flags"] & self.code2pflag["IF_REAL"]:
                 tn = "double"
+            elif p["flags"] & self.code2pflag["IF_STRING"]:
+                tn = "char*"
             else:
                 continue
             

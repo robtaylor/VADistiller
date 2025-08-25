@@ -45,6 +45,8 @@ from vadistiller import astlib, transform, compiler, valimit, evaluate
 
 def config(**kwargs):
     return {
+    "output_preprocessed_code": True, 
+    # "stop_after_preprocessing": "param", 
     # Irrelevant variant flags
     "irrelevant_variant_flags": set([
         "simplified_noise"
@@ -62,33 +64,21 @@ def config(**kwargs):
         "setup":  "bsim4/b4set.c",  
         "temp":   "bsim4/b4temp.c",  
         "load":   "bsim4/b4ld.c", 
-		"noise":  "bsim4/b4noi.c", 
+		# "noise":  "bsim4/b4noi.c", 
     }, 
 	# Tree patches applied to loaded files
 	"tree_patches": {
         "setup": [
-            # Remove defaulting of version parameter
+            # Remove check for noise analysis
             (
 """
-            if (!model->BSIM3versionGiven)
-                model->BSIM3version = copy("3.3.0");
-""",
-            ";"
-            ), 
-            # Error calling ACM_SourceDrainResistances()
-            # No need to add return, IFerrorf(ERR_FATAL, ...) call is converted to $fatal
-            (
-"""
-            if (error)
-                return error;
-""", 
-"""
-            if (error) {
-                SPfrontEnd->IFerrorf (ERR_FATAL,
-                    "ACM_SourceDrainResistances() returned an error."
-                );
-            }
-"""
+for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
+    if(strcmp(job->JOBname,"Noise Analysis")==0) {
+        noiseAnalGiven = 1;
+        break;
+    }
+}
+""", ";"
             ), 
         ],
         "temp": [
@@ -218,8 +208,10 @@ Parameter off was removed. Bypassing is not available in Verilog-A.
 
 Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 
-Instance parameters nqsmod and acnqsmod renamed to instance_nqsmod and 
-instance_acnqsmod. 
+Instance parameters nqsmod, acnqsmod, trnqsmod, rbodymod, rgatemod, 
+geomod, rgeomod, cgso, cgdo, cgbo, xgw, ngcon, rbdb, rbsb, rbpb, 
+rbps, rbpd, and min were prefixed with instance_ (i.e. nqsmod was 
+renamed to instance_nqsmod). 
 
 Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -350,6 +342,22 @@ appropriate for simulating circuits with many transistors.
     "instance_params_rename": {
         "nqsmod": "instance_nqsmod", 
         "acnqsmod": "instance_acnqsmod", 
+        "trnqsmod": "instance_trnqsmod", 
+        "rbodymod": "instance_rbodymod", 
+        "rgatemod": "instance_rgatemod", 
+        "geomod": "instance_geomod", 
+        "rgeomod": "instance_rgeomod", 
+        "cgso": "c_gso", 
+        "cgdo": "c_gdo", 
+        "cgbo": "c_gbo", 
+        "xgw": "instance_xgw", 
+        "ngcon": "instance_ngcon", 
+        "rbdb": "instance_rbdb", 
+        "rbsb": "instance_rbsb", 
+        "rbpb": "instance_rbpb", 
+        "rbps": "instance_rbps", 
+        "rbpd": "instance_rbpd", 
+        "min": "instance_min"
     }, 
     "model_params_rename": {
     }, 
@@ -396,7 +404,7 @@ appropriate for simulating circuits with many transistors.
 [#state,BSIM3vbs#] = [#mod,BSIM3type#] * $limit(V(b, s_int), DEVlimitOldGet);
 [#state,BSIM3vbd#] = [#mod,BSIM3type#] * $limit(V(b, d_int), DEVlimitOldGet);
 
-[#inst,BSIM3von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b3sd,BSIM3k1#] * [#b3sd,BSIM3sqrtPhi#];
+[#inst,BSIM3von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b4sd,BSIM3k1#] * [#b4sd,BSIM3sqrtPhi#];
         """, 
         # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
@@ -418,7 +426,7 @@ end
         ( "setup", "BSIM3setup" ), 
         ( "temp", "BSIM3temp" ), 
         ( "load", "BSIM3load" ), 
-        ( "noise", "BSIM3noise" ), 
+        # ( "noise", "BSIM3noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
@@ -445,8 +453,8 @@ end
     # Even if such term appears in residual expression (should be nonlinear)
     # it is still considered linear. 
     "linear_jacobian_terms": [
-        ("inst", "BSIM3sourceConductance"), 
-        ("inst", "BSIM3drainConductance"), 
+        ("inst", "BSIM4sourceConductance"), 
+        ("inst", "BSIM4drainConductance"), 
         # ("inst", "BSIM3gbs"), 
         # ("inst", "BSIM3gbd"), 
 
@@ -486,10 +494,10 @@ end
     # linear and some as nonlinear. These terms will be reclassified as 
     # nonlinear regardless of how they were classified by the converter. 
     "nonlinear_jacobian_terms": [
-        ("inst", "BSIM3gtau"), 
+        ("inst", "BSIM4gtau"), 
 
-        ("inst", "BSIM3gbs"), 
-        ("inst", "BSIM3gbd"), 
+        ("inst", "BSIM4gbs"), 
+        ("inst", "BSIM4gbd"), 
         
         ("load", "FwdSum", 0), 
         ("load", "RevSum", 0), 
@@ -1059,10 +1067,10 @@ validation = {
     ]
 }
 
-def b3sd_xlat(dstl):
+def b4sd_xlat(dstl):
     # Prepare translator for size dependent parameters structure
     xlat = {}
-    for name, data in dstl.cname["b3sd"].items():
+    for name, data in dstl.cname["b4sd"].items():
         # Get Verilog-A name, set up xlat
         xlat[("sdstruct", name)] = data["vaname"]
     
@@ -1072,8 +1080,43 @@ def customize(dstl, config):
     # Setup function
     sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
 
-    # Replace strcmp and strncmp with string comparisons
+    # Remove declaration of noiseAnalGiven and all assignments
+    transform.eliminate_declarations(sfunc, "noiseAnalGiven")
+    transform.eliminate_assignments(sfunc, "noiseAnalGiven")
 
+    # Assume noiseAnalGiven is 1, eliminate "&& noiseAnalGiven"
+    pat = compiler.ccex("_ && noiseAnalGiven")
+    for n, p, _ in astlib.Hierarchy(sfunc).matches(
+        node=pat, wildcard="_"
+    ):
+        p.replace(n.left)
+    
+    # Replace strcmp and strncmp with string comparisons
+    pat = compiler.ccex("!strcmp(model->BSIM4version, _)")
+    for n, p, _ in astlib.Hierarchy(sfunc).matches(
+        node=pat, wildcard="_"
+    ):
+        lhs = n.expr.args.exprs[0]
+        rhs = n.expr.args.exprs[1]
+        p.replace(c_ast.BinaryOp("==", lhs, rhs))
+    
+    # Unfortunately OpenVAF does not support extraction of substrings
+    # We simply compare the full string
+    pat = compiler.ccex("!strncmp(model->BSIM4version, _, _)")
+    for n, p, _ in astlib.Hierarchy(sfunc).matches(
+        node=pat, wildcard="_"
+    ):
+        lhs = n.expr.args.exprs[0]
+        rhs = n.expr.args.exprs[1]
+        p.replace(c_ast.BinaryOp("==", lhs, rhs))
+
+    # Replace copy(string) with string
+    pat = compiler.ccex("copy(_)")
+    for n, p, _ in astlib.Hierarchy(sfunc).matches(
+        node=pat, wildcard="_"
+    ):
+        s = n.args.exprs[0]
+        p.replace(s)
 
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.remove_addressof_from_call_arguments(sfunc, "ACM_SourceDrainResistances", [16, 17])
@@ -1191,7 +1234,7 @@ def customize(dstl, config):
     
     # TODO
     return
-     
+
     # StrongInversionNoiseEval()
     # Remove EffFreq = pow(freq, model->BSIM3ef); from expressions
     sne = astlib.func_def(dstl.data["ast"]["noise"], "StrongInversionNoiseEval")
@@ -1253,12 +1296,8 @@ def customize(dstl, config):
     
 def customize_post(dstl, config):
     # Prepare translator for size dependent parameters structure
-    xlat = b3sd_xlat(dstl)
-    #xlat = {}
-    #for name, data in dstl.cname["b3sd"].items():
-    #    # Get Verilog-A name, set up xlat
-    #    xlat[("sdstruct", name)] = data["vaname"]
-
+    xlat = b4sd_xlat(dstl)
+    
     # Temp function
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
 
@@ -1266,27 +1305,47 @@ def customize_post(dstl, config):
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
     # Noise function
-    nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
+    #nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
 
     # Translate size dependent parameters structure references
     var_xlat = { "pParam": "sdstruct" }
     transform.StructRefTranslator(var_xlat, xlat)(tfunc)
     transform.StructRefTranslator(var_xlat, xlat)(lfunc)
-    transform.StructRefTranslator(var_xlat, xlat)(nfunc)
-    transform.StructRefTranslator(var_xlat, xlat)(nfunc)
+    #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
+    #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
 
+    # Translate size dependent parameters structure references in instance getters and setters
+    for p in dstl.data["iptab"]:
+        # Get script
+        if p["gettable"]:
+            ckt_var, obj_var, val_var, script = p["script"]
+        elif p["settable"]:
+            value_var, obj_var, script = p["script"]
+        # obj_var->pParam -> pParam
+        for n1, p1, _ in astlib.Hierarchy(script).matches(
+            lambda node: isinstance(node, c_ast.StructRef) and 
+            isinstance(node.name, c_ast.ID) and 
+            node.name.name==obj_var and 
+            isinstance(node.field, c_ast.ID) and
+            node.field.name=="pParam"
+        ):
+            p1.replace(n1.field)
+
+        # Translate
+        transform.StructRefTranslator(var_xlat, xlat)(script)
+    
     # Remove empty ifs with i_BSIM3nqsMod for condition
     # They are not removed automatically because condition is not a constant. 
-    vn = dstl.cname["inst"]["BSIM3nqsMod"]["vaname"]
-    for n, p, _ in astlib.Hierarchy(lfunc).matches(
-        lambda node: isinstance(node, c_ast.If) and 
-        isinstance(node.cond, c_ast.ID) and 
-        node.cond.name==vn and 
-        astlib.branch_empty(node.iftrue) and 
-        astlib.branch_empty(node.iffalse)
-    ):
-        p.replace(c_ast.EmptyStatement())
-    transform.compact(lfunc)
+    # vn = dstl.cname["inst"]["BSIM3nqsMod"]["vaname"]
+    # for n, p, _ in astlib.Hierarchy(lfunc).matches(
+    #     lambda node: isinstance(node, c_ast.If) and 
+    #     isinstance(node.cond, c_ast.ID) and 
+    #     node.cond.name==vn and 
+    #     astlib.branch_empty(node.iftrue) and 
+    #     astlib.branch_empty(node.iffalse)
+    # ):
+    #     p.replace(c_ast.EmptyStatement())
+    # transform.compact(lfunc)
 
     # print(compiler.dump_c(lfunc))
     # 1/0

@@ -239,33 +239,46 @@ class StructsMixin:
 
             # Collect entries
             for ii, decl in enumerate(ast.decls):
-                # Flag fields are ignored by default
+                # Extract type
+                if decl.name=="BSIM4version":
+                    a=1
+
+                type_name = None
+                # int, double
                 if (
                     isinstance(decl.type, c_ast.TypeDecl) and
                     isinstance(decl.type.type, c_ast.IdentifierType)
+                    and decl.type.type.names[0] in [ "int", "double" ]
                 ):
-                    name = decl.name
-                    type_name = decl.type.type.names
-
-                    if not isinstance(type_name, list):
-                        print("    Ignoring", cname, "field", name, "due to unsupported type")
-                        continue
+                    type_name = decl.type.type.names[0]
                     
-                    # Unwrap
-                    type_name = type_name[0]
-                    if type_name not in [ "int", "double" ]:
-                        if self.debug>0:
-                            print("    Ignoring", cname, "field", name, "due to unsupported type")
-                        continue
-                    
-                    # Check for ignore
-                    if any([p.match(name) for p in ignore_patterns]):
-                        print("    Ignoring", cname, "field", name, "because it matches an ignore pattern")
-                        continue
+                # char*
+                if (
+                    type_name is None and
+                    isinstance(decl.type, c_ast.PtrDecl) and 
+                    isinstance(decl.type.type, c_ast.TypeDecl) and 
+                    isinstance(decl.type.type.type, c_ast.IdentifierType) and 
+                    isinstance(decl.type.type.type.names, list) and
+                    decl.type.type.type.names[0]=="char"
+                ):
+                    type_name = "char*"
 
-                    if self.debug>0:
-                        print("    Adding", cname, "field", name, "of type", type_name)
-                    self._c_add(cname, name, { "type": type_name })
+                # Get field name
+                name = decl.name
+
+                # All fields with unrecognized types are ignored
+                if type_name is None:
+                    print("    Ignoring", cname, "field", name, "due to unsupported type")
+                    continue
+
+                # Check for ignore
+                if any([p.match(name) for p in ignore_patterns]):
+                    print("    Ignoring", cname, "field", name, "because it matches an ignore pattern")
+                    continue
+
+                if self.debug>0:
+                    print("    Adding", cname, "field", name, "of type", type_name)
+                self._c_add(cname, name, { "type": type_name })
 
             # Graft entries
             if cname in self.cfg["graft_cname"]:
