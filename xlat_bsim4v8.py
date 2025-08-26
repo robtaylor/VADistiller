@@ -63,7 +63,7 @@ def config(**kwargs):
         "mask":   "bsim4/b4mask.c", 
         "setup":  "bsim4/b4set.c",  
         "temp":   "bsim4/b4temp.c",  
-        # "load":   "bsim4/b4ld.c", 
+        "load":   "bsim4/b4ld.c", 
 		# "noise":  "bsim4/b4noi.c", 
     }, 
 	# Tree patches applied to loaded files
@@ -387,11 +387,16 @@ appropriate for simulating circuits with many transistors.
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
-/* Previous vgs, vds, vbs, and vbd */
-[#state,BSIM3vgs#] = [#mod,BSIM3type#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,BSIM3vds#] = [#mod,BSIM3type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,BSIM3vbs#] = [#mod,BSIM3type#] * $limit(V(b, s_int), DEVlimitOldGet);
-[#state,BSIM3vbd#] = [#mod,BSIM3type#] * $limit(V(b, d_int), DEVlimitOldGet);
+/* Previous vgs, vds, vbs, vges, vgms, vdbs, vsbs, vses, and vdes */
+[#state,BSIM4vgs#] = [#mod,BSIM4type#] * $limit(V(g_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vds#] = [#mod,BSIM4type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vbs#] = [#mod,BSIM4type#] * $limit(V(b_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vges#] = [#mod,BSIM4type#] * $limit(V(g, s_int), DEVlimitOldGet);
+[#state,BSIM4vgms#] = [#mod,BSIM4type#] * $limit(V(gmid_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vdbs#] = [#mod,BSIM4type#] * $limit(V(db_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vsbs#] = [#mod,BSIM4type#] * $limit(V(sb_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vses#] = [#mod,BSIM4type#] * $limit(V(s, s_int), DEVlimitOldGet);
+[#state,BSIM4vdes#] = [#mod,BSIM4type#] * $limit(V(d, s_int), DEVlimitOldGet);
 
 [#inst,BSIM3von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b4sd,BSIM3k1#] * [#b4sd,BSIM3sqrtPhi#];
         """, 
@@ -414,7 +419,7 @@ end
     "code_segments": [
         ( "setup", "BSIM4setup" ), 
         ( "temp", "BSIM4temp" ), 
-        # ( "load", "BSIM4load" ), 
+        ( "load", "BSIM4load" ), 
         # ( "noise", "BSIM4noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
@@ -1215,8 +1220,6 @@ def customize(dstl, config):
         }, None
     )
 
-    return 
-
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
@@ -1378,7 +1381,7 @@ def customize_post(dstl, config):
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
 
     # Load function
-    #lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
     # Noise function
     #nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
@@ -1386,10 +1389,9 @@ def customize_post(dstl, config):
     # Translate size dependent parameters structure references
     var_xlat = { "pParam": "sdstruct" }
     transform.StructRefTranslator(var_xlat, xlat)(tfunc)
-    #transform.StructRefTranslator(var_xlat, xlat)(lfunc)
+    transform.StructRefTranslator(var_xlat, xlat)(lfunc)
     #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
-    #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
-
+    
     # Translate size dependent parameters structure references in instance getters and setters
     for p in dstl.data["iptab"]:
         # Get script
