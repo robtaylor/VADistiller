@@ -1071,7 +1071,7 @@ def customize(dstl, config):
     # Setup function
     sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
 
-    # Dereference arguments ... in all calls to DEVqmeyer
+    # Dereference arguments ... in all calls to ACM_SourceDrainResistances
     transform.remove_addressof_from_call_arguments(sfunc, "ACM_SourceDrainResistances", [16, 17])
 
     # Temp function
@@ -1091,7 +1091,7 @@ def customize(dstl, config):
     ast = astlib.func_def(dstl.data["ast"]["devsup"], "ACM_SourceDrainResistances")
     dstl.add_funcdef(ast)
 
-    # Dereference arguments ... in all calls to DEVqmeyer
+    # Dereference arguments ... in all calls to ACM_SourceDrainResistances
     transform.remove_addressof_from_call_arguments(tfunc, "ACM_SourceDrainResistances", [16, 17])
     
     # Load function
