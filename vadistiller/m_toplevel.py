@@ -64,11 +64,12 @@ class ToplevelMixin:
                 sys.exit(0)
         
         # Load function
-        self.process_load()
+        if "load" in self.data["ast"]:
+            self.process_load()
 
-        if self.cfg.get("stop_after_preprocessing", "")=="load":
-            print("Stopping")
-            sys.exit(0)
+            if self.cfg.get("stop_after_preprocessing", "")=="load":
+                print("Stopping")
+                sys.exit(0)
 
         # Noise function
         if "noise" in self.data["ast"]:

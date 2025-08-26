@@ -385,9 +385,12 @@ def compare_nodes(n1, n2, wildcard=None):
     for a in n1.attr_names:
         a1 = getattr(n1, a)
         a2 = getattr(n2, a)
+
+        # Direct comparison of attributes
         if a1 != a2:
             return False
 
+    # Compare children
     for (c1, _), (c2, _) in zip(Children(n1), Children(n2)):
         if not compare_nodes(c1, c2, wildcard):
             return False

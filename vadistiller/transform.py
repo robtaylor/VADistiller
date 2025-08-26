@@ -28,7 +28,8 @@ __all__ = [
     "find_for", "if_continue_tail_transform", 
     "unroll_for", 
     "scalarize_indexed_arrays", 
-    "remove_between_labels", "remove_gotos"
+    "remove_between_labels", "remove_gotos", 
+    "convert_pp"
 ] 
 
 def nowrap_nodes(node):
@@ -1424,3 +1425,23 @@ def remove_gotos(ast, l):
         node.name==l
     ):
         p.replace(c_ast.EmptyStatement())
+
+def convert_pp(ast, name, pre=False):
+    """
+    Converts 
+        name++ 
+    into 
+        name = name + 1
+    
+    If pre is True, converts ++name. 
+    """
+    for n, p, _ in Hierarchy(ast).matches(
+        lambda node: isinstance(node, c_ast.UnaryOp) and 
+        (node.op == "++" if pre else node.op == "p++") and
+        isinstance(node.expr, c_ast.ID) and
+        node.expr.name == name
+    ):
+        p.replace(c_ast.Assignment("=", c_ast.ID(name), 
+            c_ast.BinaryOp("+", c_ast.ID(name), c_ast.Constant("int", "1"))
+        ))
+    

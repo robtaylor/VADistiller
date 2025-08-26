@@ -54,7 +54,7 @@ def config(**kwargs):
 	# Input files
 	"input_files": {
         # tag: file
-        "devsup": "devsup.c", 
+        "b4geo":  "bsim4/b4geo.c", 
         "defs":   "bsim4/bsim4def.h", 
         "dev":    "bsim4/b4.c",  
         "param":  "bsim4/b4par.c",  
@@ -63,7 +63,7 @@ def config(**kwargs):
         "mask":   "bsim4/b4mask.c", 
         "setup":  "bsim4/b4set.c",  
         "temp":   "bsim4/b4temp.c",  
-        "load":   "bsim4/b4ld.c", 
+        # "load":   "bsim4/b4ld.c", 
 		# "noise":  "bsim4/b4noi.c", 
     }, 
 	# Tree patches applied to loaded files
@@ -85,9 +85,9 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             # Remove size dependent parameters structure cleanup
             (
 """
-            struct bsim3SizeDependParam *p = model->pSizeDependParamKnot;
+            struct bsim4SizeDependParam *p = model->pSizeDependParamKnot;
             while (p) {
-                struct bsim3SizeDependParam *next_p = p->pNext;
+                struct bsim4SizeDependParam *next_p = p->pNext;
                 FREE(p);
                 p = next_p;
             }
@@ -102,14 +102,14 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             pSizeDependParamKnot = model->pSizeDependParamKnot;
             Size_Not_Found = 1;
             while ((pSizeDependParamKnot != NULL) && Size_Not_Found) {   
-                if ((here->BSIM3l == pSizeDependParamKnot->Length)
-                      && (here->BSIM3w == pSizeDependParamKnot->Width))
+                if ((here->BSIM4l == pSizeDependParamKnot->Length)
+                    && (here->BSIM4w == pSizeDependParamKnot->Width)
+                    && (here->BSIM4nf == pSizeDependParamKnot->NFinger)) 
                 {   
                     Size_Not_Found = 0;
                     here->pParam = pSizeDependParamKnot;
                     pParam = here->pParam; /*bug-fix  */
-                }
-                else
+                } else
                 {   
                     pLastKnot = pSizeDependParamKnot;
                     pSizeDependParamKnot = pSizeDependParamKnot->pNext;
@@ -121,7 +121,7 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             # Remove size dependent parameters creation
             (
 """
-            pParam = TMALLOC(struct bsim3SizeDependParam, 1);
+            pParam = TMALLOC(struct bsim4SizeDependParam, 1);
             if (pLastKnot == NULL)
                 model->pSizeDependParamKnot = pParam;
             else
@@ -133,27 +133,12 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             ),
             # No need to do return after $fatal()
             ( "return(E_BADPARM);", ";" ), 
-            # Error calling ACM_SourceDrainResistances()
-            # No need to add return, IFerrorf(ERR_FATAL, ...) call is converted to $fatal
-            (
-"""
-            if (error)
-                return error;
-""", 
-"""
-            if (error) {
-                SPfrontEnd->IFerrorf (ERR_FATAL,
-                    "ACM_SourceDrainResistances() returned an error."
-                );
-            }
-"""
-            ), 
             # Conditions allowing printing messages only outside sensitivity analysis 
             # must always be true because we never do any sensitivity stuff. 
             ( "(!ckt->CKTcurJob) || (ckt->CKTcurJob->JOBtype < 9);", "1;" ), 
             # Remove check
             # TODO someday, but must have an option to skip it, because it takes a lot of time
-            ( "BSIM3checkModel(model, here, ckt);", "0;" )
+            ( "BSIM4checkModel(model, here, ckt);", "0;" )
         ], 
 		"load": [
 			# Make sure to initialize BSIM3qcdump and BSIM3qcheq if nqs model is not enabled. 
@@ -267,6 +252,10 @@ appropriate for simulating circuits with many transistors.
 			# JFETtype was removed when we ignored njf and pjf parameters
 			("int", "BSIM4type"), 
 		], 
+        "temp": [
+            ("int", ("createnode_d", 0)), 
+            ("int", ("createnode_s", 0)), 
+        ], 
         "noise": [
             ("double", ("sne_retval", 0)), 
         ], 
@@ -423,10 +412,10 @@ end
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
-        ( "setup", "BSIM3setup" ), 
-        ( "temp", "BSIM3temp" ), 
-        ( "load", "BSIM3load" ), 
-        # ( "noise", "BSIM3noise" ), 
+        ( "setup", "BSIM4setup" ), 
+        ( "temp", "BSIM4temp" ), 
+        # ( "load", "BSIM4load" ), 
+        # ( "noise", "BSIM4noise" ), 
     ], 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
@@ -1077,9 +1066,41 @@ def b4sd_xlat(dstl):
     return xlat
 
 def customize(dstl, config):
+    # Get C functions, transfrom then, and add them
+    # to the list of functions that will be dumped in Verilog-A
+    for name in [
+        "BSIM4NumFingerDiff", 
+        "BSIM4PAeffGeo", 
+        "BSIM4RdseffGeo", 
+        "BSIM4RdsEndIso", 
+        "BSIM4RdsEndSha"
+    ]:
+        ast = astlib.func_def(dstl.data["ast"]["b4geo"], name)
+        
+        # For BSIM4NumFingerDiff remove casts
+        if name=="BSIM4NumFingerDiff":
+            for n, p, _ in astlib.Hierarchy(ast).matches(
+                lambda node: isinstance(node, c_ast.Cast) 
+            ):
+                p.replace(n.expr)
+
+        # Dereference arguments in calls to BSIM4NumFingerDiff
+        transform.remove_addressof_from_call_arguments(ast, "BSIM4NumFingerDiff", [2, 3, 4, 5])
+
+        # Dereference arguments in calls to BSIM4RdsEndIso
+        transform.remove_addressof_from_call_arguments(ast, "BSIM4RdsEndIso", [8])
+
+        # Dereference arguments in calls to BSIM4RdsEndIso
+        transform.remove_addressof_from_call_arguments(ast, "BSIM4RdsEndSha", [8])
+
+        dstl.add_funcdef(ast)
+    
     # Setup function
     sfunc = astlib.func_def(dstl.data["ast"]["setup"], config["setup_func"])
 
+    # Dereference arguments in calls to BSIM4RdseffGeo
+    transform.remove_addressof_from_call_arguments(sfunc, "BSIM4RdseffGeo", [10])
+    
     # Remove declaration of noiseAnalGiven and all assignments
     transform.eliminate_declarations(sfunc, "noiseAnalGiven")
     transform.eliminate_assignments(sfunc, "noiseAnalGiven")
@@ -1118,11 +1139,72 @@ def customize(dstl, config):
         s = n.args.exprs[0]
         p.replace(s)
 
-    # Dereference arguments ... in all calls to DEVqmeyer
-    transform.remove_addressof_from_call_arguments(sfunc, "ACM_SourceDrainResistances", [16, 17])
+    # Set createnode_d and createnode_s flags
+    # Look for if (createnode!=0) ...
+    pat = compiler.ccblk("if (createNode!=0) _; else _;")
+    names = [ "createnode_d", "createnode_s" ]
+    ndx = 0
+    for name, (n, p, _) in zip(names, astlib.Hierarchy(sfunc).matches(
+        node=pat, wildcard="_"
+    )):
+        # Wrap in Compound, add assignment
+        p.replace(
+            c_ast.Compound([
+                n, 
+                c_ast.Assignment("=", c_ast.ID(name), c_ast.ID("createNode"))
+            ])
+        )
 
     # Temp function
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+
+    # Get function BSIM4DioIjthVjmEval
+    # Add it to the list of functions that will be dumped in Verilog-A
+    ast = astlib.func_def(dstl.data["ast"]["temp"], "BSIM4DioIjthVjmEval")
+    dstl.add_funcdef(ast)
+
+    # Dereference arguments in calls to BSIM4RdseffGeo
+    transform.remove_addressof_from_call_arguments(tfunc, "BSIM4RdseffGeo", [10])
+
+    # Dereference arguments in calls to BSIM4PAeffGeo
+    transform.remove_addressof_from_call_arguments(tfunc, "BSIM4PAeffGeo", [7, 8, 9, 10])
+
+    # Dereference arguments in calls to BSIM4DioIjthVjmEval
+    transform.remove_addressof_from_call_arguments(tfunc, "BSIM4DioIjthVjmEval", [4])
+
+    # Change i++ into i=i+1 in first matching for loop
+    transform.convert_pp(tfunc, "i")
+    
+    # Change condition for detecting internal node creation
+    pat = compiler.ccex("here->BSIM4sNodePrime != here->BSIM4sNode")
+    for n, p, _ in astlib.Hierarchy(tfunc).matches(
+        node=pat
+    ):
+        p.replace(c_ast.ID("createnode_s"))
+
+    pat = compiler.ccex("here->BSIM4dNodePrime != here->BSIM4dNode")
+    for n, p, _ in astlib.Hierarchy(tfunc).matches(
+        node=pat
+    ):
+        p.replace(c_ast.ID("createnode_d"))
+
+    # Change niter++ into niter = niter + 1
+    transform.convert_pp(tfunc, "niter")
+    
+    # Change first do-while into while
+    n, p, _ = astlib.Hierarchy(tfunc).first(
+        lambda node: isinstance(node, c_ast.DoWhile)
+    )
+    if n is not None:
+        p.replace(
+            c_ast.While(
+                c_ast.BinaryOp("||", 
+                    c_ast.BinaryOp("==", c_ast.ID("niter"), c_ast.Constant("int", "0")), 
+                    n.cond 
+                ), 
+                n.stmt
+            )
+        )
 
     # Remove declaration of size not found
     transform.eliminate_declarations(tfunc, "Size_Not_Found")
@@ -1133,14 +1215,8 @@ def customize(dstl, config):
         }, None
     )
 
-    # Get ACM_SourceDrainResistances() function, transfrom it, and add it 
-    # to the list of functions that will be dumped in Verilog-A
-    ast = astlib.func_def(dstl.data["ast"]["devsup"], "ACM_SourceDrainResistances")
-    dstl.add_funcdef(ast)
+    return 
 
-    # Dereference arguments ... in all calls to DEVqmeyer
-    transform.remove_addressof_from_call_arguments(tfunc, "ACM_SourceDrainResistances", [16, 17])
-    
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
@@ -1302,7 +1378,7 @@ def customize_post(dstl, config):
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
 
     # Load function
-    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    #lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
 
     # Noise function
     #nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
@@ -1310,7 +1386,7 @@ def customize_post(dstl, config):
     # Translate size dependent parameters structure references
     var_xlat = { "pParam": "sdstruct" }
     transform.StructRefTranslator(var_xlat, xlat)(tfunc)
-    transform.StructRefTranslator(var_xlat, xlat)(lfunc)
+    #transform.StructRefTranslator(var_xlat, xlat)(lfunc)
     #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
     #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
 
@@ -1349,3 +1425,4 @@ def customize_post(dstl, config):
 
     # print(compiler.dump_c(lfunc))
     # 1/0
+    

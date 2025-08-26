@@ -396,6 +396,17 @@ class VADump(NodeVisitor):
         """
         Handles switch statement. 
         """
+        # Go through cases, check them
+        last_num = len(node.stmt.block_items)-1
+        for num, c in enumerate(node.stmt.block_items):
+            if isinstance(c, c_ast.Break):
+                # case
+                self._check_case(c)
+            else:
+                # default, check only if it is not last
+                if num!=last_num:
+                    self._check_case(c)
+
         # stmt is always a compound holding cases
         self.ind +=2
         self.visit_children(node, placement)
@@ -424,8 +435,7 @@ class VADump(NodeVisitor):
         Case statements have a stmt member which is a list of statements. 
         """
         # stmts is a list of statements
-        self._check_case(node)
-
+        
         self.ind += 2
         self.visit_children(node, placement)
         self.ind -= 2
@@ -473,7 +483,6 @@ class VADump(NodeVisitor):
         Default case. 
         """
         # stmts is a list of statements
-        self._check_case(node)
         
         self.ind += 2
         self.visit_children(node, placement)
@@ -486,7 +495,7 @@ class VADump(NodeVisitor):
         
         if len(lst)>0 and len(lst[0])>0:
             pfx = " "*self.ind
-            txt = pfx + "default:\n"
+            txt = pfx + "default: "
             if node.stmts is not None:
                 first = True
                 txt += "begin\n"
@@ -515,6 +524,54 @@ class VADump(NodeVisitor):
         Dump a break. If any break comes through, compiler will signal an error. 
         """
         self.stack.append("break")
+
+    def visit_For(self, node, placement):
+        """
+        Dump a for loop. 
+
+        Panics if init, cond, or next are expression lists. 
+        """
+        self.ind += 2
+        self.visit_children(node, placement)
+        self.ind -= 2
+
+        self._is_exprlist(node.init)
+        self._is_exprlist(node.cond)
+        self._is_exprlist(node.next)
+
+        stmt = self.stack.pop()
+        nxt = self.stack.pop()
+        cond = self.stack.pop()
+        init = self.stack.pop()
+        
+        pfx = " "*self.ind
+        txt = pfx + "for("+init+"; "+cond+"; "+nxt+") begin\n"
+        txt += stmt + "\n"
+        txt += pfx + "end"
+
+        self.stack.append(txt)
+
+    def visit_While(self, node, placement):
+        """
+        Dump a while loop. 
+
+        Panics if cond is an expression list. 
+        """
+        self.ind += 2
+        self.visit_children(node, placement)
+        self.ind -= 2
+
+        self._is_exprlist(node.cond)
+        
+        stmt = self.stack.pop()
+        cond = self.stack.pop()
+        
+        pfx = " "*self.ind
+        txt = pfx + "while("+cond+") begin\n"
+        txt += stmt + "\n"
+        txt += pfx + "end"
+
+        self.stack.append(txt)
 
     def visit_ExprList(self, node, placement):
         """

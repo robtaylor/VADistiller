@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-67-gefa39ba29
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-08-25 10:07:05 UTC
+// Date         : 2025-08-26 11:56:45 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -39,15 +39,11 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
-//      CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
 //   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //      CKTtemp -> (None, '$temperature')
 //
 // Source files and copyright information:
-//   devsup.c
-//     Copyright 1990 Regents of the University of California.  All rights reserved.
-//     Author: 1985 Thomas L. Quarles
-//     Modified: 2000 AlansFixes
+//   bsim4/b4geo.c
 //   bsim4/bsim4def.h
 //   bsim4/b4.c
 //   bsim4/b4par.c
@@ -56,7 +52,6 @@
 //   bsim4/b4mask.c
 //   bsim4/b4set.c
 //   bsim4/b4temp.c
-//   bsim4/b4ld.c
 
 `include "constants.vams"
 `include "disciplines.vams"
@@ -1095,6 +1090,18 @@ module sp_bsim4v8(d, g, s, b);
   real BSIM4sourcePerimeter;
   real BSIM4sourceConductance;
   real BSIM4drainConductance;
+  real BSIM4sd;
+  real BSIM4sca;
+  real BSIM4scb;
+  real BSIM4scc;
+  real BSIM4sc;
+  real i_BSIM4rbdb;
+  real i_BSIM4rbsb;
+  real i_BSIM4rbpb;
+  real i_BSIM4rbps;
+  real i_BSIM4rbpd;
+  real i_BSIM4xgw;
+  real i_BSIM4ngcon;
   real BSIM4u0temp;
   real BSIM4vsattemp;
   real i_BSIM4vth0;
@@ -1109,6 +1116,12 @@ module sp_bsim4v8(d, g, s, b);
   real i_BSIM4toxp;
   real i_BSIM4coxp;
   integer BSIM4mode;
+  integer i_BSIM4trnqsMod;
+  integer i_BSIM4acnqsMod;
+  integer i_BSIM4rbodyMod;
+  integer i_BSIM4rgateMod;
+  integer i_BSIM4geoMod;
+  integer i_BSIM4rgeoMod;
   real BSIM4Vgsteff;
   real BSIM4vgs_eff;
   real BSIM4vgd_eff;
@@ -1230,16 +1243,179 @@ module sp_bsim4v8(d, g, s, b);
   integer BSIM4sourcePerimeterGiven = 0;
 
   // Model fields
+  integer BSIM4mobMod;
+  integer BSIM4capMod;
+  integer BSIM4dioMod;
+  integer BSIM4trnqsMod;
+  integer BSIM4acnqsMod;
+  integer BSIM4fnoiMod;
+  integer BSIM4tnoiMod;
+  integer BSIM4rdsMod;
+  integer BSIM4rbodyMod;
+  integer BSIM4rgateMod;
+  integer BSIM4perMod;
+  integer BSIM4rgeoMod;
+  integer BSIM4mtrlMod;
+  integer BSIM4mtrlCompatMod;
+  integer BSIM4igcMod;
+  integer BSIM4igbMod;
+  integer BSIM4tempMod;
   integer BSIM4v48intVersion;
+  real BSIM4eot;
+  real BSIM4vddeot;
+  real BSIM4toxe;
+  real BSIM4toxp;
+  real BSIM4toxm;
+  real BSIM4keta;
+  real BSIM4vbm;
+  real BSIM4kt1;
+  real BSIM4dvt2;
+  real BSIM4dvt2w;
+  real BSIM4dsub;
+  real BSIM4vth0;
+  real BSIM4eu;
+  real BSIM4ucs;
+  real BSIM4ua;
+  real BSIM4ub1;
+  real BSIM4uc;
+  real BSIM4uc1;
+  real BSIM4u0;
+  real BSIM4ute;
+  real BSIM4ucste;
+  real BSIM4voff;
+  real BSIM4etab;
+  real BSIM4agisl;
+  real BSIM4bgisl;
+  real BSIM4cgisl;
+  real BSIM4egisl;
+  real BSIM4fgisl;
+  real BSIM4kgisl;
+  real BSIM4rgisl;
+  real BSIM4aigc;
+  real BSIM4bigc;
+  real BSIM4cigc;
+  real BSIM4aigsd;
+  real BSIM4bigsd;
+  real BSIM4cigsd;
+  real BSIM4aigs;
+  real BSIM4bigs;
+  real BSIM4cigs;
+  real BSIM4aigd;
+  real BSIM4bigd;
+  real BSIM4cigd;
+  real BSIM4ijthdfwd;
+  real BSIM4ijthsfwd;
+  real BSIM4ijthdrev;
+  real BSIM4ijthsrev;
+  real BSIM4xjbvd;
+  real BSIM4xjbvs;
+  real BSIM4bvd;
+  real BSIM4bvs;
+  real BSIM4jtsd;
+  real BSIM4jtsswd;
+  real BSIM4jtsswgd;
+  real BSIM4jtweff;
+  real BSIM4njtsd;
+  real BSIM4njtsswd;
+  real BSIM4njtsswgd;
+  real BSIM4xtsd;
+  real BSIM4xtsswd;
+  real BSIM4xtsswgd;
+  real BSIM4tnjtsd;
+  real BSIM4tnjtsswd;
+  real BSIM4tnjtsswgd;
+  real BSIM4vtsd;
+  real BSIM4vtsswd;
+  real BSIM4vtsswgd;
+  real BSIM4vfb;
+  real BSIM4ckappad;
+  real BSIM4cf;
+  real BSIM4vfbcv;
+  real BSIM4dwc;
+  real BSIM4dlc;
+  real BSIM4dlcig;
+  real BSIM4dlcigd;
+  real BSIM4dwj;
+  real BSIM4dmci;
+  real BSIM4letab;
+  real BSIM4lagisl;
+  real BSIM4lbgisl;
+  real BSIM4lcgisl;
+  real BSIM4legisl;
+  real BSIM4lfgisl;
+  real BSIM4lkgisl;
+  real BSIM4lrgisl;
+  real BSIM4laigs;
+  real BSIM4lbigs;
+  real BSIM4lcigs;
+  real BSIM4laigd;
+  real BSIM4lbigd;
+  real BSIM4lcigd;
+  real BSIM4wagisl;
+  real BSIM4wbgisl;
+  real BSIM4wcgisl;
+  real BSIM4wegisl;
+  real BSIM4wfgisl;
+  real BSIM4wkgisl;
+  real BSIM4wrgisl;
+  real BSIM4waigs;
+  real BSIM4wbigs;
+  real BSIM4wcigs;
+  real BSIM4waigd;
+  real BSIM4wbigd;
+  real BSIM4wcigd;
+  real BSIM4pagisl;
+  real BSIM4pbgisl;
+  real BSIM4pcgisl;
+  real BSIM4pegisl;
+  real BSIM4pfgisl;
+  real BSIM4pkgisl;
+  real BSIM4prgisl;
+  real BSIM4paigs;
+  real BSIM4pbigs;
+  real BSIM4pcigs;
+  real BSIM4paigd;
+  real BSIM4pbigd;
+  real BSIM4pcigd;
   real BSIM4tnom;
+  real BSIM4cgso;
+  real BSIM4cgdo;
+  real BSIM4cgbo;
   real BSIM4cFringOut;
   real BSIM4cFringMax;
+  real BSIM4DjctSatCurDensity;
+  real BSIM4DjctSidewallSatCurDensity;
+  real BSIM4DjctGateSidewallSatCurDensity;
+  real BSIM4SbulkJctPotential;
+  real BSIM4DbulkJctPotential;
+  real BSIM4DbulkJctBotGradingCoeff;
+  real BSIM4DbulkJctSideGradingCoeff;
+  real BSIM4SbulkJctGateSideGradingCoeff;
+  real BSIM4DbulkJctGateSideGradingCoeff;
+  real BSIM4SsidewallJctPotential;
+  real BSIM4DsidewallJctPotential;
+  real BSIM4SGatesidewallJctPotential;
+  real BSIM4DGatesidewallJctPotential;
+  real BSIM4DunitAreaJctCap;
+  real BSIM4SunitLengthSidewallJctCap;
+  real BSIM4DunitLengthSidewallJctCap;
+  real BSIM4SunitLengthGateSidewallJctCap;
+  real BSIM4DunitLengthGateSidewallJctCap;
+  real BSIM4DjctEmissionCoeff;
+  real BSIM4DjctTempExponent;
   real BSIM4njtsstemp;
   real BSIM4njtsswstemp;
   real BSIM4njtsswgstemp;
   real BSIM4njtsdtemp;
   real BSIM4njtsswdtemp;
   real BSIM4njtsswgdtemp;
+  real BSIM4Llc;
+  real BSIM4Lwc;
+  real BSIM4Lwlc;
+  real BSIM4Wlc;
+  real BSIM4Wwc;
+  real BSIM4Wwlc;
+  real BSIM4wpemod;
   real BSIM4Eg0;
   real BSIM4vtm;
   real BSIM4vtm0;
@@ -1269,6 +1445,9 @@ module sp_bsim4v8(d, g, s, b);
   real BSIM4DunitLengthSidewallTempJctCap;
   real BSIM4SunitLengthGateSidewallTempJctCap;
   real BSIM4DunitLengthGateSidewallTempJctCap;
+  real BSIM4oxideTrapDensityA;
+  real BSIM4oxideTrapDensityB;
+  real BSIM4gidlclamp;
   integer BSIM4type;
   integer BSIM4tnomGiven = 0;
 
@@ -1634,572 +1813,10 @@ module sp_bsim4v8(d, g, s, b);
   real Vtmeot;
   real vbieot;
   integer i;
+  integer createnode_d;
+  integer createnode_s;
 
   // Device load locals
-  integer limited;
-  real ceqgstot;
-  real dgstot_dvd;
-  real dgstot_dvg;
-  real dgstot_dvs;
-  real dgstot_dvb;
-  real ceqgdtot;
-  real dgdtot_dvd;
-  real dgdtot_dvg;
-  real dgdtot_dvs;
-  real dgdtot_dvb;
-  real gstot;
-  real gstotd;
-  real gstotg;
-  real gstots;
-  real gstotb;
-  real gspr;
-  real Rs;
-  real Rd;
-  real gdtot;
-  real gdtotd;
-  real gdtotg;
-  real gdtots;
-  real gdtotb;
-  real gdpr;
-  real vgs_eff;
-  real vgd_eff;
-  real dvgs_eff_dvg;
-  real dvgd_eff_dvg;
-  real dRs_dvg;
-  real dRd_dvg;
-  real dRs_dvb;
-  real dRd_dvb;
-  real dT0_dvg;
-  real dT1_dvb;
-  real dT3_dvg;
-  real dT3_dvb;
-  real vses;
-  real vdes;
-  real vdedo;
-  real delvses;
-  real delvded;
-  real delvdes;
-  real Isestot;
-  real cseshat;
-  real Idedtot;
-  real cdedhat;
-  real geltd;
-  real load_gcrg;
-  real gcrgg;
-  real gcrgd;
-  real gcrgs;
-  real gcrgb;
-  real ceqgcrg;
-  real vges;
-  real vgms;
-  real vgedo;
-  real vgmdo;
-  real vged;
-  real vgmd;
-  real delvged;
-  real delvgmd;
-  real delvges;
-  real delvgms;
-  real vgmb;
-  real gcgmgmb;
-  real gcgmdb;
-  real gcgmsb;
-  real gcdgmb;
-  real gcsgmb;
-  real gcgmbb;
-  real gcbgmb;
-  real qgmb;
-  real qgmid;
-  real ceqqgmid;
-  real vbd;
-  real load_vbs;
-  real load_vds;
-  real vgb;
-  real vgd;
-  real load_vgs;
-  real vgdo;
-  real vdbs;
-  real vdbd;
-  real vsbs;
-  real vsbdo;
-  real vsbd;
-  real delvdbs;
-  real delvdbd;
-  real delvsbs;
-  real delvbd_jct;
-  real delvbs_jct;
-  real vbs_jct;
-  real vbd_jct;
-  real load_SourceSatCurrent;
-  real load_DrainSatCurrent;
-  real qgb;
-  real von;
-  real VgstNVt;
-  real ExpVgst;
-  real ceqqb;
-  real ceqqd;
-  real ceqqg;
-  real ceqqjd;
-  real ceqqjs;
-  real ceq;
-  real geq;
-  real cdrain;
-  real ceqdrn;
-  real ceqbd;
-  real ceqbs;
-  real ceqjd;
-  real ceqjs;
-  real gjbd;
-  real gjbs;
-  real czbd;
-  real czbdsw;
-  real czbdswg;
-  real czbs;
-  real czbssw;
-  real czbsswg;
-  real evbd;
-  real evbs;
-  real arg;
-  real sarg;
-  real delvbd;
-  real delvbs;
-  real Vfbeff;
-  real dVfbeff_dVg;
-  real dVfbeff_dVb;
-  real V3;
-  real V4;
-  real gcgbb;
-  real gcdbb;
-  real gcsbb;
-  real gcbbb;
-  real gcdbdb;
-  real gcsbsb;
-  real MJD;
-  real MJSWD;
-  real MJSWGD;
-  real MJS;
-  real MJSWS;
-  real MJSWGS;
-  real qgate;
-  real qbulk;
-  real qdrn;
-  real qsrc;
-  real cqgate;
-  real cqbody;
-  real cqdrn;
-  real Vdb;
-  real Vds;
-  real Vgs;
-  real Vbs;
-  real Gmbs;
-  real FwdSum;
-  real RevSum;
-  real Igidl;
-  real Ggidld;
-  real Ggidlg;
-  real Ggidlb;
-  real Voxacc;
-  real dVoxacc_dVg;
-  real dVoxacc_dVb;
-  real Voxdepinv;
-  real dVoxdepinv_dVg;
-  real dVoxdepinv_dVd;
-  real dVoxdepinv_dVb;
-  real VxNVt;
-  real ExpVxNVt;
-  real Vaux;
-  real dVaux_dVg;
-  real dVaux_dVd;
-  real dVaux_dVb;
-  real Igc;
-  real dIgc_dVg;
-  real dIgc_dVd;
-  real dIgc_dVb;
-  real Igcs;
-  real dIgcs_dVg;
-  real dIgcs_dVd;
-  real dIgcs_dVb;
-  real Igcd;
-  real dIgcd_dVg;
-  real dIgcd_dVd;
-  real dIgcd_dVb;
-  real Igs;
-  real dIgs_dVg;
-  real dIgs_dVs;
-  real Igd;
-  real dIgd_dVg;
-  real dIgd_dVd;
-  real Igbacc;
-  real dIgbacc_dVg;
-  real dIgbacc_dVb;
-  real Igbinv;
-  real dIgbinv_dVg;
-  real dIgbinv_dVd;
-  real dIgbinv_dVb;
-  real Pigcd;
-  real dPigcd_dVg;
-  real dPigcd_dVd;
-  real dPigcd_dVb;
-  real Istoteq;
-  real gIstotg;
-  real gIstotd;
-  real gIstots;
-  real gIstotb;
-  real Idtoteq;
-  real gIdtotg;
-  real gIdtotd;
-  real gIdtots;
-  real gIdtotb;
-  real Ibtoteq;
-  real gIbtotg;
-  real gIbtotd;
-  real gIbtots;
-  real gIbtotb;
-  real Igtoteq;
-  real gIgtotg;
-  real gIgtotd;
-  real gIgtots;
-  real gIgtotb;
-  real Igstot;
-  real cgshat;
-  real Igdtot;
-  real cgdhat;
-  real Igbtot;
-  real cgbhat;
-  real load_Vgs_eff;
-  real Vfb;
-  real load_Vth_NarrowW;
-  real Phis;
-  real dPhis_dVb;
-  real sqrtPhis;
-  real dsqrtPhis_dVb;
-  real load_Vth;
-  real dVth_dVb;
-  real dVth_dVd;
-  real Vgst;
-  real dVgst_dVg;
-  real dVgst_dVb;
-  real dVgs_eff_dVg;
-  real load_Nvtms;
-  real load_Nvtmd;
-  real Vtm;
-  real load_Vtm0;
-  real load_n;
-  real dn_dVb;
-  real dn_dVd;
-  real load_voffcv;
-  real load_noff;
-  real dnoff_dVd;
-  real dnoff_dVb;
-  real load_V0;
-  real CoxWLcen;
-  real QovCox;
-  real LINK;
-  real DeltaPhi;
-  real dDeltaPhi_dVg;
-  real VgDP;
-  real dVgDP_dVg;
-  real Cox;
-  real Tox;
-  real load_Tcen;
-  real dTcen_dVg;
-  real dTcen_dVd;
-  real dTcen_dVb;
-  real Ccen;
-  real Coxeff;
-  real dCoxeff_dVd;
-  real dCoxeff_dVg;
-  real dCoxeff_dVb;
-  real Denomi;
-  real dDenomi_dVg;
-  real dDenomi_dVd;
-  real dDenomi_dVb;
-  real ueff;
-  real dueff_dVg;
-  real dueff_dVd;
-  real dueff_dVb;
-  real Esat;
-  real Vdsat;
-  real EsatL;
-  real dEsatL_dVg;
-  real dEsatL_dVd;
-  real dEsatL_dVb;
-  real dVdsat_dVg;
-  real dVdsat_dVb;
-  real dVdsat_dVd;
-  real Vasat;
-  real dAlphaz_dVg;
-  real dAlphaz_dVb;
-  real dVasat_dVg;
-  real dVasat_dVb;
-  real dVasat_dVd;
-  real Va;
-  real dVa_dVd;
-  real dVa_dVg;
-  real dVa_dVb;
-  real Vbseff;
-  real dVbseff_dVb;
-  real VbseffCV;
-  real dVbseffCV_dVb;
-  real VgsteffVth;
-  real dT11_dVg;
-  real Arg1;
-  real One_Third_CoxWL;
-  real Two_Third_CoxWL;
-  real Alphaz;
-  real CoxWL;
-  real load_T0;
-  real dT0_dVg;
-  real dT0_dVd;
-  real dT0_dVb;
-  real load_T1;
-  real dT1_dVg;
-  real dT1_dVd;
-  real dT1_dVb;
-  real load_T2;
-  real dT2_dVg;
-  real dT2_dVd;
-  real dT2_dVb;
-  real load_T3;
-  real dT3_dVg;
-  real dT3_dVd;
-  real dT3_dVb;
-  real load_T4;
-  real dT4_dVd;
-  real dT4_dVb;
-  real load_T5;
-  real dT5_dVg;
-  real dT5_dVd;
-  real dT5_dVb;
-  real load_T6;
-  real dT6_dVg;
-  real dT6_dVd;
-  real dT6_dVb;
-  real load_T7;
-  real dT7_dVg;
-  real dT7_dVd;
-  real dT7_dVb;
-  real load_T8;
-  real dT8_dVg;
-  real dT8_dVd;
-  real dT8_dVb;
-  real load_T9;
-  real dT9_dVg;
-  real dT9_dVd;
-  real dT9_dVb;
-  real load_T10;
-  real dT10_dVg;
-  real dT10_dVb;
-  real dT10_dVd;
-  real load_T11;
-  real T12;
-  real T13;
-  real T14;
-  real load_tmp;
-  real Abulk;
-  real dAbulk_dVb;
-  real Abulk0;
-  real dAbulk0_dVb;
-  real Cclm;
-  real dCclm_dVg;
-  real dCclm_dVd;
-  real dCclm_dVb;
-  real FP;
-  real dFP_dVg;
-  real PvagTerm;
-  real dPvagTerm_dVg;
-  real dPvagTerm_dVd;
-  real dPvagTerm_dVb;
-  real VADITS;
-  real dVADITS_dVg;
-  real dVADITS_dVd;
-  real load_Lpe_Vb;
-  real dDITS_Sft_dVb;
-  real dDITS_Sft_dVd;
-  real DITS_Sft2;
-  real dDITS_Sft2_dVd;
-  real VACLM;
-  real dVACLM_dVg;
-  real dVACLM_dVd;
-  real dVACLM_dVb;
-  real VADIBL;
-  real dVADIBL_dVg;
-  real dVADIBL_dVd;
-  real dVADIBL_dVb;
-  real Xdep;
-  real dXdep_dVb;
-  real load_lt1;
-  real dlt1_dVb;
-  real load_ltw;
-  real dltw_dVb;
-  real load_Delt_vth;
-  real dDelt_vth_dVb;
-  real load_Theta0;
-  real dTheta0_dVb;
-  real TempRatio;
-  real load_tmp1;
-  real load_tmp2;
-  real load_tmp3;
-  real tmp4;
-  real DIBL_Sft;
-  real dDIBL_Sft_dVd;
-  real Lambda;
-  real dLambda_dVg;
-  real load_a1;
-  real ScalingFactor;
-  real load_Vgsteff;
-  real dVgsteff_dVg;
-  real dVgsteff_dVd;
-  real dVgsteff_dVb;
-  real Vdseff;
-  real dVdseff_dVg;
-  real dVdseff_dVd;
-  real dVdseff_dVb;
-  real VdseffCV;
-  real dVdseffCV_dVg;
-  real dVdseffCV_dVd;
-  real dVdseffCV_dVb;
-  real diffVds;
-  real dAbulk_dVg;
-  real beta;
-  real dbeta_dVg;
-  real dbeta_dVd;
-  real dbeta_dVb;
-  real gche;
-  real dgche_dVg;
-  real dgche_dVd;
-  real dgche_dVb;
-  real fgche1;
-  real dfgche1_dVg;
-  real dfgche1_dVd;
-  real dfgche1_dVb;
-  real fgche2;
-  real dfgche2_dVg;
-  real dfgche2_dVd;
-  real dfgche2_dVb;
-  real Idl;
-  real dIdl_dVg;
-  real dIdl_dVd;
-  real dIdl_dVb;
-  real Idsa;
-  real dIdsa_dVg;
-  real dIdsa_dVd;
-  real dIdsa_dVb;
-  real Ids;
-  real Gm;
-  real Gds;
-  real Gmb;
-  real devbs_dvb;
-  real devbd_dvb;
-  real Isub;
-  real Gbd;
-  real Gbg;
-  real Gbb;
-  real VASCBE;
-  real dVASCBE_dVg;
-  real dVASCBE_dVd;
-  real dVASCBE_dVb;
-  real CoxeffWovL;
-  real Rds;
-  real dRds_dVg;
-  real dRds_dVb;
-  real WVCox;
-  real WVCoxRds;
-  real Vgst2Vtm;
-  real VdsatCV;
-  real Leff;
-  real Weff;
-  real dWeff_dVg;
-  real dWeff_dVb;
-  real AbulkCV;
-  real dAbulkCV_dVb;
-  real qcheq;
-  real load_qdef;
-  real cqdef;
-  real cqcheq;
-  real dxpart;
-  real sxpart;
-  real ggtg;
-  real ggtd;
-  real ggts;
-  real ggtb;
-  real ddxpart_dVd;
-  real ddxpart_dVg;
-  real ddxpart_dVb;
-  real ddxpart_dVs;
-  real dsxpart_dVd;
-  real dsxpart_dVg;
-  real dsxpart_dVb;
-  real dsxpart_dVs;
-  real gbspsp;
-  real gbbdp;
-  real gbbsp;
-  real gbspg;
-  real gbspb;
-  real gbspdp;
-  real gbdpdp;
-  real gbdpg;
-  real gbdpb;
-  real gbdpsp;
-  real qgdo;
-  real qgso;
-  real load_cgdo;
-  real load_cgso;
-  real Cgg;
-  real Cgd;
-  real Cgb;
-  real Cdg;
-  real Cdd;
-  real Cds;
-  real Csg;
-  real Csd;
-  real Css;
-  real Csb;
-  real Cbg;
-  real Cbd;
-  real Cbb;
-  real Cgg1;
-  real Cgd1;
-  real Cgb1;
-  real Cbg1;
-  real Cbb1;
-  real Cbd1;
-  real Qac0;
-  real Qsub0;
-  real dQac0_dVg;
-  real dQac0_dVb;
-  real dQsub0_dVg;
-  real dQsub0_dVd;
-  real dQsub0_dVb;
-  real ggidld;
-  real ggidlg;
-  real ggidlb;
-  real ggislg;
-  real ggislb;
-  real ggisls;
-  real Igisl;
-  real Ggislg;
-  real Ggislb;
-  real Ggisls;
-  real Nvtmrss;
-  real Nvtmrssws;
-  real Nvtmrsswgs;
-  real Nvtmrsd;
-  real Nvtmrsswd;
-  real Nvtmrsswgd;
-  real vs;
-  real Fsevl;
-  real dvs_dVg;
-  real dvs_dVd;
-  real dvs_dVb;
-  real dFsevl_dVg;
-  real dFsevl_dVd;
-  real dFsevl_dVb;
-  real vgdx;
-  real vgsx;
-  real load_epssub;
-  real load_toxe;
-  real load_epsrox;
 
   // Device noise locals
 
@@ -2214,55 +1831,483 @@ module sp_bsim4v8(d, g, s, b);
   real cpscale = $simparam("scale", 1);
 
   // Evaluation constants
-  real lc_gmin = 0;
 
   // Translated function definitions
-  analog function integer ACM_SourceDrainResistances;
-    input ACM, LD, LDIF, HDIF, WMLT, w, XW, RSH, drainSquaresGiven, RD, RDC, drainSquares, sourceSquaresGiven, RS, RSC, sourceSquares;
-    inout drainResistance, sourceResistance;
-    integer ACM;
-    real LD;
-    real LDIF;
-    real HDIF;
-    real WMLT;
-    real w;
-    real XW;
-    real RSH;
-    integer drainSquaresGiven;
-    real RD;
-    real RDC;
-    real drainSquares;
-    integer sourceSquaresGiven;
-    real RS;
-    real RSC;
-    real sourceSquares;
-    real drainResistance;
-    real sourceResistance;
+  analog function integer BSIM4NumFingerDiff;
+    input nf, minSD;
+    inout nuIntD, nuEndD, nuIntS, nuEndS;
+    real nf;
+    integer minSD;
+    real nuIntD;
+    real nuEndD;
+    real nuIntS;
+    real nuEndS;
+    integer NF;
     begin
-      case (ACM)
-        1, 
-        11: begin
-          drainResistance = (LD+LDIF)/(w*WMLT+XW)*RD+RSH*drainSquares+RDC;
-          sourceResistance = (LD+LDIF)/(w*WMLT+XW)*RS+RSH*sourceSquares+RSC;
+      NF = nf;
+      if (NF%2!=0) begin
+        nuEndS = 1.0;
+        nuEndD = nuEndS;
+        nuIntS = 2.0*(((nf-1.0)/2.0>0.0) ? ((nf-1.0)/2.0) : (0.0));
+        nuIntD = nuIntS;
+      end else if (minSD==1) begin
+        nuEndD = 2.0;
+        nuIntD = 2.0*((nf/2.0-1.0>0.0) ? (nf/2.0-1.0) : (0.0));
+        nuEndS = 0.0;
+        nuIntS = nf;
+      end else begin
+        nuEndD = 0.0;
+        nuIntD = nf;
+        nuEndS = 2.0;
+        nuIntS = 2.0*((nf/2.0-1.0>0.0) ? (nf/2.0-1.0) : (0.0));
+      end
+      BSIM4NumFingerDiff = 0;
+    end
+  endfunction
+
+  analog function integer BSIM4PAeffGeo;
+    input nf, geo, minSD, Weffcj, DMCG, DMCI, DMDG;
+    inout Ps, Pd, As, Ad;
+    real nf;
+    integer geo;
+    integer minSD;
+    real Weffcj;
+    real DMCG;
+    real DMCI;
+    real DMDG;
+    real Ps;
+    real Pd;
+    real As;
+    real Ad;
+    real T0;
+    real T1;
+    real T2;
+    real ADiso;
+    real ADsha;
+    real ADmer;
+    real ASiso;
+    real ASsha;
+    real ASmer;
+    real PDiso;
+    real PDsha;
+    real PDmer;
+    real PSiso;
+    real PSsha;
+    real PSmer;
+    real nuIntD;
+    real nuEndD;
+    real nuIntS;
+    real nuEndS;
+    begin
+      nuIntD = 0.0;
+      nuEndD = 0.0;
+      nuIntS = 0.0;
+      nuEndS = 0.0;
+      if (geo<9) begin
+        BSIM4NumFingerDiff(nf, minSD, nuIntD, nuEndD, nuIntS, nuEndS);
+      end
+      T0 = DMCG+DMCI;
+      T1 = DMCG+DMCG;
+      T2 = DMDG+DMDG;
+      PDiso = T0+T0+Weffcj;
+      PSiso = PDiso;
+      PDsha = T1;
+      PSsha = PDsha;
+      PDmer = T2;
+      PSmer = PDmer;
+      ADiso = T0*Weffcj;
+      ASiso = ADiso;
+      ADsha = DMCG*Weffcj;
+      ASsha = ADsha;
+      ADmer = DMDG*Weffcj;
+      ASmer = ADmer;
+      case (geo)
+        0: begin
+          Ps = nuEndS*PSiso+nuIntS*PSsha;
+          Pd = nuEndD*PDiso+nuIntD*PDsha;
+          As = nuEndS*ASiso+nuIntS*ASsha;
+          Ad = nuEndD*ADiso+nuIntD*ADsha;
         end
-        2, 
-        12, 
-        3, 
-        13: begin
-          if (drainSquaresGiven) begin
-            drainResistance = (LD+LDIF)/(w*WMLT+XW)*RD+RSH*drainSquares+RDC;
-          end else begin
-            drainResistance = ((LD+LDIF)*RD+HDIF*WMLT*RSH)/(w*WMLT+XW)+RDC;
-          end
-          if (sourceSquaresGiven) begin
-            sourceResistance = (LD+LDIF)/(w*WMLT+XW)*RS+RSH*sourceSquares+RSC;
-          end else begin
-            sourceResistance = ((LD+LDIF)*RS+HDIF*WMLT*RSH)/(w*WMLT+XW)+RSC;
-          end
+        1: begin
+          Ps = nuEndS*PSiso+nuIntS*PSsha;
+          Pd = (nuEndD+nuIntD)*PDsha;
+          As = nuEndS*ASiso+nuIntS*ASsha;
+          Ad = (nuEndD+nuIntD)*ADsha;
+        end
+        2: begin
+          Ps = (nuEndS+nuIntS)*PSsha;
+          Pd = nuEndD*PDiso+nuIntD*PDsha;
+          As = (nuEndS+nuIntS)*ASsha;
+          Ad = nuEndD*ADiso+nuIntD*ADsha;
+        end
+        3: begin
+          Ps = (nuEndS+nuIntS)*PSsha;
+          Pd = (nuEndD+nuIntD)*PDsha;
+          As = (nuEndS+nuIntS)*ASsha;
+          Ad = (nuEndD+nuIntD)*ADsha;
+        end
+        4: begin
+          Ps = nuEndS*PSiso+nuIntS*PSsha;
+          Pd = nuEndD*PDmer+nuIntD*PDsha;
+          As = nuEndS*ASiso+nuIntS*ASsha;
+          Ad = nuEndD*ADmer+nuIntD*ADsha;
+        end
+        5: begin
+          Ps = (nuEndS+nuIntS)*PSsha;
+          Pd = nuEndD*PDmer+nuIntD*PDsha;
+          As = (nuEndS+nuIntS)*ASsha;
+          Ad = nuEndD*ADmer+nuIntD*ADsha;
+        end
+        6: begin
+          Ps = nuEndS*PSmer+nuIntS*PSsha;
+          Pd = nuEndD*PDiso+nuIntD*PDsha;
+          As = nuEndS*ASmer+nuIntS*ASsha;
+          Ad = nuEndD*ADiso+nuIntD*ADsha;
+        end
+        7: begin
+          Ps = nuEndS*PSmer+nuIntS*PSsha;
+          Pd = (nuEndD+nuIntD)*PDsha;
+          As = nuEndS*ASmer+nuIntS*ASsha;
+          Ad = (nuEndD+nuIntD)*ADsha;
+        end
+        8: begin
+          Ps = nuEndS*PSmer+nuIntS*PSsha;
+          Pd = nuEndD*PDmer+nuIntD*PDsha;
+          As = nuEndS*ASmer+nuIntS*ASsha;
+          Ad = nuEndD*ADmer+nuIntD*ADsha;
+        end
+        9: begin
+          Ps = PSiso+(nf-1.0)*PSsha;
+          Pd = nf*PDsha;
+          As = ASiso+(nf-1.0)*ASsha;
+          Ad = nf*ADsha;
+        end
+        10: begin
+          Ps = nf*PSsha;
+          Pd = PDiso+(nf-1.0)*PDsha;
+          As = nf*ASsha;
+          Ad = ADiso+(nf-1.0)*ADsha;
+        end
+        default: begin
+          $warning("Specified GEO = %d not matched", geo);
         end
       endcase
 
-      ACM_SourceDrainResistances = 0;
+      BSIM4PAeffGeo = 0;
+    end
+  endfunction
+
+  analog function integer BSIM4RdseffGeo;
+    input nf, geo, rgeo, minSD, Weffcj, Rsh, DMCG, DMCI, DMDG, Type;
+    inout Rtot;
+    real nf;
+    integer geo;
+    integer rgeo;
+    integer minSD;
+    real Weffcj;
+    real Rsh;
+    real DMCG;
+    real DMCI;
+    real DMDG;
+    integer Type;
+    real Rtot;
+    real Rint;
+    real Rend;
+    real nuIntD;
+    real nuEndD;
+    real nuIntS;
+    real nuEndS;
+    begin
+      Rint = 0.0;
+      Rend = 0.0;
+      nuIntD = 0.0;
+      nuEndD = 0.0;
+      nuIntS = 0.0;
+      nuEndS = 0.0;
+      if (geo<9) begin
+        BSIM4NumFingerDiff(nf, minSD, nuIntD, nuEndD, nuIntS, nuEndS);
+        if (Type==1) begin
+          if (nuIntS==0.0) begin
+            Rint = 0.0;
+          end else begin
+            Rint = Rsh*DMCG/(Weffcj*nuIntS);
+          end
+        end else if (nuIntD==0.0) begin
+          Rint = 0.0;
+        end else begin
+          Rint = Rsh*DMCG/(Weffcj*nuIntD);
+        end
+      end
+      case (geo)
+        0: begin
+          if (Type==1) begin
+            BSIM4RdsEndIso(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndS, rgeo, 1, Rend);
+          end else begin
+            BSIM4RdsEndIso(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndD, rgeo, 0, Rend);
+          end
+        end
+        1: begin
+          if (Type==1) begin
+            BSIM4RdsEndIso(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndS, rgeo, 1, Rend);
+          end else begin
+            BSIM4RdsEndSha(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndD, rgeo, 0, Rend);
+          end
+        end
+        2: begin
+          if (Type==1) begin
+            BSIM4RdsEndSha(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndS, rgeo, 1, Rend);
+          end else begin
+            BSIM4RdsEndIso(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndD, rgeo, 0, Rend);
+          end
+        end
+        3: begin
+          if (Type==1) begin
+            BSIM4RdsEndSha(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndS, rgeo, 1, Rend);
+          end else begin
+            BSIM4RdsEndSha(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndD, rgeo, 0, Rend);
+          end
+        end
+        4: begin
+          if (Type==1) begin
+            BSIM4RdsEndIso(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndS, rgeo, 1, Rend);
+          end else begin
+            Rend = Rsh*DMDG/Weffcj;
+          end
+        end
+        5: begin
+          if (Type==1) begin
+            BSIM4RdsEndSha(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndS, rgeo, 1, Rend);
+          end else begin
+            Rend = Rsh*DMDG/(Weffcj*nuEndD);
+          end
+        end
+        6: begin
+          if (Type==1) begin
+            Rend = Rsh*DMDG/Weffcj;
+          end else begin
+            BSIM4RdsEndIso(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndD, rgeo, 0, Rend);
+          end
+        end
+        7: begin
+          if (Type==1) begin
+            Rend = Rsh*DMDG/(Weffcj*nuEndS);
+          end else begin
+            BSIM4RdsEndSha(Weffcj, Rsh, DMCG, DMCI, DMDG, nuEndD, rgeo, 0, Rend);
+          end
+        end
+        8: begin
+          Rend = Rsh*DMDG/Weffcj;
+        end
+        9: begin
+          if (Type==1) begin
+            Rend = 0.5*Rsh*DMCG/Weffcj;
+            if (nf==2.0) begin
+              Rint = 0.0;
+            end else begin
+              Rint = Rsh*DMCG/(Weffcj*(nf-2.0));
+            end
+          end else begin
+            Rend = 0.0;
+            Rint = Rsh*DMCG/(Weffcj*nf);
+          end
+        end
+        10: begin
+          if (Type==1) begin
+            Rend = 0.0;
+            Rint = Rsh*DMCG/(Weffcj*nf);
+          end else begin
+            Rend = 0.5*Rsh*DMCG/Weffcj;
+            if (nf==2.0) begin
+              Rint = 0.0;
+            end else begin
+              Rint = Rsh*DMCG/(Weffcj*(nf-2.0));
+            end
+          end
+        end
+        default: begin
+          $warning("Specified GEO = %d not matched", geo);
+        end
+      endcase
+
+      if (Rint<=0.0) begin
+        Rtot = Rend;
+      end else if (Rend<=0.0) begin
+        Rtot = Rint;
+      end else begin
+        Rtot = Rint*Rend/(Rint+Rend);
+      end
+      if (Rtot==0.0) begin
+        $warning("Zero resistance returned from RdseffGeo");
+      end
+      BSIM4RdseffGeo = 0;
+    end
+  endfunction
+
+  analog function integer BSIM4RdsEndIso;
+    input Weffcj, Rsh, DMCG, DMCI, DMDG, nuEnd, rgeo, Type;
+    inout Rend;
+    real Weffcj;
+    real Rsh;
+    real DMCG;
+    real DMCI;
+    real DMDG;
+    real nuEnd;
+    integer rgeo;
+    integer Type;
+    real Rend;
+    begin
+      if (Type==1) begin
+        case (rgeo)
+          1, 
+          2, 
+          5: begin
+            if (nuEnd==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*DMCG/(Weffcj*nuEnd);
+            end
+          end
+          3, 
+          4, 
+          6: begin
+            if (DMCG+DMCI==0.0) begin
+              $warning("(DMCG + DMCI) can not be equal to zero");
+            end
+            if (nuEnd==0.0||DMCG+DMCI==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*Weffcj/(3.0*nuEnd*(DMCG+DMCI));
+            end
+          end
+          default: begin
+            $warning("Specified RGEO = %d not matched", rgeo);
+          end
+        endcase
+
+      end else begin
+        case (rgeo)
+          1, 
+          3, 
+          7: begin
+            if (nuEnd==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*DMCG/(Weffcj*nuEnd);
+            end
+          end
+          2, 
+          4, 
+          8: begin
+            if (DMCG+DMCI==0.0) begin
+              $warning("(DMCG + DMCI) can not be equal to zero");
+            end
+            if (nuEnd==0.0||DMCG+DMCI==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*Weffcj/(3.0*nuEnd*(DMCG+DMCI));
+            end
+          end
+          default: begin
+            $warning("Specified RGEO = %d not matched", rgeo);
+          end
+        endcase
+
+      end
+      BSIM4RdsEndIso = 0;
+    end
+  endfunction
+
+  analog function integer BSIM4RdsEndSha;
+    input Weffcj, Rsh, DMCG, DMCI, DMDG, nuEnd, rgeo, Type;
+    inout Rend;
+    real Weffcj;
+    real Rsh;
+    real DMCG;
+    real DMCI;
+    real DMDG;
+    real nuEnd;
+    integer rgeo;
+    integer Type;
+    real Rend;
+    begin
+      if (Type==1) begin
+        case (rgeo)
+          1, 
+          2, 
+          5: begin
+            if (nuEnd==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*DMCG/(Weffcj*nuEnd);
+            end
+          end
+          3, 
+          4, 
+          6: begin
+            if (DMCG==0.0) begin
+              $warning("DMCG can not be equal to zero");
+            end
+            if (nuEnd==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*Weffcj/(6.0*nuEnd*DMCG);
+            end
+          end
+          default: begin
+            $warning("Specified RGEO = %d not matched", rgeo);
+          end
+        endcase
+
+      end else begin
+        case (rgeo)
+          1, 
+          3, 
+          7: begin
+            if (nuEnd==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*DMCG/(Weffcj*nuEnd);
+            end
+          end
+          2, 
+          4, 
+          8: begin
+            if (DMCG==0.0) begin
+              $warning("DMCG can not be equal to zero");
+            end
+            if (nuEnd==0.0) begin
+              Rend = 0.0;
+            end else begin
+              Rend = Rsh*Weffcj/(6.0*nuEnd*DMCG);
+            end
+          end
+          default: begin
+            $warning("Specified RGEO = %d not matched", rgeo);
+          end
+        endcase
+
+      end
+      BSIM4RdsEndSha = 0;
+    end
+  endfunction
+
+  analog function integer BSIM4DioIjthVjmEval;
+    input Nvtm, Ijth, Isb, XExpBV;
+    inout Vjm;
+    real Nvtm;
+    real Ijth;
+    real Isb;
+    real XExpBV;
+    real Vjm;
+    real Tb;
+    real Tc;
+    real EVjmovNv;
+    begin
+      Tc = XExpBV;
+      Tb = 1.0+Ijth/Isb-Tc;
+      EVjmovNv = 0.5*(Tb+sqrt(Tb*Tb+4.0*Tc));
+      Vjm = Nvtm*ln(EVjmovNv);
+      BSIM4DioIjthVjmEval = 0;
     end
   endfunction
 
@@ -2449,6 +2494,21 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4w = w*cpscale;
       BSIM4wGiven = 1;
     end
+    if ($param_given(sd)) begin
+      BSIM4sd = sd;
+    end
+    if ($param_given(sca)) begin
+      BSIM4sca = sca;
+    end
+    if ($param_given(scb)) begin
+      BSIM4scb = scb;
+    end
+    if ($param_given(scc)) begin
+      BSIM4scc = scc;
+    end
+    if ($param_given(sc)) begin
+      BSIM4sc = sc;
+    end
     if ($param_given(ad)) begin
       BSIM4drainArea = ad*cpscale*cpscale;
       BSIM4drainAreaGiven = 1;
@@ -2465,16 +2525,2724 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4sourcePerimeter = ps*cpscale;
       BSIM4sourcePerimeterGiven = 1;
     end
+    if ($param_given(instance_rbdb)) begin
+      i_BSIM4rbdb = instance_rbdb;
+    end
+    if ($param_given(instance_rbsb)) begin
+      i_BSIM4rbsb = instance_rbsb;
+    end
+    if ($param_given(instance_rbpb)) begin
+      i_BSIM4rbpb = instance_rbpb;
+    end
+    if ($param_given(instance_rbps)) begin
+      i_BSIM4rbps = instance_rbps;
+    end
+    if ($param_given(instance_rbpd)) begin
+      i_BSIM4rbpd = instance_rbpd;
+    end
+    if ($param_given(instance_xgw)) begin
+      i_BSIM4xgw = instance_xgw;
+    end
+    if ($param_given(instance_ngcon)) begin
+      i_BSIM4ngcon = instance_ngcon;
+    end
+    if ($param_given(instance_trnqsmod)) begin
+      i_BSIM4trnqsMod = instance_trnqsmod;
+    end
+    if ($param_given(instance_acnqsmod)) begin
+      i_BSIM4acnqsMod = instance_acnqsmod;
+    end
+    if ($param_given(instance_rbodymod)) begin
+      i_BSIM4rbodyMod = instance_rbodymod;
+    end
+    if ($param_given(instance_rgatemod)) begin
+      i_BSIM4rgateMod = instance_rgatemod;
+    end
+    if ($param_given(instance_geomod)) begin
+      i_BSIM4geoMod = instance_geomod;
+    end
+    if ($param_given(instance_rgeomod)) begin
+      i_BSIM4rgeoMod = instance_rgeomod;
+    end
 
     // Model field assignments
+    if ($param_given(capmod)) begin
+      BSIM4capMod = capmod;
+    end
+    if ($param_given(diomod)) begin
+      BSIM4dioMod = diomod;
+    end
+    if ($param_given(rdsmod)) begin
+      BSIM4rdsMod = rdsmod;
+    end
+    if ($param_given(trnqsmod)) begin
+      BSIM4trnqsMod = trnqsmod;
+    end
+    if ($param_given(acnqsmod)) begin
+      BSIM4acnqsMod = acnqsmod;
+    end
+    if ($param_given(mobmod)) begin
+      BSIM4mobMod = mobmod;
+    end
+    if ($param_given(rbodymod)) begin
+      BSIM4rbodyMod = rbodymod;
+    end
+    if ($param_given(rgatemod)) begin
+      BSIM4rgateMod = rgatemod;
+    end
+    if ($param_given(permod)) begin
+      BSIM4perMod = permod;
+    end
+    if ($param_given(rgeomod)) begin
+      BSIM4rgeoMod = rgeomod;
+    end
+    if ($param_given(fnoimod)) begin
+      BSIM4fnoiMod = fnoimod;
+    end
+    if ($param_given(tnoimod)) begin
+      BSIM4tnoiMod = tnoimod;
+    end
+    if ($param_given(mtrlmod)) begin
+      BSIM4mtrlMod = mtrlmod;
+    end
+    if ($param_given(mtrlcompatmod)) begin
+      BSIM4mtrlCompatMod = mtrlcompatmod;
+    end
+    if ($param_given(igcmod)) begin
+      BSIM4igcMod = igcmod;
+    end
+    if ($param_given(igbmod)) begin
+      BSIM4igbMod = igbmod;
+    end
+    if ($param_given(tempmod)) begin
+      BSIM4tempMod = tempmod;
+    end
+    if ($param_given(eot)) begin
+      BSIM4eot = eot;
+    end
+    if ($param_given(vddeot)) begin
+      BSIM4vddeot = vddeot;
+    end
+    if ($param_given(toxe)) begin
+      BSIM4toxe = toxe;
+    end
+    if ($param_given(toxp)) begin
+      BSIM4toxp = toxp;
+    end
+    if ($param_given(toxm)) begin
+      BSIM4toxm = toxm;
+    end
+    if ($param_given(keta)) begin
+      BSIM4keta = keta;
+    end
+    if ($param_given(vbm)) begin
+      BSIM4vbm = vbm;
+    end
+    if ($param_given(kt1)) begin
+      BSIM4kt1 = kt1;
+    end
+    if ($param_given(dvt2)) begin
+      BSIM4dvt2 = dvt2;
+    end
+    if ($param_given(dvt2w)) begin
+      BSIM4dvt2w = dvt2w;
+    end
+    if ($param_given(dsub)) begin
+      BSIM4dsub = dsub;
+    end
+    if ($param_given(vth0)) begin
+      BSIM4vth0 = vth0;
+    end
+    if ($param_given(ua)) begin
+      BSIM4ua = ua;
+    end
+    if ($param_given(ub1)) begin
+      BSIM4ub1 = ub1;
+    end
+    if ($param_given(uc)) begin
+      BSIM4uc = uc;
+    end
+    if ($param_given(uc1)) begin
+      BSIM4uc1 = uc1;
+    end
+    if ($param_given(u0)) begin
+      BSIM4u0 = u0;
+    end
+    if ($param_given(eu)) begin
+      BSIM4eu = eu;
+    end
+    if ($param_given(ucs)) begin
+      BSIM4ucs = ucs;
+    end
+    if ($param_given(ute)) begin
+      BSIM4ute = ute;
+    end
+    if ($param_given(ucste)) begin
+      BSIM4ucste = ucste;
+    end
+    if ($param_given(voff)) begin
+      BSIM4voff = voff;
+    end
     if ($param_given(tnom)) begin
       BSIM4tnom = tnom+273.15;
       BSIM4tnomGiven = 1;
     end
+    if ($param_given(cgso)) begin
+      BSIM4cgso = cgso;
+    end
+    if ($param_given(cgdo)) begin
+      BSIM4cgdo = cgdo;
+    end
+    if ($param_given(cgbo)) begin
+      BSIM4cgbo = cgbo;
+    end
+    if ($param_given(etab)) begin
+      BSIM4etab = etab;
+    end
+    if ($param_given(pbs)) begin
+      BSIM4SbulkJctPotential = pbs;
+    end
+    if ($param_given(pbsws)) begin
+      BSIM4SsidewallJctPotential = pbsws;
+    end
+    if ($param_given(pbswgs)) begin
+      BSIM4SGatesidewallJctPotential = pbswgs;
+    end
+    if ($param_given(mjswgs)) begin
+      BSIM4SbulkJctGateSideGradingCoeff = mjswgs;
+    end
+    if ($param_given(cjsws)) begin
+      BSIM4SunitLengthSidewallJctCap = cjsws;
+    end
+    if ($param_given(cjswgs)) begin
+      BSIM4SunitLengthGateSidewallJctCap = cjswgs;
+    end
+    if ($param_given(jsd)) begin
+      BSIM4DjctSatCurDensity = jsd;
+    end
+    if ($param_given(jswd)) begin
+      BSIM4DjctSidewallSatCurDensity = jswd;
+    end
+    if ($param_given(jswgd)) begin
+      BSIM4DjctGateSidewallSatCurDensity = jswgd;
+    end
+    if ($param_given(pbd)) begin
+      BSIM4DbulkJctPotential = pbd;
+    end
+    if ($param_given(njd)) begin
+      BSIM4DjctEmissionCoeff = njd;
+    end
+    if ($param_given(xtid)) begin
+      BSIM4DjctTempExponent = xtid;
+    end
+    if ($param_given(mjd)) begin
+      BSIM4DbulkJctBotGradingCoeff = mjd;
+    end
+    if ($param_given(pbswd)) begin
+      BSIM4DsidewallJctPotential = pbswd;
+    end
+    if ($param_given(mjswd)) begin
+      BSIM4DbulkJctSideGradingCoeff = mjswd;
+    end
+    if ($param_given(pbswgd)) begin
+      BSIM4DGatesidewallJctPotential = pbswgd;
+    end
+    if ($param_given(mjswgd)) begin
+      BSIM4DbulkJctGateSideGradingCoeff = mjswgd;
+    end
+    if ($param_given(cjd)) begin
+      BSIM4DunitAreaJctCap = cjd;
+    end
+    if ($param_given(cjswd)) begin
+      BSIM4DunitLengthSidewallJctCap = cjswd;
+    end
+    if ($param_given(cjswgd)) begin
+      BSIM4DunitLengthGateSidewallJctCap = cjswgd;
+    end
+    if ($param_given(vfbcv)) begin
+      BSIM4vfbcv = vfbcv;
+    end
+    if ($param_given(vfb)) begin
+      BSIM4vfb = vfb;
+    end
+    if ($param_given(dmci)) begin
+      BSIM4dmci = dmci;
+    end
+    if ($param_given(llc)) begin
+      BSIM4Llc = llc;
+    end
+    if ($param_given(lwc)) begin
+      BSIM4Lwc = lwc;
+    end
+    if ($param_given(lwlc)) begin
+      BSIM4Lwlc = lwlc;
+    end
+    if ($param_given(wlc)) begin
+      BSIM4Wlc = wlc;
+    end
+    if ($param_given(wwc)) begin
+      BSIM4Wwc = wwc;
+    end
+    if ($param_given(wwlc)) begin
+      BSIM4Wwlc = wwlc;
+    end
+    if ($param_given(ckappad)) begin
+      BSIM4ckappad = ckappad;
+    end
+    if ($param_given(cf)) begin
+      BSIM4cf = cf;
+    end
+    if ($param_given(dwc)) begin
+      BSIM4dwc = dwc;
+    end
+    if ($param_given(dlc)) begin
+      BSIM4dlc = dlc;
+    end
+    if ($param_given(dlcig)) begin
+      BSIM4dlcig = dlcig;
+    end
+    if ($param_given(dlcigd)) begin
+      BSIM4dlcigd = dlcigd;
+    end
+    if ($param_given(dwj)) begin
+      BSIM4dwj = dwj;
+    end
+    if ($param_given(agisl)) begin
+      BSIM4agisl = agisl;
+    end
+    if ($param_given(bgisl)) begin
+      BSIM4bgisl = bgisl;
+    end
+    if ($param_given(cgisl)) begin
+      BSIM4cgisl = cgisl;
+    end
+    if ($param_given(rgisl)) begin
+      BSIM4rgisl = rgisl;
+    end
+    if ($param_given(kgisl)) begin
+      BSIM4kgisl = kgisl;
+    end
+    if ($param_given(fgisl)) begin
+      BSIM4fgisl = fgisl;
+    end
+    if ($param_given(egisl)) begin
+      BSIM4egisl = egisl;
+    end
+    if ($param_given(aigc)) begin
+      BSIM4aigc = aigc;
+    end
+    if ($param_given(bigc)) begin
+      BSIM4bigc = bigc;
+    end
+    if ($param_given(cigc)) begin
+      BSIM4cigc = cigc;
+    end
+    if ($param_given(aigsd)) begin
+      BSIM4aigsd = aigsd;
+    end
+    if ($param_given(bigsd)) begin
+      BSIM4bigsd = bigsd;
+    end
+    if ($param_given(cigsd)) begin
+      BSIM4cigsd = cigsd;
+    end
+    if ($param_given(aigs)) begin
+      BSIM4aigs = aigs;
+    end
+    if ($param_given(bigs)) begin
+      BSIM4bigs = bigs;
+    end
+    if ($param_given(cigs)) begin
+      BSIM4cigs = cigs;
+    end
+    if ($param_given(aigd)) begin
+      BSIM4aigd = aigd;
+    end
+    if ($param_given(bigd)) begin
+      BSIM4bigd = bigd;
+    end
+    if ($param_given(cigd)) begin
+      BSIM4cigd = cigd;
+    end
+    if ($param_given(ijthdfwd)) begin
+      BSIM4ijthdfwd = ijthdfwd;
+    end
+    if ($param_given(ijthsfwd)) begin
+      BSIM4ijthsfwd = ijthsfwd;
+    end
+    if ($param_given(ijthdrev)) begin
+      BSIM4ijthdrev = ijthdrev;
+    end
+    if ($param_given(ijthsrev)) begin
+      BSIM4ijthsrev = ijthsrev;
+    end
+    if ($param_given(xjbvd)) begin
+      BSIM4xjbvd = xjbvd;
+    end
+    if ($param_given(xjbvs)) begin
+      BSIM4xjbvs = xjbvs;
+    end
+    if ($param_given(bvd)) begin
+      BSIM4bvd = bvd;
+    end
+    if ($param_given(bvs)) begin
+      BSIM4bvs = bvs;
+    end
+    if ($param_given(jtsd)) begin
+      BSIM4jtsd = jtsd;
+    end
+    if ($param_given(jtsswd)) begin
+      BSIM4jtsswd = jtsswd;
+    end
+    if ($param_given(jtsswgd)) begin
+      BSIM4jtsswgd = jtsswgd;
+    end
+    if ($param_given(jtweff)) begin
+      BSIM4jtweff = jtweff;
+    end
+    if ($param_given(njtsd)) begin
+      BSIM4njtsd = njtsd;
+    end
+    if ($param_given(njtsswd)) begin
+      BSIM4njtsswd = njtsswd;
+    end
+    if ($param_given(njtsswgd)) begin
+      BSIM4njtsswgd = njtsswgd;
+    end
+    if ($param_given(xtsd)) begin
+      BSIM4xtsd = xtsd;
+    end
+    if ($param_given(xtsswd)) begin
+      BSIM4xtsswd = xtsswd;
+    end
+    if ($param_given(xtsswgd)) begin
+      BSIM4xtsswgd = xtsswgd;
+    end
+    if ($param_given(tnjtsd)) begin
+      BSIM4tnjtsd = tnjtsd;
+    end
+    if ($param_given(tnjtsswd)) begin
+      BSIM4tnjtsswd = tnjtsswd;
+    end
+    if ($param_given(tnjtsswgd)) begin
+      BSIM4tnjtsswgd = tnjtsswgd;
+    end
+    if ($param_given(vtsd)) begin
+      BSIM4vtsd = vtsd;
+    end
+    if ($param_given(vtsswd)) begin
+      BSIM4vtsswd = vtsswd;
+    end
+    if ($param_given(vtsswgd)) begin
+      BSIM4vtsswgd = vtsswgd;
+    end
+    if ($param_given(letab)) begin
+      BSIM4letab = letab;
+    end
+    if ($param_given(lagisl)) begin
+      BSIM4lagisl = lagisl;
+    end
+    if ($param_given(lbgisl)) begin
+      BSIM4lbgisl = lbgisl;
+    end
+    if ($param_given(lcgisl)) begin
+      BSIM4lcgisl = lcgisl;
+    end
+    if ($param_given(lrgisl)) begin
+      BSIM4lrgisl = lrgisl;
+    end
+    if ($param_given(lkgisl)) begin
+      BSIM4lkgisl = lkgisl;
+    end
+    if ($param_given(lfgisl)) begin
+      BSIM4lfgisl = lfgisl;
+    end
+    if ($param_given(legisl)) begin
+      BSIM4legisl = legisl;
+    end
+    if ($param_given(laigs)) begin
+      BSIM4laigs = laigs;
+    end
+    if ($param_given(lbigs)) begin
+      BSIM4lbigs = lbigs;
+    end
+    if ($param_given(lcigs)) begin
+      BSIM4lcigs = lcigs;
+    end
+    if ($param_given(laigd)) begin
+      BSIM4laigd = laigd;
+    end
+    if ($param_given(lbigd)) begin
+      BSIM4lbigd = lbigd;
+    end
+    if ($param_given(lcigd)) begin
+      BSIM4lcigd = lcigd;
+    end
+    if ($param_given(wagisl)) begin
+      BSIM4wagisl = wagisl;
+    end
+    if ($param_given(wbgisl)) begin
+      BSIM4wbgisl = wbgisl;
+    end
+    if ($param_given(wcgisl)) begin
+      BSIM4wcgisl = wcgisl;
+    end
+    if ($param_given(wrgisl)) begin
+      BSIM4wrgisl = wrgisl;
+    end
+    if ($param_given(wkgisl)) begin
+      BSIM4wkgisl = wkgisl;
+    end
+    if ($param_given(wfgisl)) begin
+      BSIM4wfgisl = wfgisl;
+    end
+    if ($param_given(wegisl)) begin
+      BSIM4wegisl = wegisl;
+    end
+    if ($param_given(waigs)) begin
+      BSIM4waigs = waigs;
+    end
+    if ($param_given(wbigs)) begin
+      BSIM4wbigs = wbigs;
+    end
+    if ($param_given(wcigs)) begin
+      BSIM4wcigs = wcigs;
+    end
+    if ($param_given(waigd)) begin
+      BSIM4waigd = waigd;
+    end
+    if ($param_given(wbigd)) begin
+      BSIM4wbigd = wbigd;
+    end
+    if ($param_given(wcigd)) begin
+      BSIM4wcigd = wcigd;
+    end
+    if ($param_given(pagisl)) begin
+      BSIM4pagisl = pagisl;
+    end
+    if ($param_given(pbgisl)) begin
+      BSIM4pbgisl = pbgisl;
+    end
+    if ($param_given(pcgisl)) begin
+      BSIM4pcgisl = pcgisl;
+    end
+    if ($param_given(pegisl)) begin
+      BSIM4pegisl = pegisl;
+    end
+    if ($param_given(prgisl)) begin
+      BSIM4prgisl = prgisl;
+    end
+    if ($param_given(pkgisl)) begin
+      BSIM4pkgisl = pkgisl;
+    end
+    if ($param_given(pfgisl)) begin
+      BSIM4pfgisl = pfgisl;
+    end
+    if ($param_given(paigs)) begin
+      BSIM4paigs = paigs;
+    end
+    if ($param_given(pbigs)) begin
+      BSIM4pbigs = pbigs;
+    end
+    if ($param_given(pcigs)) begin
+      BSIM4pcigs = pcigs;
+    end
+    if ($param_given(paigd)) begin
+      BSIM4paigd = paigd;
+    end
+    if ($param_given(pbigd)) begin
+      BSIM4pbigd = pbigd;
+    end
+    if ($param_given(pcigd)) begin
+      BSIM4pcigd = pcigd;
+    end
+    if ($param_given(wpemod)) begin
+      BSIM4wpemod = wpemod;
+    end
+    if ($param_given(noia)) begin
+      BSIM4oxideTrapDensityA = noia;
+    end
+    if ($param_given(noib)) begin
+      BSIM4oxideTrapDensityB = noib;
+    end
+    if ($param_given(gidlclamp)) begin
+      BSIM4gidlclamp = gidlclamp;
+    end
     BSIM4type = type;
 
     // Evaluation constants
-    lc_gmin = $simparam("gmin", 1e-12);
+
+    // Tag: setup, function: BSIM4setup
+    if (!$param_given(mobmod)) begin
+      BSIM4mobMod = 0;
+    end else if (BSIM4mobMod!=0&&BSIM4mobMod!=1&&BSIM4mobMod!=2&&BSIM4mobMod!=3&&BSIM4mobMod!=4&&BSIM4mobMod!=5&&BSIM4mobMod!=6) begin
+      BSIM4mobMod = 0;
+      $warning("mobMod has been set to its default value: 0.");
+    end
+    if (!$param_given(diomod)) begin
+      BSIM4dioMod = 1;
+    end else if (BSIM4dioMod!=0&&BSIM4dioMod!=1&&BSIM4dioMod!=2) begin
+      BSIM4dioMod = 1;
+      $warning("dioMod has been set to its default value: 1.");
+    end
+    if (!$param_given(capmod)) begin
+      BSIM4capMod = 2;
+    end else if (BSIM4capMod!=0&&BSIM4capMod!=1&&BSIM4capMod!=2) begin
+      BSIM4capMod = 2;
+      $warning("capMod has been set to its default value: 2.");
+    end
+    if (!$param_given(rdsmod)) begin
+      BSIM4rdsMod = 0;
+    end else if (BSIM4rdsMod!=0&&BSIM4rdsMod!=1) begin
+      BSIM4rdsMod = 0;
+      $warning("rdsMod has been set to its default value: 0.");
+    end
+    if (!$param_given(rbodymod)) begin
+      BSIM4rbodyMod = 0;
+    end else if (BSIM4rbodyMod!=0&&BSIM4rbodyMod!=1&&BSIM4rbodyMod!=2) begin
+      BSIM4rbodyMod = 0;
+      $warning("rbodyMod has been set to its default value: 0.");
+    end
+    if (!$param_given(rgatemod)) begin
+      BSIM4rgateMod = 0;
+    end else if (BSIM4rgateMod!=0&&BSIM4rgateMod!=1&&BSIM4rgateMod!=2&&BSIM4rgateMod!=3) begin
+      BSIM4rgateMod = 0;
+      $warning("rgateMod has been set to its default value: 0.");
+    end
+    if (!$param_given(permod)) begin
+      BSIM4perMod = 1;
+    end else if (BSIM4perMod!=0&&BSIM4perMod!=1) begin
+      BSIM4perMod = 1;
+      $warning("perMod has been set to its default value: 1.");
+    end
+    if (!$param_given(rgeomod)) begin
+      BSIM4rgeoMod = 0;
+    end else if (BSIM4rgeoMod!=0&&BSIM4rgeoMod!=1) begin
+      BSIM4rgeoMod = 1;
+      $warning("rgeoMod has been set to its default value: 1.");
+    end
+    if (!$param_given(fnoimod)) begin
+      BSIM4fnoiMod = 1;
+    end else if (BSIM4fnoiMod!=0&&BSIM4fnoiMod!=1) begin
+      BSIM4fnoiMod = 1;
+      $warning("fnoiMod has been set to its default value: 1.");
+    end
+    if (!$param_given(tnoimod)) begin
+      BSIM4tnoiMod = 0;
+    end else if (BSIM4tnoiMod!=0&&BSIM4tnoiMod!=1&&BSIM4tnoiMod!=2) begin
+      BSIM4tnoiMod = 0;
+      $warning("tnoiMod has been set to its default value: 0.");
+    end
+    if (!$param_given(trnqsmod)) begin
+      BSIM4trnqsMod = 0;
+    end else if (BSIM4trnqsMod!=0&&BSIM4trnqsMod!=1) begin
+      BSIM4trnqsMod = 0;
+      $warning("trnqsMod has been set to its default value: 0.");
+    end
+    if (!$param_given(acnqsmod)) begin
+      BSIM4acnqsMod = 0;
+    end else if (BSIM4acnqsMod!=0&&BSIM4acnqsMod!=1) begin
+      BSIM4acnqsMod = 0;
+      $warning("acnqsMod has been set to its default value: 0.");
+    end
+    if (!$param_given(mtrlmod)) begin
+      BSIM4mtrlMod = 0;
+    end else if (BSIM4mtrlMod!=0&&BSIM4mtrlMod!=1) begin
+      BSIM4mtrlMod = 0;
+      $warning("mtrlMod has been set to its default value: 0.");
+    end
+    if (!$param_given(mtrlcompatmod)) begin
+      BSIM4mtrlCompatMod = 0;
+    end else if (BSIM4mtrlCompatMod!=0&&BSIM4mtrlCompatMod!=1) begin
+      BSIM4mtrlCompatMod = 0;
+      $warning("mtrlCompatMod has been set to its default value: 0.");
+    end
+    if (!$param_given(igcmod)) begin
+      BSIM4igcMod = 0;
+    end else if (BSIM4igcMod!=0&&BSIM4igcMod!=1&&BSIM4igcMod!=2) begin
+      BSIM4igcMod = 0;
+      $warning("igcMod has been set to its default value: 0.");
+    end
+    if (!$param_given(igbmod)) begin
+      BSIM4igbMod = 0;
+    end else if (BSIM4igbMod!=0&&BSIM4igbMod!=1) begin
+      BSIM4igbMod = 0;
+      $warning("igbMod has been set to its default value: 0.");
+    end
+    if (!$param_given(tempmod)) begin
+      BSIM4tempMod = 0;
+    end else if (BSIM4tempMod!=0&&BSIM4tempMod!=1&&BSIM4tempMod!=2&&BSIM4tempMod!=3) begin
+      BSIM4tempMod = 0;
+      $warning("tempMod has been set to its default value: 0.");
+    end
+    if (version=="4.8.2"||version=="4.82") begin
+      BSIM4v48intVersion = 482;
+    end else if (version=="4.8.1"||version=="4.81") begin
+      BSIM4v48intVersion = 481;
+    end else if (version=="4.8.0"||version=="4.80"||version=="4.8") begin
+      BSIM4v48intVersion = 48;
+    end else begin
+      $warning("unknown BSIM4 version. Working now with BSIM4.8.2.");
+      BSIM4v48intVersion = 482;
+    end
+    if (!$param_given(eot)) begin
+      BSIM4eot = 15.0e-10;
+    end
+    if (!$param_given(vddeot)) begin
+      BSIM4vddeot = ((BSIM4type==1) ? (1.5) : (-1.5));
+    end
+    if (!$param_given(toxe)) begin
+      BSIM4toxe = 30.0e-10;
+    end
+    if (!$param_given(toxp)) begin
+      BSIM4toxp = BSIM4toxe;
+    end
+    if (!$param_given(toxm)) begin
+      BSIM4toxm = BSIM4toxe;
+    end
+    if (!$param_given(keta)) begin
+      BSIM4keta = -0.047;
+    end
+    if (!$param_given(vbm)) begin
+      BSIM4vbm = -3.0;
+    end
+    if (!$param_given(kt1)) begin
+      BSIM4kt1 = -0.11;
+    end
+    if (!$param_given(dvt2)) begin
+      BSIM4dvt2 = -0.032;
+    end
+    if (!$param_given(dvt2w)) begin
+      BSIM4dvt2w = -0.032;
+    end
+    if (!$param_given(dsub)) begin
+      BSIM4dsub = drout;
+    end
+    if (!$param_given(vth0)) begin
+      BSIM4vth0 = ((BSIM4type==1) ? (0.7) : (-0.7));
+    end
+    if (!$param_given(vfb)) begin
+      BSIM4vfb = -1.0;
+    end
+    if (!$param_given(eu)) begin
+      BSIM4eu = ((BSIM4type==1) ? (1.67) : (1.0));
+    end
+    if (!$param_given(ucs)) begin
+      BSIM4ucs = ((BSIM4type==1) ? (1.67) : (1.0));
+    end
+    if (BSIM4v48intVersion<=48) begin
+      if (!$param_given(ua)) begin
+        BSIM4ua = ((BSIM4mobMod==2) ? (1.0e-15) : (1.0e-9));
+      end
+      if (!$param_given(uc)) begin
+        BSIM4uc = ((BSIM4mobMod==1) ? (-0.0465) : (-0.0465e-9));
+      end
+      if (!$param_given(uc1)) begin
+        BSIM4uc1 = ((BSIM4mobMod==1) ? (-0.056) : (-0.056e-9));
+      end
+    end else begin
+      if (!$param_given(ua)) begin
+        BSIM4ua = ((BSIM4mobMod==2||BSIM4mobMod==6) ? (1.0e-15) : (1.0e-9));
+      end
+      if (!$param_given(uc)) begin
+        BSIM4uc = ((BSIM4mobMod==1||BSIM4mobMod==5) ? (-0.0465) : (-0.0465e-9));
+      end
+      if (!$param_given(uc1)) begin
+        BSIM4uc1 = ((BSIM4mobMod==1||BSIM4mobMod==5) ? (-0.056) : (-0.056e-9));
+      end
+    end
+    if (!$param_given(ub1)) begin
+      BSIM4ub1 = -1.0e-18;
+    end
+    if (!$param_given(u0)) begin
+      BSIM4u0 = ((BSIM4type==1) ? (0.067) : (0.025));
+    end
+    if (!$param_given(ute)) begin
+      BSIM4ute = -1.5;
+    end
+    if (!$param_given(ucste)) begin
+      BSIM4ucste = -4.775e-3;
+    end
+    if (!$param_given(voff)) begin
+      BSIM4voff = -0.08;
+    end
+    if (!$param_given(etab)) begin
+      BSIM4etab = -0.07;
+    end
+    if (!$param_given(agisl)) begin
+      BSIM4agisl = agidl;
+    end
+    if (!$param_given(bgisl)) begin
+      BSIM4bgisl = bgidl;
+    end
+    if (!$param_given(cgisl)) begin
+      BSIM4cgisl = cgidl;
+    end
+    if (!$param_given(egisl)) begin
+      BSIM4egisl = egidl;
+    end
+    if (!$param_given(rgisl)) begin
+      BSIM4rgisl = rgidl;
+    end
+    if (!$param_given(kgisl)) begin
+      BSIM4kgisl = kgidl;
+    end
+    if (!$param_given(fgisl)) begin
+      BSIM4fgisl = fgidl;
+    end
+    if (!$param_given(aigc)) begin
+      BSIM4aigc = ((BSIM4type==1) ? (1.36e-2) : (9.80e-3));
+    end
+    if (!$param_given(bigc)) begin
+      BSIM4bigc = ((BSIM4type==1) ? (1.71e-3) : (7.59e-4));
+    end
+    if (!$param_given(cigc)) begin
+      BSIM4cigc = ((BSIM4type==1) ? (0.075) : (0.03));
+    end
+    if ($param_given(aigsd)) begin
+      BSIM4aigd = BSIM4aigsd;
+      BSIM4aigs = BSIM4aigd;
+    end else begin
+      BSIM4aigsd = ((BSIM4type==1) ? (1.36e-2) : (9.80e-3));
+      if (!$param_given(aigs)) begin
+        BSIM4aigs = ((BSIM4type==1) ? (1.36e-2) : (9.80e-3));
+      end
+      if (!$param_given(aigd)) begin
+        BSIM4aigd = ((BSIM4type==1) ? (1.36e-2) : (9.80e-3));
+      end
+    end
+    if ($param_given(bigsd)) begin
+      BSIM4bigd = BSIM4bigsd;
+      BSIM4bigs = BSIM4bigd;
+    end else begin
+      BSIM4bigsd = ((BSIM4type==1) ? (1.71e-3) : (7.59e-4));
+      if (!$param_given(bigs)) begin
+        BSIM4bigs = ((BSIM4type==1) ? (1.71e-3) : (7.59e-4));
+      end
+      if (!$param_given(bigd)) begin
+        BSIM4bigd = ((BSIM4type==1) ? (1.71e-3) : (7.59e-4));
+      end
+    end
+    if ($param_given(cigsd)) begin
+      BSIM4cigd = BSIM4cigsd;
+      BSIM4cigs = BSIM4cigd;
+    end else begin
+      BSIM4cigsd = ((BSIM4type==1) ? (0.075) : (0.03));
+      if (!$param_given(cigs)) begin
+        BSIM4cigs = ((BSIM4type==1) ? (0.075) : (0.03));
+      end
+      if (!$param_given(cigd)) begin
+        BSIM4cigd = ((BSIM4type==1) ? (0.075) : (0.03));
+      end
+    end
+    if (!$param_given(ijthsfwd)) begin
+      BSIM4ijthsfwd = 0.1;
+    end
+    if (!$param_given(ijthdfwd)) begin
+      BSIM4ijthdfwd = BSIM4ijthsfwd;
+    end
+    if (!$param_given(ijthsrev)) begin
+      BSIM4ijthsrev = 0.1;
+    end
+    if (!$param_given(ijthdrev)) begin
+      BSIM4ijthdrev = BSIM4ijthsrev;
+    end
+    if (!$param_given(gidlclamp)) begin
+      BSIM4gidlclamp = -1e-5;
+    end
+    if (!$param_given(xjbvs)) begin
+      BSIM4xjbvs = 1.0;
+    end
+    if (!$param_given(xjbvd)) begin
+      BSIM4xjbvd = BSIM4xjbvs;
+    end
+    if (!$param_given(bvs)) begin
+      BSIM4bvs = 10.0;
+    end
+    if (!$param_given(bvd)) begin
+      BSIM4bvd = BSIM4bvs;
+    end
+    if (!$param_given(ckappad)) begin
+      BSIM4ckappad = ckappas;
+    end
+    if (!$param_given(vfbcv)) begin
+      BSIM4vfbcv = -1.0;
+    end
+    if (!$param_given(dmci)) begin
+      BSIM4dmci = dmcg;
+    end
+    if (!$param_given(letab)) begin
+      BSIM4letab = -0.0;
+    end
+    if (!$param_given(lagisl)) begin
+      BSIM4lagisl = lagidl;
+    end
+    if (!$param_given(lbgisl)) begin
+      BSIM4lbgisl = lbgidl;
+    end
+    if (!$param_given(lcgisl)) begin
+      BSIM4lcgisl = lcgidl;
+    end
+    if (!$param_given(legisl)) begin
+      BSIM4legisl = legidl;
+    end
+    if (!$param_given(lrgisl)) begin
+      BSIM4lrgisl = lrgidl;
+    end
+    if (!$param_given(lkgisl)) begin
+      BSIM4lkgisl = lkgidl;
+    end
+    if (!$param_given(lfgisl)) begin
+      BSIM4lfgisl = lfgidl;
+    end
+    if (!$param_given(aigsd)&&($param_given(aigs)||$param_given(aigd))) begin
+      if (!$param_given(laigs)) begin
+        BSIM4laigs = 0.0;
+      end
+      if (!$param_given(laigd)) begin
+        BSIM4laigd = 0.0;
+      end
+    end else begin
+      BSIM4laigd = laigsd;
+      BSIM4laigs = BSIM4laigd;
+    end
+    if (!$param_given(bigsd)&&($param_given(bigs)||$param_given(bigd))) begin
+      if (!$param_given(lbigs)) begin
+        BSIM4lbigs = 0.0;
+      end
+      if (!$param_given(lbigd)) begin
+        BSIM4lbigd = 0.0;
+      end
+    end else begin
+      BSIM4lbigd = lbigsd;
+      BSIM4lbigs = BSIM4lbigd;
+    end
+    if (!$param_given(cigsd)&&($param_given(cigs)||$param_given(cigd))) begin
+      if (!$param_given(lcigs)) begin
+        BSIM4lcigs = 0.0;
+      end
+      if (!$param_given(lcigd)) begin
+        BSIM4lcigd = 0.0;
+      end
+    end else begin
+      BSIM4lcigd = lcigsd;
+      BSIM4lcigs = BSIM4lcigd;
+    end
+    if (!$param_given(wagisl)) begin
+      BSIM4wagisl = wagidl;
+    end
+    if (!$param_given(wbgisl)) begin
+      BSIM4wbgisl = wbgidl;
+    end
+    if (!$param_given(wcgisl)) begin
+      BSIM4wcgisl = wcgidl;
+    end
+    if (!$param_given(wegisl)) begin
+      BSIM4wegisl = wegidl;
+    end
+    if (!$param_given(wrgisl)) begin
+      BSIM4wrgisl = wrgidl;
+    end
+    if (!$param_given(wkgisl)) begin
+      BSIM4wkgisl = wkgidl;
+    end
+    if (!$param_given(wfgisl)) begin
+      BSIM4wfgisl = wfgidl;
+    end
+    if (!$param_given(aigsd)&&($param_given(aigs)||$param_given(aigd))) begin
+      if (!$param_given(waigs)) begin
+        BSIM4waigs = 0.0;
+      end
+      if (!$param_given(waigd)) begin
+        BSIM4waigd = 0.0;
+      end
+    end else begin
+      BSIM4waigd = waigsd;
+      BSIM4waigs = BSIM4waigd;
+    end
+    if (!$param_given(bigsd)&&($param_given(bigs)||$param_given(bigd))) begin
+      if (!$param_given(wbigs)) begin
+        BSIM4wbigs = 0.0;
+      end
+      if (!$param_given(wbigd)) begin
+        BSIM4wbigd = 0.0;
+      end
+    end else begin
+      BSIM4wbigd = wbigsd;
+      BSIM4wbigs = BSIM4wbigd;
+    end
+    if (!$param_given(cigsd)&&($param_given(cigs)||$param_given(cigd))) begin
+      if (!$param_given(wcigs)) begin
+        BSIM4wcigs = 0.0;
+      end
+      if (!$param_given(wcigd)) begin
+        BSIM4wcigd = 0.0;
+      end
+    end else begin
+      BSIM4wcigd = wcigsd;
+      BSIM4wcigs = BSIM4wcigd;
+    end
+    if (!$param_given(pagisl)) begin
+      BSIM4pagisl = pagidl;
+    end
+    if (!$param_given(pbgisl)) begin
+      BSIM4pbgisl = pbgidl;
+    end
+    if (!$param_given(pcgisl)) begin
+      BSIM4pcgisl = pcgidl;
+    end
+    if (!$param_given(pegisl)) begin
+      BSIM4pegisl = pegidl;
+    end
+    if (!$param_given(prgisl)) begin
+      BSIM4prgisl = prgidl;
+    end
+    if (!$param_given(pkgisl)) begin
+      BSIM4pkgisl = pkgidl;
+    end
+    if (!$param_given(pfgisl)) begin
+      BSIM4pfgisl = pfgidl;
+    end
+    if (!$param_given(aigsd)&&($param_given(aigs)||$param_given(aigd))) begin
+      if (!$param_given(paigs)) begin
+        BSIM4paigs = 0.0;
+      end
+      if (!$param_given(paigd)) begin
+        BSIM4paigd = 0.0;
+      end
+    end else begin
+      BSIM4paigd = paigsd;
+      BSIM4paigs = BSIM4paigd;
+    end
+    if (!$param_given(bigsd)&&($param_given(bigs)||$param_given(bigd))) begin
+      if (!$param_given(pbigs)) begin
+        BSIM4pbigs = 0.0;
+      end
+      if (!$param_given(pbigd)) begin
+        BSIM4pbigd = 0.0;
+      end
+    end else begin
+      BSIM4pbigd = pbigsd;
+      BSIM4pbigs = BSIM4pbigd;
+    end
+    if (!$param_given(cigsd)&&($param_given(cigs)||$param_given(cigd))) begin
+      if (!$param_given(pcigs)) begin
+        BSIM4pcigs = 0.0;
+      end
+      if (!$param_given(pcigd)) begin
+        BSIM4pcigd = 0.0;
+      end
+    end else begin
+      BSIM4pcigd = pcigsd;
+      BSIM4pcigs = BSIM4pcigd;
+    end
+    if (!BSIM4tnomGiven) begin
+      BSIM4tnom = VACONST_tnom;
+    end
+    if (!$param_given(llc)) begin
+      BSIM4Llc = ll;
+    end
+    if (!$param_given(lwc)) begin
+      BSIM4Lwc = lw;
+    end
+    if (!$param_given(lwlc)) begin
+      BSIM4Lwlc = lwl;
+    end
+    if (!$param_given(wlc)) begin
+      BSIM4Wlc = wl;
+    end
+    if (!$param_given(wwc)) begin
+      BSIM4Wwc = ww;
+    end
+    if (!$param_given(wwlc)) begin
+      BSIM4Wwlc = wwl;
+    end
+    if (!$param_given(dwc)) begin
+      BSIM4dwc = wint;
+    end
+    if (!$param_given(dlc)) begin
+      BSIM4dlc = lint;
+    end
+    if (!$param_given(dlcig)) begin
+      BSIM4dlcig = lint;
+    end
+    if (!$param_given(dlcigd)) begin
+      if ($param_given(dlcig)) begin
+        BSIM4dlcigd = BSIM4dlcig;
+      end else begin
+        BSIM4dlcigd = lint;
+      end
+    end
+    if (!$param_given(dwj)) begin
+      BSIM4dwj = BSIM4dwc;
+    end
+    if (!$param_given(cjd)) begin
+      BSIM4DunitAreaJctCap = cjs;
+    end
+    if (!$param_given(cjsws)) begin
+      BSIM4SunitLengthSidewallJctCap = 5.0E-10;
+    end
+    if (!$param_given(cjswd)) begin
+      BSIM4DunitLengthSidewallJctCap = BSIM4SunitLengthSidewallJctCap;
+    end
+    if (!$param_given(cjswgs)) begin
+      BSIM4SunitLengthGateSidewallJctCap = BSIM4SunitLengthSidewallJctCap;
+    end
+    if (!$param_given(cjswgd)) begin
+      BSIM4DunitLengthGateSidewallJctCap = BSIM4SunitLengthGateSidewallJctCap;
+    end
+    if (!$param_given(jsd)) begin
+      BSIM4DjctSatCurDensity = jss;
+    end
+    if (!$param_given(jswd)) begin
+      BSIM4DjctSidewallSatCurDensity = jsws;
+    end
+    if (!$param_given(jswgd)) begin
+      BSIM4DjctGateSidewallSatCurDensity = jswgs;
+    end
+    if (!$param_given(pbs)) begin
+      BSIM4SbulkJctPotential = 1.0;
+    end
+    if (!$param_given(pbd)) begin
+      BSIM4DbulkJctPotential = BSIM4SbulkJctPotential;
+    end
+    if (!$param_given(pbsws)) begin
+      BSIM4SsidewallJctPotential = 1.0;
+    end
+    if (!$param_given(pbswd)) begin
+      BSIM4DsidewallJctPotential = BSIM4SsidewallJctPotential;
+    end
+    if (!$param_given(pbswgs)) begin
+      BSIM4SGatesidewallJctPotential = BSIM4SsidewallJctPotential;
+    end
+    if (!$param_given(pbswgd)) begin
+      BSIM4DGatesidewallJctPotential = BSIM4SGatesidewallJctPotential;
+    end
+    if (!$param_given(mjd)) begin
+      BSIM4DbulkJctBotGradingCoeff = mjs;
+    end
+    if (!$param_given(mjswd)) begin
+      BSIM4DbulkJctSideGradingCoeff = mjsws;
+    end
+    if (!$param_given(mjswgs)) begin
+      BSIM4SbulkJctGateSideGradingCoeff = mjsws;
+    end
+    if (!$param_given(mjswgd)) begin
+      BSIM4DbulkJctGateSideGradingCoeff = BSIM4SbulkJctGateSideGradingCoeff;
+    end
+    if (!$param_given(njd)) begin
+      BSIM4DjctEmissionCoeff = njs;
+    end
+    if (!$param_given(xtid)) begin
+      BSIM4DjctTempExponent = xtis;
+    end
+    if (!$param_given(jtsd)) begin
+      BSIM4jtsd = jtss;
+    end
+    if (!$param_given(jtsswd)) begin
+      BSIM4jtsswd = jtssws;
+    end
+    if (!$param_given(jtsswgd)) begin
+      BSIM4jtsswgd = jtsswgs;
+    end
+    if (!$param_given(jtweff)) begin
+      BSIM4jtweff = 0.0;
+    end
+    if (!$param_given(njtsd)) begin
+      if ($param_given(njts)) begin
+        BSIM4njtsd = njts;
+      end else begin
+        BSIM4njtsd = 20.0;
+      end
+    end
+    if (!$param_given(njtsswd)) begin
+      if ($param_given(njtssw)) begin
+        BSIM4njtsswd = njtssw;
+      end else begin
+        BSIM4njtsswd = 20.0;
+      end
+    end
+    if (!$param_given(njtsswgd)) begin
+      if ($param_given(njtsswg)) begin
+        BSIM4njtsswgd = njtsswg;
+      end else begin
+        BSIM4njtsswgd = 20.0;
+      end
+    end
+    if (!$param_given(xtsd)) begin
+      BSIM4xtsd = xtss;
+    end
+    if (!$param_given(xtsswd)) begin
+      BSIM4xtsswd = xtssws;
+    end
+    if (!$param_given(xtsswgd)) begin
+      BSIM4xtsswgd = xtsswgs;
+    end
+    if (!$param_given(tnjtsd)) begin
+      if ($param_given(tnjts)) begin
+        BSIM4tnjtsd = tnjts;
+      end else begin
+        BSIM4tnjtsd = 0.0;
+      end
+    end
+    if (!$param_given(tnjtsswd)) begin
+      if ($param_given(tnjtssw)) begin
+        BSIM4tnjtsswd = tnjtssw;
+      end else begin
+        BSIM4tnjtsswd = 0.0;
+      end
+    end
+    if (!$param_given(tnjtsswgd)) begin
+      if ($param_given(tnjtsswg)) begin
+        BSIM4tnjtsswgd = tnjtsswg;
+      end else begin
+        BSIM4tnjtsswgd = 0.0;
+      end
+    end
+    if (!$param_given(vtsd)) begin
+      BSIM4vtsd = vtss;
+    end
+    if (!$param_given(vtsswd)) begin
+      BSIM4vtsswd = vtssws;
+    end
+    if (!$param_given(vtsswgd)) begin
+      BSIM4vtsswgd = vtsswgs;
+    end
+    if (!$param_given(noia)) begin
+      if (BSIM4type==1) begin
+        BSIM4oxideTrapDensityA = 6.25e41;
+      end else begin
+        BSIM4oxideTrapDensityA = 6.188e40;
+      end
+    end
+    if (!$param_given(noib)) begin
+      if (BSIM4type==1) begin
+        BSIM4oxideTrapDensityB = 3.125e26;
+      end else begin
+        BSIM4oxideTrapDensityB = 1.5e25;
+      end
+    end
+    if (!$param_given(wpemod)) begin
+      BSIM4wpemod = 0;
+    end else if (BSIM4wpemod!=0&&BSIM4wpemod!=1) begin
+      BSIM4wpemod = 0;
+      $warning("wpemod has been set to its default value: 0.");
+    end
+    DMCGeff = dmcg-dmcgt;
+    DMCIeff = BSIM4dmci;
+    DMDGeff = dmdg-dmcgt;
+    if (!BSIM4lGiven) begin
+      BSIM4l = 5.0e-6;
+    end
+    if (!BSIM4wGiven) begin
+      BSIM4w = 5.0e-6;
+    end
+    if (!BSIM4drainAreaGiven) begin
+      BSIM4drainArea = 0.0;
+    end
+    if (!BSIM4drainPerimeterGiven) begin
+      BSIM4drainPerimeter = 0.0;
+    end
+    if (!BSIM4sourceAreaGiven) begin
+      BSIM4sourceArea = 0.0;
+    end
+    if (!BSIM4sourcePerimeterGiven) begin
+      BSIM4sourcePerimeter = 0.0;
+    end
+    if (!$param_given(instance_rbdb)) begin
+      i_BSIM4rbdb = rbdb;
+    end
+    if (!$param_given(instance_rbsb)) begin
+      i_BSIM4rbsb = rbsb;
+    end
+    if (!$param_given(instance_rbpb)) begin
+      i_BSIM4rbpb = rbpb;
+    end
+    if (!$param_given(instance_rbps)) begin
+      i_BSIM4rbps = rbps;
+    end
+    if (!$param_given(instance_rbpd)) begin
+      i_BSIM4rbpd = rbpd;
+    end
+    if (!$param_given(instance_xgw)) begin
+      i_BSIM4xgw = xgw;
+    end
+    if (!$param_given(instance_ngcon)) begin
+      i_BSIM4ngcon = ngcon;
+    end
+    if (!$param_given(instance_rbodymod)) begin
+      i_BSIM4rbodyMod = BSIM4rbodyMod;
+    end else if (i_BSIM4rbodyMod!=0&&i_BSIM4rbodyMod!=1&&i_BSIM4rbodyMod!=2) begin
+      i_BSIM4rbodyMod = BSIM4rbodyMod;
+      $warning("rbodyMod has been set to its global value %d.", BSIM4rbodyMod);
+    end
+    if (!$param_given(instance_rgatemod)) begin
+      i_BSIM4rgateMod = BSIM4rgateMod;
+    end else if (i_BSIM4rgateMod!=0&&i_BSIM4rgateMod!=1&&i_BSIM4rgateMod!=2&&i_BSIM4rgateMod!=3) begin
+      i_BSIM4rgateMod = BSIM4rgateMod;
+      $warning("rgateMod has been set to its global value %d.", BSIM4rgateMod);
+    end
+    if (!$param_given(instance_geomod)) begin
+      i_BSIM4geoMod = geomod;
+    end
+    if (!$param_given(instance_rgeomod)) begin
+      i_BSIM4rgeoMod = BSIM4rgeoMod;
+    end else if (i_BSIM4rgeoMod!=0&&i_BSIM4rgeoMod!=1) begin
+      i_BSIM4rgeoMod = BSIM4rgeoMod;
+      $warning("rgeoMod has been set to its global value %d.", BSIM4rgeoMod);
+    end
+    if (!$param_given(instance_trnqsmod)) begin
+      i_BSIM4trnqsMod = BSIM4trnqsMod;
+    end else if (i_BSIM4trnqsMod!=0&&i_BSIM4trnqsMod!=1) begin
+      i_BSIM4trnqsMod = BSIM4trnqsMod;
+      $warning("trnqsMod has been set to its global value %d.", BSIM4trnqsMod);
+    end
+    if (!$param_given(instance_acnqsmod)) begin
+      i_BSIM4acnqsMod = BSIM4acnqsMod;
+    end else if (i_BSIM4acnqsMod!=0&&i_BSIM4acnqsMod!=1) begin
+      i_BSIM4acnqsMod = BSIM4acnqsMod;
+      $warning("acnqsMod has been set to its global value %d.", BSIM4acnqsMod);
+    end
+    if (!$param_given(sd)) begin
+      BSIM4sd = 2*dmcg;
+    end
+    if (!$param_given(sca)) begin
+      BSIM4sca = 0.0;
+    end
+    if (!$param_given(scb)) begin
+      BSIM4scb = 0.0;
+    end
+    if (!$param_given(scc)) begin
+      BSIM4scc = 0.0;
+    end
+    if (!$param_given(sc)) begin
+      BSIM4sc = 0.0;
+    end
+    createNode = 0;
+    if (BSIM4rdsMod!=0||BSIM4tnoiMod==1) begin
+      createNode = 1;
+    end else if (rsh>0) begin
+      if ($param_given(nrd)&&nrd>0) begin
+        createNode = 1;
+      end else if (!$param_given(nrd)&&i_BSIM4rgeoMod!=0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4w, rsh, DMCGeff, DMCIeff, DMDGeff, 0, Rtot);
+        if (Rtot>0) begin
+          createNode = 1;
+        end
+      end
+    end
+    if (!(createNode!=0)) begin
+      V(d_int, d) <+ 0;
+    end
+    createnode_d = createNode;
+    createNode = 0;
+    if (BSIM4rdsMod!=0||BSIM4tnoiMod==1) begin
+      createNode = 1;
+    end else if (rsh>0) begin
+      if ($param_given(nrs)&&nrs>0) begin
+        createNode = 1;
+      end else if (!$param_given(nrs)&&i_BSIM4rgeoMod!=0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4w, rsh, DMCGeff, DMCIeff, DMDGeff, 1, Rtot);
+        if (Rtot>0) begin
+          createNode = 1;
+        end
+      end
+    end
+    if (!(createNode!=0)) begin
+      V(s_int, s) <+ 0;
+    end
+    createnode_s = createNode;
+    if (!(i_BSIM4rgateMod>0)) begin
+      V(g_int, g) <+ 0;
+    end
+    if (!(i_BSIM4rgateMod==3)) begin
+      V(gmid_int, g) <+ 0;
+    end
+    if (!(i_BSIM4rbodyMod==1||i_BSIM4rbodyMod==2)) begin
+      V(sb_int, b) <+ 0;
+      V(b_int, sb_int) <+ 0;
+      V(db_int, b_int) <+ 0;
+    end
+    if (!i_BSIM4trnqsMod) begin
+      V(q_int) <+ 0;
+    end
+    if (i_BSIM4rgateMod!=0) begin
+
+    end
+    if (i_BSIM4rbodyMod==1||i_BSIM4rbodyMod==2) begin
+
+    end
+    if (BSIM4rdsMod) begin
+
+    end
+
+    // Tag: temp, function: BSIM4temp
+    Lnew = 0.0;
+    Temp = $temperature;
+    if (BSIM4SbulkJctPotential<0.1) begin
+      BSIM4SbulkJctPotential = 0.1;
+      $warning("Given pbs is less than 0.1. Pbs is set to 0.1.");
+    end
+    if (BSIM4SsidewallJctPotential<0.1) begin
+      BSIM4SsidewallJctPotential = 0.1;
+      $warning("Given pbsws is less than 0.1. Pbsws is set to 0.1.");
+    end
+    if (BSIM4SGatesidewallJctPotential<0.1) begin
+      BSIM4SGatesidewallJctPotential = 0.1;
+      $warning("Given pbswgs is less than 0.1. Pbswgs is set to 0.1.");
+    end
+    if (BSIM4DbulkJctPotential<0.1) begin
+      BSIM4DbulkJctPotential = 0.1;
+      $warning("Given pbd is less than 0.1. Pbd is set to 0.1.");
+    end
+    if (BSIM4DsidewallJctPotential<0.1) begin
+      BSIM4DsidewallJctPotential = 0.1;
+      $warning("Given pbswd is less than 0.1. Pbswd is set to 0.1.");
+    end
+    if (BSIM4DGatesidewallJctPotential<0.1) begin
+      BSIM4DGatesidewallJctPotential = 0.1;
+      $warning("Given pbswgd is less than 0.1. Pbswgd is set to 0.1.");
+    end
+    if (BSIM4mtrlMod==0) begin
+      if ($param_given(toxe)&&$param_given(toxp)&&$param_given(dtox)&&BSIM4toxe!=BSIM4toxp+dtox) begin
+        $warning("toxe, toxp and dtox all given and toxe != toxp + dtox; dtox ignored.");
+      end else if ($param_given(toxe)&&!$param_given(toxp)) begin
+        BSIM4toxp = BSIM4toxe-dtox;
+      end else if (!$param_given(toxe)&&$param_given(toxp)) begin
+        BSIM4toxe = BSIM4toxp+dtox;
+        if (!$param_given(toxm)) begin
+          BSIM4toxm = BSIM4toxe;
+        end
+      end
+      if (!$param_given(cf)) begin
+        BSIM4cf = 2.0*epsrox*8.85418e-12/3.141592654*ln(1.0+0.4e-6/BSIM4toxe);
+      end
+    end else if (BSIM4mtrlCompatMod!=0) begin
+      T0 = epsrox/3.9;
+      if ($param_given(eot)&&$param_given(toxp)&&$param_given(dtox)&&((BSIM4eot*T0-(BSIM4toxp+dtox)<0.0) ? (-(BSIM4eot*T0-(BSIM4toxp+dtox))) : (BSIM4eot*T0-(BSIM4toxp+dtox)))>1.0e-20) begin
+        $warning("eot, toxp and dtox all given and eot * EPSROX / 3.9 != toxp + dtox; dtox ignored.");
+      end else if ($param_given(eot)&&!$param_given(toxp)) begin
+        BSIM4toxp = T0*BSIM4eot-dtox;
+      end else if (!$param_given(eot)&&$param_given(toxp)) begin
+        BSIM4eot = (BSIM4toxp+dtox)/T0;
+        if (!$param_given(toxm)) begin
+          BSIM4toxm = BSIM4eot;
+        end
+      end
+    end
+    if (BSIM4mtrlMod) begin
+      temp_epsrox = 3.9;
+      temp_toxe = BSIM4eot;
+      epssub = 8.85418e-12*epsrsub;
+    end else begin
+      temp_epsrox = epsrox;
+      temp_toxe = BSIM4toxe;
+      epssub = 1.03594e-10;
+    end
+    BSIM4coxe = temp_epsrox*8.85418e-12/temp_toxe;
+    if (BSIM4mtrlMod==0||BSIM4mtrlCompatMod!=0) begin
+      BSIM4coxp = epsrox*8.85418e-12/BSIM4toxp;
+    end
+    if (!$param_given(cgdo)) begin
+      if ($param_given(dlc)&&BSIM4dlc>0.0) begin
+        BSIM4cgdo = BSIM4dlc*BSIM4coxe-cgdl;
+      end else begin
+        BSIM4cgdo = 0.6*xj*BSIM4coxe;
+      end
+    end
+    if (!$param_given(cgso)) begin
+      if ($param_given(dlc)&&BSIM4dlc>0.0) begin
+        BSIM4cgso = BSIM4dlc*BSIM4coxe-cgsl;
+      end else begin
+        BSIM4cgso = 0.6*xj*BSIM4coxe;
+      end
+    end
+    if (!$param_given(cgbo)) begin
+      BSIM4cgbo = 2.0*BSIM4dwc*BSIM4coxe;
+    end
+    Tnom = BSIM4tnom;
+    TRatio = Temp/Tnom;
+    BSIM4vcrit = CONSTvt0*ln(CONSTvt0/(CONSTroot2*1.0e-14));
+    BSIM4factor1 = sqrt(epssub/(temp_epsrox*8.85418e-12)*temp_toxe);
+    BSIM4vtm0 = 8.617087e-5*Tnom;
+    Vtm0 = BSIM4vtm0;
+    if (BSIM4mtrlMod==0) begin
+      Eg0 = 1.16-7.02e-4*Tnom*Tnom/(Tnom+1108.0);
+      ni = 1.45e10*(Tnom/300.15)*sqrt(Tnom/300.15)*exp(21.5565981-Eg0/(2.0*Vtm0));
+    end else begin
+      Eg0 = bg0sub-tbgasub*Tnom*Tnom/(Tnom+tbgbsub);
+      T0 = bg0sub-tbgasub*90090.0225/(300.15+tbgbsub);
+      ni = ni0sub*(Tnom/300.15)*sqrt(Tnom/300.15)*exp((T0-Eg0)/(2.0*Vtm0));
+    end
+    BSIM4Eg0 = Eg0;
+    BSIM4vtm = 8.617087e-5*Temp;
+    if (BSIM4mtrlMod==0) begin
+      Eg = 1.16-7.02e-4*Temp*Temp/(Temp+1108.0);
+    end else begin
+      Eg = bg0sub-tbgasub*Temp*Temp/(Temp+tbgbsub);
+    end
+    if (Temp!=Tnom) begin
+      T0 = Eg0/Vtm0-Eg/BSIM4vtm;
+      T1 = ln(Temp/Tnom);
+      T2 = T0+xtis*T1;
+      T3 = exp(T2/njs);
+      BSIM4SjctTempSatCurDensity = jss*T3;
+      BSIM4SjctSidewallTempSatCurDensity = jsws*T3;
+      BSIM4SjctGateSidewallTempSatCurDensity = jswgs*T3;
+      T2 = T0+BSIM4DjctTempExponent*T1;
+      T3 = exp(T2/BSIM4DjctEmissionCoeff);
+      BSIM4DjctTempSatCurDensity = BSIM4DjctSatCurDensity*T3;
+      BSIM4DjctSidewallTempSatCurDensity = BSIM4DjctSidewallSatCurDensity*T3;
+      BSIM4DjctGateSidewallTempSatCurDensity = BSIM4DjctGateSidewallSatCurDensity*T3;
+    end else begin
+      BSIM4SjctTempSatCurDensity = jss;
+      BSIM4SjctSidewallTempSatCurDensity = jsws;
+      BSIM4SjctGateSidewallTempSatCurDensity = jswgs;
+      BSIM4DjctTempSatCurDensity = BSIM4DjctSatCurDensity;
+      BSIM4DjctSidewallTempSatCurDensity = BSIM4DjctSidewallSatCurDensity;
+      BSIM4DjctGateSidewallTempSatCurDensity = BSIM4DjctGateSidewallSatCurDensity;
+    end
+    if (BSIM4SjctTempSatCurDensity<0.0) begin
+      BSIM4SjctTempSatCurDensity = 0.0;
+    end
+    if (BSIM4SjctSidewallTempSatCurDensity<0.0) begin
+      BSIM4SjctSidewallTempSatCurDensity = 0.0;
+    end
+    if (BSIM4SjctGateSidewallTempSatCurDensity<0.0) begin
+      BSIM4SjctGateSidewallTempSatCurDensity = 0.0;
+    end
+    if (BSIM4DjctTempSatCurDensity<0.0) begin
+      BSIM4DjctTempSatCurDensity = 0.0;
+    end
+    if (BSIM4DjctSidewallTempSatCurDensity<0.0) begin
+      BSIM4DjctSidewallTempSatCurDensity = 0.0;
+    end
+    if (BSIM4DjctGateSidewallTempSatCurDensity<0.0) begin
+      BSIM4DjctGateSidewallTempSatCurDensity = 0.0;
+    end
+    delTemp = $temperature-BSIM4tnom;
+    T0 = tcj*delTemp;
+    if (T0>=-1.0) begin
+      BSIM4SunitAreaTempJctCap = cjs*(1.0+T0);
+      BSIM4DunitAreaTempJctCap = BSIM4DunitAreaJctCap*(1.0+T0);
+    end else begin
+      if (cjs>0.0) begin
+        BSIM4SunitAreaTempJctCap = 0.0;
+        $warning("Temperature effect has caused cjs to be negative. Cjs is clamped to zero.");
+      end
+      if (BSIM4DunitAreaJctCap>0.0) begin
+        BSIM4DunitAreaTempJctCap = 0.0;
+        $warning("Temperature effect has caused cjd to be negative. Cjd is clamped to zero.");
+      end
+    end
+    T0 = tcjsw*delTemp;
+    if (BSIM4SunitLengthSidewallJctCap<0.0) begin
+      BSIM4SunitLengthSidewallJctCap = 0.0;
+      $warning("CJSWS is negative. Cjsws is clamped to zero.");
+    end
+    if (BSIM4DunitLengthSidewallJctCap<0.0) begin
+      BSIM4DunitLengthSidewallJctCap = 0.0;
+      $warning("CJSWD is negative. Cjswd is clamped to zero.");
+    end
+    if (T0>=-1.0) begin
+      BSIM4SunitLengthSidewallTempJctCap = BSIM4SunitLengthSidewallJctCap*(1.0+T0);
+      BSIM4DunitLengthSidewallTempJctCap = BSIM4DunitLengthSidewallJctCap*(1.0+T0);
+    end else begin
+      if (BSIM4SunitLengthSidewallJctCap>0.0) begin
+        BSIM4SunitLengthSidewallTempJctCap = 0.0;
+        $warning("Temperature effect has caused cjsws to be negative. Cjsws is clamped to zero.");
+      end
+      if (BSIM4DunitLengthSidewallJctCap>0.0) begin
+        BSIM4DunitLengthSidewallTempJctCap = 0.0;
+        $warning("Temperature effect has caused cjswd to be negative. Cjswd is clamped to zero.");
+      end
+    end
+    T0 = tcjswg*delTemp;
+    if (T0>=-1.0) begin
+      BSIM4SunitLengthGateSidewallTempJctCap = BSIM4SunitLengthGateSidewallJctCap*(1.0+T0);
+      BSIM4DunitLengthGateSidewallTempJctCap = BSIM4DunitLengthGateSidewallJctCap*(1.0+T0);
+    end else begin
+      if (BSIM4SunitLengthGateSidewallJctCap>0.0) begin
+        BSIM4SunitLengthGateSidewallTempJctCap = 0.0;
+        $warning("Temperature effect has caused cjswgs to be negative. Cjswgs is clamped to zero.");
+      end
+      if (BSIM4DunitLengthGateSidewallJctCap>0.0) begin
+        BSIM4DunitLengthGateSidewallTempJctCap = 0.0;
+        $warning("Temperature effect has caused cjswgd to be negative. Cjswgd is clamped to zero.");
+      end
+    end
+    BSIM4PhiBS = BSIM4SbulkJctPotential-tpb*delTemp;
+    if (BSIM4PhiBS<0.01) begin
+      BSIM4PhiBS = 0.01;
+      $warning("Temperature effect has caused pbs to be less than 0.01. Pbs is clamped to 0.01.");
+    end
+    BSIM4PhiBD = BSIM4DbulkJctPotential-tpb*delTemp;
+    if (BSIM4PhiBD<0.01) begin
+      BSIM4PhiBD = 0.01;
+      $warning("Temperature effect has caused pbd to be less than 0.01. Pbd is clamped to 0.01.");
+    end
+    BSIM4PhiBSWS = BSIM4SsidewallJctPotential-tpbsw*delTemp;
+    if (BSIM4PhiBSWS<=0.01) begin
+      BSIM4PhiBSWS = 0.01;
+      $warning("Temperature effect has caused pbsws to be less than 0.01. Pbsws is clamped to 0.01.");
+    end
+    BSIM4PhiBSWD = BSIM4DsidewallJctPotential-tpbsw*delTemp;
+    if (BSIM4PhiBSWD<=0.01) begin
+      BSIM4PhiBSWD = 0.01;
+      $warning("Temperature effect has caused pbswd to be less than 0.01. Pbswd is clamped to 0.01.");
+    end
+    BSIM4PhiBSWGS = BSIM4SGatesidewallJctPotential-tpbswg*delTemp;
+    if (BSIM4PhiBSWGS<=0.01) begin
+      BSIM4PhiBSWGS = 0.01;
+      $warning("Temperature effect has caused pbswgs to be less than 0.01. Pbswgs is clamped to 0.01.");
+    end
+    BSIM4PhiBSWGD = BSIM4DGatesidewallJctPotential-tpbswg*delTemp;
+    if (BSIM4PhiBSWGD<=0.01) begin
+      BSIM4PhiBSWGD = 0.01;
+      $warning("Temperature effect has caused pbswgd to be less than 0.01. Pbswgd is clamped to 0.01.");
+    end
+    if (BSIM4ijthdfwd<=0.0) begin
+      BSIM4ijthdfwd = 0.0;
+      $warning("Ijthdfwd reset to %g.", BSIM4ijthdfwd);
+    end
+    if (BSIM4ijthsfwd<=0.0) begin
+      BSIM4ijthsfwd = 0.0;
+      $warning("Ijthsfwd reset to %g.", BSIM4ijthsfwd);
+    end
+    if (BSIM4ijthdrev<=0.0) begin
+      BSIM4ijthdrev = 0.0;
+      $warning("Ijthdrev reset to %g.", BSIM4ijthdrev);
+    end
+    if (BSIM4ijthsrev<=0.0) begin
+      BSIM4ijthsrev = 0.0;
+      $warning("Ijthsrev reset to %g.", BSIM4ijthsrev);
+    end
+    if (BSIM4xjbvd<=0.0&&BSIM4dioMod==2) begin
+      BSIM4xjbvd = 0.0;
+      $warning("Xjbvd reset to %g.", BSIM4xjbvd);
+    end else if (BSIM4xjbvd<0.0&&BSIM4dioMod==0) begin
+      BSIM4xjbvd = 0.0;
+      $warning("Xjbvd reset to %g.", BSIM4xjbvd);
+    end
+    if (BSIM4bvd<=0.0) begin
+      BSIM4bvd = 0.0;
+      $warning("BVD reset to %g.", BSIM4bvd);
+    end
+    if (BSIM4xjbvs<=0.0&&BSIM4dioMod==2) begin
+      BSIM4xjbvs = 0.0;
+      $warning("Xjbvs reset to %g.", BSIM4xjbvs);
+    end else if (BSIM4xjbvs<0.0&&BSIM4dioMod==0) begin
+      BSIM4xjbvs = 0.0;
+      $warning("Xjbvs reset to %g.", BSIM4xjbvs);
+    end
+    if (BSIM4bvs<=0.0) begin
+      BSIM4bvs = 0.0;
+      $warning("BVS reset to %g.", BSIM4bvs);
+    end
+    Ldrn = BSIM4l;
+    Wdrn = BSIM4w/nf;
+    Length = BSIM4l;
+    Width = BSIM4w;
+    NFinger = nf;
+    Lnew = BSIM4l+xl;
+    Wnew = BSIM4w/nf+xw;
+    T0 = pow(Lnew, lln);
+    T1 = pow(Wnew, lwn);
+    tmp1 = ll/T0+lw/T1+lwl/(T0*T1);
+    BSIM4dl = lint+tmp1;
+    tmp2 = BSIM4Llc/T0+BSIM4Lwc/T1+BSIM4Lwlc/(T0*T1);
+    sd_BSIM4dlc = BSIM4dlc+tmp2;
+    T2 = pow(Lnew, wln);
+    T3 = pow(Wnew, wwn);
+    tmp1 = wl/T2+ww/T3+wwl/(T2*T3);
+    BSIM4dw = wint+tmp1;
+    tmp2 = BSIM4Wlc/T2+BSIM4Wwc/T3+BSIM4Wwlc/(T2*T3);
+    sd_BSIM4dwc = BSIM4dwc+tmp2;
+    sd_BSIM4dwj = BSIM4dwj+tmp2;
+    BSIM4leff = Lnew-2.0*BSIM4dl;
+    if (BSIM4leff<=0.0) begin
+      $fatal(0, "Effective channel length <= 0");
+    end
+    BSIM4weff = Wnew-2.0*BSIM4dw;
+    if (BSIM4weff<=0.0) begin
+      $fatal(0, "Effective channel width <= 0");
+    end
+    BSIM4leffCV = Lnew-2.0*sd_BSIM4dlc;
+    if (BSIM4leffCV<=0.0) begin
+      $fatal(0, "Effective channel length for C-V <= 0");
+    end
+    BSIM4weffCV = Wnew-2.0*sd_BSIM4dwc;
+    if (BSIM4weffCV<=0.0) begin
+      $fatal(0, "Effective channel width for C-V <= 0");
+    end
+    BSIM4weffCJ = Wnew-2.0*sd_BSIM4dwj;
+    if (BSIM4weffCJ<=0.0) begin
+      $fatal(0, "Effective channel width for S/D junctions <= 0");
+    end
+    if (binunit==1) begin
+      Inv_L = 1.0e-6/BSIM4leff;
+      Inv_W = 1.0e-6/BSIM4weff;
+      Inv_LW = 1.0e-12/(BSIM4leff*BSIM4weff);
+    end else begin
+      Inv_L = 1.0/BSIM4leff;
+      Inv_W = 1.0/BSIM4weff;
+      Inv_LW = 1.0/(BSIM4leff*BSIM4weff);
+    end
+    sd_BSIM4cdsc = cdsc+lcdsc*Inv_L+wcdsc*Inv_W+pcdsc*Inv_LW;
+    sd_BSIM4cdscb = cdscb+lcdscb*Inv_L+wcdscb*Inv_W+pcdscb*Inv_LW;
+    sd_BSIM4cdscd = cdscd+lcdscd*Inv_L+wcdscd*Inv_W+pcdscd*Inv_LW;
+    sd_BSIM4cit = cit+lcit*Inv_L+wcit*Inv_W+pcit*Inv_LW;
+    sd_BSIM4nfactor = nfactor+lnfactor*Inv_L+wnfactor*Inv_W+pnfactor*Inv_LW;
+    sd_BSIM4tnfactor = tnfactor+ltnfactor*Inv_L+wtnfactor*Inv_W+ptnfactor*Inv_LW;
+    sd_BSIM4xj = xj+lxj*Inv_L+wxj*Inv_W+pxj*Inv_LW;
+    sd_BSIM4vsat = vsat+lvsat*Inv_L+wvsat*Inv_W+pvsat*Inv_LW;
+    sd_BSIM4at = at+lat*Inv_L+wat*Inv_W+pat*Inv_LW;
+    sd_BSIM4a0 = a0+la0*Inv_L+wa0*Inv_W+pa0*Inv_LW;
+    sd_BSIM4ags = ags+lags*Inv_L+wags*Inv_W+pags*Inv_LW;
+    sd_BSIM4a1 = a1+la1*Inv_L+wa1*Inv_W+pa1*Inv_LW;
+    sd_BSIM4a2 = a2+la2*Inv_L+wa2*Inv_W+pa2*Inv_LW;
+    sd_BSIM4keta = BSIM4keta+lketa*Inv_L+wketa*Inv_W+pketa*Inv_LW;
+    sd_BSIM4nsub = nsub+lnsub*Inv_L+wnsub*Inv_W+pnsub*Inv_LW;
+    sd_BSIM4ndep = ndep+lndep*Inv_L+wndep*Inv_W+pndep*Inv_LW;
+    sd_BSIM4nsd = nsd+lnsd*Inv_L+wnsd*Inv_W+pnsd*Inv_LW;
+    sd_BSIM4phin = phin+lphin*Inv_L+wphin*Inv_W+pphin*Inv_LW;
+    sd_BSIM4ngate = ngate+lngate*Inv_L+wngate*Inv_W+pngate*Inv_LW;
+    sd_BSIM4gamma1 = gamma1+lgamma1*Inv_L+wgamma1*Inv_W+pgamma1*Inv_LW;
+    sd_BSIM4gamma2 = gamma2+lgamma2*Inv_L+wgamma2*Inv_W+pgamma2*Inv_LW;
+    sd_BSIM4vbx = vbx+lvbx*Inv_L+wvbx*Inv_W+pvbx*Inv_LW;
+    sd_BSIM4vbm = BSIM4vbm+lvbm*Inv_L+wvbm*Inv_W+pvbm*Inv_LW;
+    sd_BSIM4xt = xt+lxt*Inv_L+wxt*Inv_W+pxt*Inv_LW;
+    sd_BSIM4vfb = BSIM4vfb+lvfb*Inv_L+wvfb*Inv_W+pvfb*Inv_LW;
+    sd_BSIM4k1 = k1+lk1*Inv_L+wk1*Inv_W+pk1*Inv_LW;
+    sd_BSIM4kt1 = BSIM4kt1+lkt1*Inv_L+wkt1*Inv_W+pkt1*Inv_LW;
+    sd_BSIM4kt1l = kt1l+lkt1l*Inv_L+wkt1l*Inv_W+pkt1l*Inv_LW;
+    sd_BSIM4k2 = k2+lk2*Inv_L+wk2*Inv_W+pk2*Inv_LW;
+    sd_BSIM4kt2 = kt2+lkt2*Inv_L+wkt2*Inv_W+pkt2*Inv_LW;
+    sd_BSIM4k3 = k3+lk3*Inv_L+wk3*Inv_W+pk3*Inv_LW;
+    sd_BSIM4k3b = k3b+lk3b*Inv_L+wk3b*Inv_W+pk3b*Inv_LW;
+    sd_BSIM4w0 = w0+lw0*Inv_L+ww0*Inv_W+pw0*Inv_LW;
+    sd_BSIM4lpe0 = lpe0+llpe0*Inv_L+wlpe0*Inv_W+plpe0*Inv_LW;
+    sd_BSIM4lpeb = lpeb+llpeb*Inv_L+wlpeb*Inv_W+plpeb*Inv_LW;
+    sd_BSIM4dvtp0 = dvtp0+ldvtp0*Inv_L+wdvtp0*Inv_W+pdvtp0*Inv_LW;
+    sd_BSIM4dvtp1 = dvtp1+ldvtp1*Inv_L+wdvtp1*Inv_W+pdvtp1*Inv_LW;
+    sd_BSIM4dvtp2 = dvtp2+ldvtp2*Inv_L+wdvtp2*Inv_W+pdvtp2*Inv_LW;
+    sd_BSIM4dvtp3 = dvtp3+ldvtp3*Inv_L+wdvtp3*Inv_W+pdvtp3*Inv_LW;
+    sd_BSIM4dvtp4 = dvtp4+ldvtp4*Inv_L+wdvtp4*Inv_W+pdvtp4*Inv_LW;
+    sd_BSIM4dvtp5 = dvtp5+ldvtp5*Inv_L+wdvtp5*Inv_W+pdvtp5*Inv_LW;
+    sd_BSIM4dvt0 = dvt0+ldvt0*Inv_L+wdvt0*Inv_W+pdvt0*Inv_LW;
+    sd_BSIM4dvt1 = dvt1+ldvt1*Inv_L+wdvt1*Inv_W+pdvt1*Inv_LW;
+    sd_BSIM4dvt2 = BSIM4dvt2+ldvt2*Inv_L+wdvt2*Inv_W+pdvt2*Inv_LW;
+    sd_BSIM4dvt0w = dvt0w+ldvt0w*Inv_L+wdvt0w*Inv_W+pdvt0w*Inv_LW;
+    sd_BSIM4dvt1w = dvt1w+ldvt1w*Inv_L+wdvt1w*Inv_W+pdvt1w*Inv_LW;
+    sd_BSIM4dvt2w = BSIM4dvt2w+ldvt2w*Inv_L+wdvt2w*Inv_W+pdvt2w*Inv_LW;
+    sd_BSIM4drout = drout+ldrout*Inv_L+wdrout*Inv_W+pdrout*Inv_LW;
+    sd_BSIM4dsub = BSIM4dsub+ldsub*Inv_L+wdsub*Inv_W+pdsub*Inv_LW;
+    sd_BSIM4vth0 = BSIM4vth0+lvth0*Inv_L+wvth0*Inv_W+pvth0*Inv_LW;
+    sd_BSIM4ua = BSIM4ua+lua*Inv_L+wua*Inv_W+pua*Inv_LW;
+    sd_BSIM4ua1 = ua1+lua1*Inv_L+wua1*Inv_W+pua1*Inv_LW;
+    sd_BSIM4ub = ub+lub*Inv_L+wub*Inv_W+pub*Inv_LW;
+    sd_BSIM4ub1 = BSIM4ub1+lub1*Inv_L+wub1*Inv_W+pub1*Inv_LW;
+    sd_BSIM4uc = BSIM4uc+luc*Inv_L+wuc*Inv_W+puc*Inv_LW;
+    sd_BSIM4uc1 = BSIM4uc1+luc1*Inv_L+wuc1*Inv_W+puc1*Inv_LW;
+    sd_BSIM4ud = ud+lud*Inv_L+wud*Inv_W+pud*Inv_LW;
+    sd_BSIM4ud1 = ud1+lud1*Inv_L+wud1*Inv_W+pud1*Inv_LW;
+    sd_BSIM4up = up+lup*Inv_L+wup*Inv_W+pup*Inv_LW;
+    sd_BSIM4lp = lp+llp*Inv_L+wlp*Inv_W+plp*Inv_LW;
+    sd_BSIM4eu = BSIM4eu+leu*Inv_L+weu*Inv_W+peu*Inv_LW;
+    sd_BSIM4u0 = BSIM4u0+lu0*Inv_L+wu0*Inv_W+pu0*Inv_LW;
+    sd_BSIM4ute = BSIM4ute+lute*Inv_L+wute*Inv_W+pute*Inv_LW;
+    sd_BSIM4ucs = BSIM4ucs+lucs*Inv_L+wucs*Inv_W+pucs*Inv_LW;
+    sd_BSIM4ucste = BSIM4ucste+lucste*Inv_L+wucste*Inv_W+pucste*Inv_LW;
+    sd_BSIM4voff = BSIM4voff+lvoff*Inv_L+wvoff*Inv_W+pvoff*Inv_LW;
+    sd_BSIM4tvoff = tvoff+ltvoff*Inv_L+wtvoff*Inv_W+ptvoff*Inv_LW;
+    sd_BSIM4minv = minv+lminv*Inv_L+wminv*Inv_W+pminv*Inv_LW;
+    sd_BSIM4minvcv = minvcv+lminvcv*Inv_L+wminvcv*Inv_W+pminvcv*Inv_LW;
+    sd_BSIM4fprout = fprout+lfprout*Inv_L+wfprout*Inv_W+pfprout*Inv_LW;
+    sd_BSIM4pdits = pdits+lpdits*Inv_L+wpdits*Inv_W+ppdits*Inv_LW;
+    sd_BSIM4pditsd = pditsd+lpditsd*Inv_L+wpditsd*Inv_W+ppditsd*Inv_LW;
+    sd_BSIM4delta = delta+ldelta*Inv_L+wdelta*Inv_W+pdelta*Inv_LW;
+    sd_BSIM4rdsw = rdsw+lrdsw*Inv_L+wrdsw*Inv_W+prdsw*Inv_LW;
+    sd_BSIM4rdw = rdw+lrdw*Inv_L+wrdw*Inv_W+prdw*Inv_LW;
+    sd_BSIM4rsw = rsw+lrsw*Inv_L+wrsw*Inv_W+prsw*Inv_LW;
+    sd_BSIM4prwg = prwg+lprwg*Inv_L+wprwg*Inv_W+pprwg*Inv_LW;
+    sd_BSIM4prwb = prwb+lprwb*Inv_L+wprwb*Inv_W+pprwb*Inv_LW;
+    sd_BSIM4prt = prt+lprt*Inv_L+wprt*Inv_W+pprt*Inv_LW;
+    sd_BSIM4eta0 = eta0+leta0*Inv_L+weta0*Inv_W+peta0*Inv_LW;
+    sd_BSIM4teta0 = teta0+lteta0*Inv_L+wteta0*Inv_W+pteta0*Inv_LW;
+    sd_BSIM4tvoffcv = tvoffcv+ltvoffcv*Inv_L+wtvoffcv*Inv_W+ptvoffcv*Inv_LW;
+    sd_BSIM4etab = BSIM4etab+BSIM4letab*Inv_L+wetab*Inv_W+petab*Inv_LW;
+    sd_BSIM4pclm = pclm+lpclm*Inv_L+wpclm*Inv_W+ppclm*Inv_LW;
+    sd_BSIM4pdibl1 = pdiblc1+lpdiblc1*Inv_L+wpdiblc1*Inv_W+ppdiblc1*Inv_LW;
+    sd_BSIM4pdibl2 = pdiblc2+lpdiblc2*Inv_L+wpdiblc2*Inv_W+ppdiblc2*Inv_LW;
+    sd_BSIM4pdiblb = pdiblcb+lpdiblcb*Inv_L+wpdiblcb*Inv_W+ppdiblcb*Inv_LW;
+    sd_BSIM4pscbe1 = pscbe1+lpscbe1*Inv_L+wpscbe1*Inv_W+ppscbe1*Inv_LW;
+    sd_BSIM4pscbe2 = pscbe2+lpscbe2*Inv_L+wpscbe2*Inv_W+ppscbe2*Inv_LW;
+    sd_BSIM4pvag = pvag+lpvag*Inv_L+wpvag*Inv_W+ppvag*Inv_LW;
+    sd_BSIM4wr = wr+lwr*Inv_L+wwr*Inv_W+pwr*Inv_LW;
+    sd_BSIM4dwg = dwg+ldwg*Inv_L+wdwg*Inv_W+pdwg*Inv_LW;
+    sd_BSIM4dwb = dwb+ldwb*Inv_L+wdwb*Inv_W+pdwb*Inv_LW;
+    sd_BSIM4b0 = b0+lb0*Inv_L+wb0*Inv_W+pb0*Inv_LW;
+    sd_BSIM4b1 = b1+lb1*Inv_L+wb1*Inv_W+pb1*Inv_LW;
+    sd_BSIM4alpha0 = alpha0+lalpha0*Inv_L+walpha0*Inv_W+palpha0*Inv_LW;
+    sd_BSIM4alpha1 = alpha1+lalpha1*Inv_L+walpha1*Inv_W+palpha1*Inv_LW;
+    sd_BSIM4beta0 = beta0+lbeta0*Inv_L+wbeta0*Inv_W+pbeta0*Inv_LW;
+    sd_BSIM4agidl = agidl+lagidl*Inv_L+wagidl*Inv_W+pagidl*Inv_LW;
+    sd_BSIM4bgidl = bgidl+lbgidl*Inv_L+wbgidl*Inv_W+pbgidl*Inv_LW;
+    sd_BSIM4cgidl = cgidl+lcgidl*Inv_L+wcgidl*Inv_W+pcgidl*Inv_LW;
+    sd_BSIM4egidl = egidl+legidl*Inv_L+wegidl*Inv_W+pegidl*Inv_LW;
+    sd_BSIM4rgidl = rgidl+lrgidl*Inv_L+wrgidl*Inv_W+prgidl*Inv_LW;
+    sd_BSIM4kgidl = kgidl+lkgidl*Inv_L+wkgidl*Inv_W+pkgidl*Inv_LW;
+    sd_BSIM4fgidl = fgidl+lfgidl*Inv_L+wfgidl*Inv_W+pfgidl*Inv_LW;
+    sd_BSIM4agisl = BSIM4agisl+BSIM4lagisl*Inv_L+BSIM4wagisl*Inv_W+BSIM4pagisl*Inv_LW;
+    sd_BSIM4bgisl = BSIM4bgisl+BSIM4lbgisl*Inv_L+BSIM4wbgisl*Inv_W+BSIM4pbgisl*Inv_LW;
+    sd_BSIM4cgisl = BSIM4cgisl+BSIM4lcgisl*Inv_L+BSIM4wcgisl*Inv_W+BSIM4pcgisl*Inv_LW;
+    sd_BSIM4egisl = BSIM4egisl+BSIM4legisl*Inv_L+BSIM4wegisl*Inv_W+BSIM4pegisl*Inv_LW;
+    sd_BSIM4rgisl = BSIM4rgisl+BSIM4lrgisl*Inv_L+BSIM4wrgisl*Inv_W+BSIM4prgisl*Inv_LW;
+    sd_BSIM4kgisl = BSIM4kgisl+BSIM4lkgisl*Inv_L+BSIM4wkgisl*Inv_W+BSIM4pkgisl*Inv_LW;
+    sd_BSIM4fgisl = BSIM4fgisl+BSIM4lfgisl*Inv_L+BSIM4wfgisl*Inv_W+BSIM4pfgisl*Inv_LW;
+    sd_BSIM4aigc = BSIM4aigc+laigc*Inv_L+waigc*Inv_W+paigc*Inv_LW;
+    sd_BSIM4bigc = BSIM4bigc+lbigc*Inv_L+wbigc*Inv_W+pbigc*Inv_LW;
+    sd_BSIM4cigc = BSIM4cigc+lcigc*Inv_L+wcigc*Inv_W+pcigc*Inv_LW;
+    sd_BSIM4aigsd = BSIM4aigsd+laigsd*Inv_L+waigsd*Inv_W+paigsd*Inv_LW;
+    sd_BSIM4bigsd = BSIM4bigsd+lbigsd*Inv_L+wbigsd*Inv_W+pbigsd*Inv_LW;
+    sd_BSIM4cigsd = BSIM4cigsd+lcigsd*Inv_L+wcigsd*Inv_W+pcigsd*Inv_LW;
+    sd_BSIM4aigs = BSIM4aigs+BSIM4laigs*Inv_L+BSIM4waigs*Inv_W+BSIM4paigs*Inv_LW;
+    sd_BSIM4bigs = BSIM4bigs+BSIM4lbigs*Inv_L+BSIM4wbigs*Inv_W+BSIM4pbigs*Inv_LW;
+    sd_BSIM4cigs = BSIM4cigs+BSIM4lcigs*Inv_L+BSIM4wcigs*Inv_W+BSIM4pcigs*Inv_LW;
+    sd_BSIM4aigd = BSIM4aigd+BSIM4laigd*Inv_L+BSIM4waigd*Inv_W+BSIM4paigd*Inv_LW;
+    sd_BSIM4bigd = BSIM4bigd+BSIM4lbigd*Inv_L+BSIM4wbigd*Inv_W+BSIM4pbigd*Inv_LW;
+    sd_BSIM4cigd = BSIM4cigd+BSIM4lcigd*Inv_L+BSIM4wcigd*Inv_W+BSIM4pcigd*Inv_LW;
+    sd_BSIM4aigbacc = aigbacc+laigbacc*Inv_L+waigbacc*Inv_W+paigbacc*Inv_LW;
+    sd_BSIM4bigbacc = bigbacc+lbigbacc*Inv_L+wbigbacc*Inv_W+pbigbacc*Inv_LW;
+    sd_BSIM4cigbacc = cigbacc+lcigbacc*Inv_L+wcigbacc*Inv_W+pcigbacc*Inv_LW;
+    sd_BSIM4aigbinv = aigbinv+laigbinv*Inv_L+waigbinv*Inv_W+paigbinv*Inv_LW;
+    sd_BSIM4bigbinv = bigbinv+lbigbinv*Inv_L+wbigbinv*Inv_W+pbigbinv*Inv_LW;
+    sd_BSIM4cigbinv = cigbinv+lcigbinv*Inv_L+wcigbinv*Inv_W+pcigbinv*Inv_LW;
+    sd_BSIM4nigc = nigc+lnigc*Inv_L+wnigc*Inv_W+pnigc*Inv_LW;
+    sd_BSIM4nigbacc = nigbacc+lnigbacc*Inv_L+wnigbacc*Inv_W+pnigbacc*Inv_LW;
+    sd_BSIM4nigbinv = nigbinv+lnigbinv*Inv_L+wnigbinv*Inv_W+pnigbinv*Inv_LW;
+    sd_BSIM4ntox = ntox+lntox*Inv_L+wntox*Inv_W+pntox*Inv_LW;
+    sd_BSIM4eigbinv = eigbinv+leigbinv*Inv_L+weigbinv*Inv_W+peigbinv*Inv_LW;
+    sd_BSIM4pigcd = pigcd+lpigcd*Inv_L+wpigcd*Inv_W+ppigcd*Inv_LW;
+    sd_BSIM4poxedge = poxedge+lpoxedge*Inv_L+wpoxedge*Inv_W+ppoxedge*Inv_LW;
+    sd_BSIM4xrcrg1 = xrcrg1+lxrcrg1*Inv_L+wxrcrg1*Inv_W+pxrcrg1*Inv_LW;
+    sd_BSIM4xrcrg2 = xrcrg2+lxrcrg2*Inv_L+wxrcrg2*Inv_W+pxrcrg2*Inv_LW;
+    sd_BSIM4lambda = lambda+llambda*Inv_L+wlambda*Inv_W+plambda*Inv_LW;
+    sd_BSIM4vtl = vtl+lvtl*Inv_L+wvtl*Inv_W+pvtl*Inv_LW;
+    sd_BSIM4xn = xn+lxn*Inv_L+wxn*Inv_W+pxn*Inv_LW;
+    sd_BSIM4vfbsdoff = vfbsdoff+lvfbsdoff*Inv_L+wvfbsdoff*Inv_W+pvfbsdoff*Inv_LW;
+    sd_BSIM4tvfbsdoff = tvfbsdoff+ltvfbsdoff*Inv_L+wtvfbsdoff*Inv_W+ptvfbsdoff*Inv_LW;
+    sd_BSIM4cgsl = cgsl+lcgsl*Inv_L+wcgsl*Inv_W+pcgsl*Inv_LW;
+    sd_BSIM4cgdl = cgdl+lcgdl*Inv_L+wcgdl*Inv_W+pcgdl*Inv_LW;
+    sd_BSIM4ckappas = ckappas+lckappas*Inv_L+wckappas*Inv_W+pckappas*Inv_LW;
+    sd_BSIM4ckappad = BSIM4ckappad+lckappad*Inv_L+wckappad*Inv_W+pckappad*Inv_LW;
+    sd_BSIM4cf = BSIM4cf+lcf*Inv_L+wcf*Inv_W+pcf*Inv_LW;
+    sd_BSIM4clc = clc+lclc*Inv_L+wclc*Inv_W+pclc*Inv_LW;
+    sd_BSIM4cle = cle+lcle*Inv_L+wcle*Inv_W+pcle*Inv_LW;
+    sd_BSIM4vfbcv = BSIM4vfbcv+lvfbcv*Inv_L+wvfbcv*Inv_W+pvfbcv*Inv_LW;
+    sd_BSIM4acde = acde+lacde*Inv_L+wacde*Inv_W+pacde*Inv_LW;
+    sd_BSIM4moin = moin+lmoin*Inv_L+wmoin*Inv_W+pmoin*Inv_LW;
+    sd_BSIM4noff = noff+lnoff*Inv_L+wnoff*Inv_W+pnoff*Inv_LW;
+    sd_BSIM4voffcv = voffcv+lvoffcv*Inv_L+wvoffcv*Inv_W+pvoffcv*Inv_LW;
+    sd_BSIM4kvth0we = kvth0we+lkvth0we*Inv_L+wkvth0we*Inv_W+pkvth0we*Inv_LW;
+    sd_BSIM4k2we = k2we+lk2we*Inv_L+wk2we*Inv_W+pk2we*Inv_LW;
+    sd_BSIM4ku0we = ku0we+lku0we*Inv_L+wku0we*Inv_W+pku0we*Inv_LW;
+    BSIM4abulkCVfactor = 1.0+pow(sd_BSIM4clc/BSIM4leffCV, sd_BSIM4cle);
+    T0 = TRatio-1.0;
+    PowWeffWr = pow(BSIM4weffCJ*1.0e6, sd_BSIM4wr)*nf;
+    T4 = 0.0;
+    T3 = T4;
+    T2 = T3;
+    T1 = T2;
+    sd_BSIM4ucs = sd_BSIM4ucs*pow(TRatio, sd_BSIM4ucste);
+    if (BSIM4tempMod==0) begin
+      sd_BSIM4ua = sd_BSIM4ua+sd_BSIM4ua1*T0;
+      sd_BSIM4ub = sd_BSIM4ub+sd_BSIM4ub1*T0;
+      sd_BSIM4uc = sd_BSIM4uc+sd_BSIM4uc1*T0;
+      sd_BSIM4ud = sd_BSIM4ud+sd_BSIM4ud1*T0;
+      sd_BSIM4vsattemp = sd_BSIM4vsat-sd_BSIM4at*T0;
+      T10 = sd_BSIM4prt*T0;
+      if (BSIM4rdsMod) begin
+        T1 = sd_BSIM4rdw+T10;
+        T2 = rdwmin+T10;
+        T3 = sd_BSIM4rsw+T10;
+        T4 = rswmin+T10;
+      end
+      BSIM4rds0 = (sd_BSIM4rdsw+T10)*nf/PowWeffWr;
+      sd_BSIM4rdswmin = (rdswmin+T10)*nf/PowWeffWr;
+    end else begin
+      if (BSIM4tempMod==3) begin
+        sd_BSIM4ua = sd_BSIM4ua*pow(TRatio, sd_BSIM4ua1);
+        sd_BSIM4ub = sd_BSIM4ub*pow(TRatio, sd_BSIM4ub1);
+        sd_BSIM4uc = sd_BSIM4uc*pow(TRatio, sd_BSIM4uc1);
+        sd_BSIM4ud = sd_BSIM4ud*pow(TRatio, sd_BSIM4ud1);
+      end else begin
+        sd_BSIM4ua = sd_BSIM4ua*(1.0+sd_BSIM4ua1*delTemp);
+        sd_BSIM4ub = sd_BSIM4ub*(1.0+sd_BSIM4ub1*delTemp);
+        sd_BSIM4uc = sd_BSIM4uc*(1.0+sd_BSIM4uc1*delTemp);
+        sd_BSIM4ud = sd_BSIM4ud*(1.0+sd_BSIM4ud1*delTemp);
+      end
+      sd_BSIM4vsattemp = sd_BSIM4vsat*(1.0-sd_BSIM4at*delTemp);
+      T10 = 1.0+sd_BSIM4prt*delTemp;
+      if (BSIM4rdsMod) begin
+        T1 = sd_BSIM4rdw*T10;
+        T2 = rdwmin*T10;
+        T3 = sd_BSIM4rsw*T10;
+        T4 = rswmin*T10;
+      end
+      BSIM4rds0 = sd_BSIM4rdsw*T10*nf/PowWeffWr;
+      sd_BSIM4rdswmin = rdswmin*T10*nf/PowWeffWr;
+    end
+    if (T1<0.0) begin
+      T1 = 0.0;
+      $warning("Rdw at current temperature is negative; set to 0.");
+    end
+    if (T2<0.0) begin
+      T2 = 0.0;
+      $warning("Rdwmin at current temperature is negative; set to 0.");
+    end
+    BSIM4rd0 = T1/PowWeffWr;
+    sd_BSIM4rdwmin = T2/PowWeffWr;
+    if (T3<0.0) begin
+      T3 = 0.0;
+      $warning("Rsw at current temperature is negative; set to 0.");
+    end
+    if (T4<0.0) begin
+      T4 = 0.0;
+      $warning("Rswmin at current temperature is negative; set to 0.");
+    end
+    BSIM4rs0 = T3/PowWeffWr;
+    sd_BSIM4rswmin = T4/PowWeffWr;
+    if (sd_BSIM4u0>1.0) begin
+      sd_BSIM4u0 = sd_BSIM4u0/1.0e4;
+    end
+    T5 = 1.0-sd_BSIM4up*exp(-BSIM4leff/sd_BSIM4lp);
+    sd_BSIM4u0temp = sd_BSIM4u0*T5*pow(TRatio, sd_BSIM4ute);
+    if (sd_BSIM4eu<0.0) begin
+      sd_BSIM4eu = 0.0;
+      $warning("eu has been negative; reset to 0.0.");
+    end
+    if (sd_BSIM4ucs<0.0) begin
+      sd_BSIM4ucs = 0.0;
+      $warning("ucs has been negative; reset to 0.0.");
+    end
+    sd_BSIM4vfbsdoff = sd_BSIM4vfbsdoff*(1.0+sd_BSIM4tvfbsdoff*delTemp);
+    sd_BSIM4voff = sd_BSIM4voff*(1.0+sd_BSIM4tvoff*delTemp);
+    sd_BSIM4nfactor = sd_BSIM4nfactor+sd_BSIM4tnfactor*delTemp/Tnom;
+    sd_BSIM4voffcv = sd_BSIM4voffcv*(1.0+sd_BSIM4tvoffcv*delTemp);
+    sd_BSIM4eta0 = sd_BSIM4eta0+sd_BSIM4teta0*delTemp/Tnom;
+    if ($param_given(vtl)&&vtl>0.0) begin
+      if (lc<0.0) begin
+        sd_BSIM4lc = 0.0;
+      end else begin
+        sd_BSIM4lc = lc;
+      end
+      T0 = BSIM4leff/(sd_BSIM4xn*BSIM4leff+sd_BSIM4lc);
+      BSIM4tfactor = (1.0-T0)/(1.0+T0);
+    end
+    sd_BSIM4cgdo = (BSIM4cgdo+sd_BSIM4cf)*BSIM4weffCV;
+    sd_BSIM4cgso = (BSIM4cgso+sd_BSIM4cf)*BSIM4weffCV;
+    sd_BSIM4cgbo = BSIM4cgbo*BSIM4leffCV*nf;
+    if (!$param_given(ndep)&&$param_given(gamma1)) begin
+      T0 = sd_BSIM4gamma1*BSIM4coxe;
+      sd_BSIM4ndep = 3.01248e22*T0*T0;
+    end
+    BSIM4phi = Vtm0*ln(sd_BSIM4ndep/ni)+sd_BSIM4phin+0.4;
+    BSIM4sqrtPhi = sqrt(BSIM4phi);
+    BSIM4phis3 = BSIM4sqrtPhi*BSIM4phi;
+    BSIM4Xdep0 = sqrt(2.0*epssub/(1.60219e-19*sd_BSIM4ndep*1.0e6))*BSIM4sqrtPhi;
+    BSIM4sqrtXdep0 = sqrt(BSIM4Xdep0);
+    if (BSIM4mtrlMod==0) begin
+      BSIM4litl = sqrt(3.0*3.9/temp_epsrox*sd_BSIM4xj*temp_toxe);
+    end else begin
+      BSIM4litl = sqrt(epsrsub/temp_epsrox*sd_BSIM4xj*temp_toxe);
+    end
+    BSIM4vbi = Vtm0*ln(sd_BSIM4nsd*sd_BSIM4ndep/(ni*ni));
+    if (BSIM4mtrlMod==0) begin
+      if (sd_BSIM4ngate>0.0) begin
+        BSIM4vfbsd = Vtm0*ln(sd_BSIM4ngate/sd_BSIM4nsd);
+      end else begin
+        BSIM4vfbsd = 0.0;
+      end
+    end else begin
+      T0 = Vtm0*ln(sd_BSIM4nsd/ni);
+      T1 = 0.5*Eg0;
+      if (T0>T1) begin
+        T0 = T1;
+      end
+      T2 = easub+T1-BSIM4type*T0;
+      BSIM4vfbsd = phig-T2;
+    end
+    BSIM4cdep0 = sqrt(1.60219e-19*epssub*sd_BSIM4ndep*1.0e6/2.0/BSIM4phi);
+    BSIM4ToxRatio = exp(sd_BSIM4ntox*ln(toxref/temp_toxe))/temp_toxe/temp_toxe;
+    BSIM4ToxRatioEdge = exp(sd_BSIM4ntox*ln(toxref/(temp_toxe*sd_BSIM4poxedge)))/temp_toxe/temp_toxe/sd_BSIM4poxedge/sd_BSIM4poxedge;
+    BSIM4Aechvb = ((BSIM4type==1) ? (4.97232e-7) : (3.42537e-7));
+    BSIM4Bechvb = ((BSIM4type==1) ? (7.45669e11) : (1.16645e12));
+    if (BSIM4v48intVersion<=48) begin
+      BSIM4AechvbEdgeS = BSIM4Aechvb*BSIM4weff*BSIM4dlcig*BSIM4ToxRatioEdge;
+      BSIM4AechvbEdgeD = BSIM4Aechvb*BSIM4weff*BSIM4dlcigd*BSIM4ToxRatioEdge;
+    end else begin
+      if (BSIM4dlcig<0.0) begin
+        $warning("dlcig = %g is negative. Set to zero.", BSIM4dlcig);
+        BSIM4dlcig = 0.0;
+      end
+      BSIM4AechvbEdgeS = BSIM4Aechvb*BSIM4weff*BSIM4dlcig*BSIM4ToxRatioEdge;
+      if (BSIM4dlcigd<0.0) begin
+        $warning("dlcigd = %g is negative. Set to zero.", BSIM4dlcigd);
+        BSIM4dlcigd = 0.0;
+      end
+      BSIM4AechvbEdgeD = BSIM4Aechvb*BSIM4weff*BSIM4dlcigd*BSIM4ToxRatioEdge;
+    end
+    BSIM4BechvbEdge = -BSIM4Bechvb*temp_toxe*sd_BSIM4poxedge;
+    BSIM4Aechvb = BSIM4Aechvb * (BSIM4weff*BSIM4leff*BSIM4ToxRatio);
+    BSIM4Bechvb = BSIM4Bechvb * (-temp_toxe);
+    BSIM4mstar = 0.5+atan(sd_BSIM4minv)/3.141592654;
+    BSIM4mstarcv = 0.5+atan(sd_BSIM4minvcv)/3.141592654;
+    BSIM4voffcbn = sd_BSIM4voff+voffl/BSIM4leff;
+    BSIM4voffcbncv = sd_BSIM4voffcv+voffcvl/BSIM4leff;
+    BSIM4ldeb = sqrt(epssub*Vtm0/(1.60219e-19*sd_BSIM4ndep*1.0e6))/3.0;
+    sd_BSIM4acde = sd_BSIM4acde * (pow(sd_BSIM4ndep/2.0e16, -0.25));
+    if ($param_given(k1)||$param_given(k2)) begin
+      if (!$param_given(k1)) begin
+        $warning("k1 should be specified with k2.");
+        sd_BSIM4k1 = 0.53;
+      end
+      if (!$param_given(k2)) begin
+        $warning("k2 should be specified with k1.");
+        sd_BSIM4k2 = -0.0186;
+      end
+      if ($param_given(nsub)) begin
+        $warning("nsub is ignored because k1 or k2 is given.");
+      end
+      if ($param_given(xt)) begin
+        $warning("xt is ignored because k1 or k2 is given.");
+      end
+      if ($param_given(vbx)) begin
+        $warning("vbx is ignored because k1 or k2 is given.");
+      end
+      if ($param_given(gamma1)) begin
+        $warning("gamma1 is ignored because k1 or k2 is given.");
+      end
+      if ($param_given(gamma2)) begin
+        $warning("gamma2 is ignored because k1 or k2 is given.");
+      end
+    end else begin
+      if (!$param_given(vbx)) begin
+        sd_BSIM4vbx = BSIM4phi-7.7348e-4*sd_BSIM4ndep*sd_BSIM4xt*sd_BSIM4xt;
+      end
+      if (sd_BSIM4vbx>0.0) begin
+        sd_BSIM4vbx = -sd_BSIM4vbx;
+      end
+      if (sd_BSIM4vbm>0.0) begin
+        sd_BSIM4vbm = -sd_BSIM4vbm;
+      end
+      if (!$param_given(gamma1)) begin
+        sd_BSIM4gamma1 = 5.753e-12*sqrt(sd_BSIM4ndep)/BSIM4coxe;
+      end
+      if (!$param_given(gamma2)) begin
+        sd_BSIM4gamma2 = 5.753e-12*sqrt(sd_BSIM4nsub)/BSIM4coxe;
+      end
+      T0 = sd_BSIM4gamma1-sd_BSIM4gamma2;
+      T1 = sqrt(BSIM4phi-sd_BSIM4vbx)-BSIM4sqrtPhi;
+      T2 = sqrt(BSIM4phi*(BSIM4phi-sd_BSIM4vbm))-BSIM4phi;
+      sd_BSIM4k2 = T0*T1/(2.0*T2+sd_BSIM4vbm);
+      sd_BSIM4k1 = sd_BSIM4gamma2-2.0*sd_BSIM4k2*sqrt(BSIM4phi-sd_BSIM4vbm);
+    end
+    if (!$param_given(vfb)) begin
+      if ($param_given(vth0)) begin
+        sd_BSIM4vfb = BSIM4type*sd_BSIM4vth0-BSIM4phi-sd_BSIM4k1*BSIM4sqrtPhi;
+      end else if (BSIM4mtrlMod&&$param_given(phig)&&$param_given(nsub)) begin
+        T0 = Vtm0*ln(sd_BSIM4nsub/ni);
+        T1 = 0.5*Eg0;
+        if (T0>T1) begin
+          T0 = T1;
+        end
+        T2 = easub+T1+BSIM4type*T0;
+        sd_BSIM4vfb = phig-T2;
+      end else begin
+        sd_BSIM4vfb = -1.0;
+      end
+    end
+    if (!$param_given(vth0)) begin
+      sd_BSIM4vth0 = BSIM4type*(sd_BSIM4vfb+BSIM4phi+sd_BSIM4k1*BSIM4sqrtPhi);
+    end
+    BSIM4k1ox = sd_BSIM4k1*temp_toxe/BSIM4toxm;
+    tmp = sqrt(epssub/(temp_epsrox*8.85418e-12)*temp_toxe*BSIM4Xdep0);
+    T0 = sd_BSIM4dsub*BSIM4leff/tmp;
+    if (T0<34.0) begin
+      T1 = exp(T0);
+      T2 = T1-1.0;
+      T3 = T2*T2;
+      T4 = T3+2.0*T1*1.713908431e-15;
+      BSIM4theta0vb0 = T1/T4;
+    end else begin
+      BSIM4theta0vb0 = 1.0/(5.834617425e14-2.0);
+    end
+    T0 = sd_BSIM4drout*BSIM4leff/tmp;
+    if (T0<34.0) begin
+      T1 = exp(T0);
+      T2 = T1-1.0;
+      T3 = T2*T2;
+      T4 = T3+2.0*T1*1.713908431e-15;
+      T5 = T1/T4;
+    end else begin
+      T5 = 1.0/(5.834617425e14-2.0);
+    end
+    BSIM4thetaRout = sd_BSIM4pdibl1*T5+sd_BSIM4pdibl2;
+    tmp = sqrt(BSIM4Xdep0);
+    tmp1 = BSIM4vbi-BSIM4phi;
+    tmp2 = BSIM4factor1*tmp;
+    T0 = sd_BSIM4dvt1w*BSIM4weff*BSIM4leff/tmp2;
+    if (T0<34.0) begin
+      T1 = exp(T0);
+      T2 = T1-1.0;
+      T3 = T2*T2;
+      T4 = T3+2.0*T1*1.713908431e-15;
+      T8 = T1/T4;
+    end else begin
+      T8 = 1.0/(5.834617425e14-2.0);
+    end
+    T0 = sd_BSIM4dvt0w*T8;
+    T8 = T0*tmp1;
+    T0 = sd_BSIM4dvt1*BSIM4leff/tmp2;
+    if (T0<34.0) begin
+      T1 = exp(T0);
+      T2 = T1-1.0;
+      T3 = T2*T2;
+      T4 = T3+2.0*T1*1.713908431e-15;
+      T9 = T1/T4;
+    end else begin
+      T9 = 1.0/(5.834617425e14-2.0);
+    end
+    T9 = sd_BSIM4dvt0*T9*tmp1;
+    T4 = temp_toxe*BSIM4phi/(BSIM4weff+sd_BSIM4w0);
+    T0 = sqrt(1.0+sd_BSIM4lpe0/BSIM4leff);
+    if (BSIM4tempMod==1||BSIM4tempMod==0) begin
+      T3 = (sd_BSIM4kt1+sd_BSIM4kt1l/BSIM4leff)*(TRatio-1.0);
+    end
+    if (BSIM4tempMod==2||BSIM4tempMod==3) begin
+      T3 = -sd_BSIM4kt1*(TRatio-1.0);
+    end
+    T5 = BSIM4k1ox*(T0-1.0)*BSIM4sqrtPhi+T3;
+    BSIM4vfbzbfactor = -T8-T9+sd_BSIM4k3*T4+T5-BSIM4phi-sd_BSIM4k1*BSIM4sqrtPhi;
+    temp_wlod = wlod;
+    if (wlod<0.0) begin
+      $warning("WLOD = %g is less than 0. 0.0 is used", wlod);
+      temp_wlod = 0.0;
+    end
+    T0 = pow(Lnew, llodku0);
+    W_tmp = Wnew+temp_wlod;
+    T1 = pow(W_tmp, wlodku0);
+    tmp1 = lku0/T0+wku0/T1+pku0/(T0*T1);
+    sd_BSIM4ku0 = 1.0+tmp1;
+    T0 = pow(Lnew, llodvth);
+    T1 = pow(W_tmp, wlodvth);
+    tmp1 = lkvth0/T0+wkvth0/T1+pkvth0/(T0*T1);
+    sd_BSIM4kvth0 = 1.0+tmp1;
+    sd_BSIM4kvth0 = sqrt(sd_BSIM4kvth0*sd_BSIM4kvth0+1.0E-9);
+    T0 = TRatio-1.0;
+    BSIM4ku0temp = sd_BSIM4ku0*(1.0+tku0*T0)+1.0E-9;
+    Inv_saref = 1.0/(saref+0.5*Ldrn);
+    Inv_sbref = 1.0/(sbref+0.5*Ldrn);
+    BSIM4inv_od_ref = Inv_saref+Inv_sbref;
+    BSIM4rho_ref = ku0/BSIM4ku0temp*BSIM4inv_od_ref;
+    if (BSIM4mobMod==3) begin
+      lt1 = BSIM4factor1*BSIM4sqrtXdep0;
+      T0 = sd_BSIM4dvt1*BSIM4leff/lt1;
+      if (T0<34.0) begin
+        T1 = exp(T0);
+        T2 = T1-1.0;
+        T3 = T2*T2;
+        T4 = T3+2.0*T1*1.713908431e-15;
+        Theta0 = T1/T4;
+      end else begin
+        Theta0 = 1.0/(5.834617425e14-2.0);
+      end
+      tmp1 = epssub/BSIM4Xdep0;
+      tmp2 = sd_BSIM4nfactor*tmp1;
+      tmp3 = (tmp2+sd_BSIM4cdsc*Theta0+sd_BSIM4cit)/BSIM4coxe;
+      if (tmp3>=-0.5) begin
+        n0 = 1.0+tmp3;
+      end else begin
+        T0 = 1.0/(3.0+8.0*tmp3);
+        n0 = (1.0+3.0*tmp3)*T0;
+      end
+      T0 = n0*BSIM4vtm;
+      T1 = BSIM4voffcbn;
+      T2 = T1/T0;
+      if (T2<-34.0) begin
+        T3 = BSIM4coxe*1.713908431e-15/BSIM4cdep0;
+        T4 = BSIM4mstar+T3*n0;
+      end else if (T2>34.0) begin
+        T3 = BSIM4coxe*5.834617425e14/BSIM4cdep0;
+        T4 = BSIM4mstar+T3*n0;
+      end else begin
+        T3 = exp(T2)*BSIM4coxe/BSIM4cdep0;
+        T4 = BSIM4mstar+T3*n0;
+      end
+      BSIM4VgsteffVth = T0*ln(2.0)/T4;
+    end
+    T0 = -sd_BSIM4dvtp3*ln(BSIM4leff);
+    if (T0>34.0) begin
+      T1 = 5.834617425e14*(1.0+T0-34.0);
+    end else if (T0<-34.0) begin
+      T1 = 1.713908431e-15;
+    end else begin
+      T1 = exp(T0);
+    end
+    BSIM4dvtp2factor = sd_BSIM4dvtp5+sd_BSIM4dvtp2*T1;
+    if (sa>0.0&&sb>0.0&&(nf==1.0||nf>1.0&&BSIM4sd>0.0)) begin
+      Inv_sa = 0;
+      Inv_sb = 0;
+      temp_kvsat = kvsat;
+      if (kvsat<-1.0) begin
+        $warning("KVSAT = %g is too small; -1.0 is used.", kvsat);
+        temp_kvsat = -1.0;
+      end
+      if (kvsat>1.0) begin
+        $warning("KVSAT = %g is too big; 1.0 is used.", kvsat);
+        temp_kvsat = 1.0;
+      end
+      for(i = 0; i<nf; i = i+1) begin
+        T0 = 1.0/nf/(sa+0.5*Ldrn+i*(BSIM4sd+Ldrn));
+        T1 = 1.0/nf/(sb+0.5*Ldrn+i*(BSIM4sd+Ldrn));
+        Inv_sa = Inv_sa + (T0);
+        Inv_sb = Inv_sb + (T1);
+      end
+      Inv_ODeff = Inv_sa+Inv_sb;
+      rho = ku0/BSIM4ku0temp*Inv_ODeff;
+      T0 = (1.0+rho)/(1.0+BSIM4rho_ref);
+      BSIM4u0temp = sd_BSIM4u0temp*T0;
+      T1 = (1.0+temp_kvsat*rho)/(1.0+temp_kvsat*BSIM4rho_ref);
+      BSIM4vsattemp = sd_BSIM4vsattemp*T1;
+      OD_offset = Inv_ODeff-BSIM4inv_od_ref;
+      dvth0_lod = kvth0/sd_BSIM4kvth0*OD_offset;
+      dk2_lod = stk2/pow(sd_BSIM4kvth0, lodk2)*OD_offset;
+      deta0_lod = steta0/pow(sd_BSIM4kvth0, lodeta0)*OD_offset;
+      i_BSIM4vth0 = sd_BSIM4vth0+dvth0_lod;
+      i_BSIM4eta0 = sd_BSIM4eta0+deta0_lod;
+      i_BSIM4k2 = sd_BSIM4k2+dk2_lod;
+    end else begin
+      BSIM4u0temp = sd_BSIM4u0temp;
+      i_BSIM4vth0 = sd_BSIM4vth0;
+      BSIM4vsattemp = sd_BSIM4vsattemp;
+      i_BSIM4eta0 = sd_BSIM4eta0;
+      i_BSIM4k2 = sd_BSIM4k2;
+    end
+    if (BSIM4wpemod) begin
+      if (!$param_given(sca)&&!$param_given(scb)&&!$param_given(scc)) begin
+        if ($param_given(sc)&&BSIM4sc>0.0) begin
+          T1 = BSIM4sc+Wdrn;
+          T2 = 1.0/scref;
+          BSIM4sca = scref*scref/(BSIM4sc*T1);
+          BSIM4scb = ((0.1*BSIM4sc+0.01*scref)*exp(-10.0*BSIM4sc*T2)-(0.1*T1+0.01*scref)*exp(-10.0*T1*T2))/Wdrn;
+          BSIM4scc = ((0.05*BSIM4sc+0.0025*scref)*exp(-20.0*BSIM4sc*T2)-(0.05*T1+0.0025*scref)*exp(-20.0*T1*T2))/Wdrn;
+        end else begin
+          $warning("No WPE as none of SCA, SCB, SCC, SC is given and/or SC not positive.");
+        end
+      end
+      if (BSIM4sca<0.0) begin
+        $warning("SCA = %g is negative. Set to 0.0.", BSIM4sca);
+        BSIM4sca = 0.0;
+      end
+      if (BSIM4scb<0.0) begin
+        $warning("SCB = %g is negative. Set to 0.0.", BSIM4scb);
+        BSIM4scb = 0.0;
+      end
+      if (BSIM4scc<0.0) begin
+        $warning("SCC = %g is negative. Set to 0.0.", BSIM4scc);
+        BSIM4scc = 0.0;
+      end
+      if (BSIM4sc<0.0) begin
+        $warning("SC = %g is negative. Set to 0.0.", BSIM4sc);
+        BSIM4sc = 0.0;
+      end
+      sceff = BSIM4sca+web*BSIM4scb+wec*BSIM4scc;
+      i_BSIM4vth0 = i_BSIM4vth0 + (sd_BSIM4kvth0we*sceff);
+      i_BSIM4k2 = i_BSIM4k2 + (sd_BSIM4k2we*sceff);
+      T3 = 1.0+sd_BSIM4ku0we*sceff;
+      if (T3<=0.0) begin
+        T3 = 0.0;
+        $warning("ku0we = %g is negatively too high. Negative mobility! ", sd_BSIM4ku0we);
+      end
+      BSIM4u0temp = BSIM4u0temp * (T3);
+    end
+    i_BSIM4vth0 = i_BSIM4vth0 + (delvto);
+    i_BSIM4vfb = sd_BSIM4vfb+BSIM4type*delvto;
+    BSIM4u0temp = sd_BSIM4u0temp*mulu0;
+    T3 = BSIM4type*i_BSIM4vth0-i_BSIM4vfb-BSIM4phi;
+    T4 = T3+T3;
+    T5 = 2.5*T3;
+    BSIM4vtfbphi1 = ((BSIM4type==1) ? (T4) : (T5));
+    if (BSIM4vtfbphi1<0.0) begin
+      BSIM4vtfbphi1 = 0.0;
+    end
+    BSIM4vtfbphi2 = 4.0*T3;
+    if (BSIM4vtfbphi2<0.0) begin
+      BSIM4vtfbphi2 = 0.0;
+    end
+    if (i_BSIM4k2<0.0) begin
+      T0 = 0.5*sd_BSIM4k1/i_BSIM4k2;
+      BSIM4vbsc = 0.9*(BSIM4phi-T0*T0);
+      if (BSIM4vbsc>-3.0) begin
+        BSIM4vbsc = -3.0;
+      end else if (BSIM4vbsc<-30.0) begin
+        BSIM4vbsc = -30.0;
+      end
+    end else begin
+      BSIM4vbsc = -30.0;
+    end
+    if (BSIM4vbsc>sd_BSIM4vbm) begin
+      BSIM4vbsc = sd_BSIM4vbm;
+    end
+    BSIM4k2ox = i_BSIM4k2*temp_toxe/BSIM4toxm;
+    BSIM4vfbzb = BSIM4vfbzbfactor+BSIM4type*i_BSIM4vth0;
+    i_BSIM4cgso = sd_BSIM4cgso;
+    i_BSIM4cgdo = sd_BSIM4cgdo;
+    lnl = ln(BSIM4leff*1.0e6);
+    lnw = ln(BSIM4weff*1.0e6);
+    lnnf = ln(nf);
+    bodymode = 5;
+    if (!$param_given(rbps0)||!$param_given(rbpd0)) begin
+      bodymode = 1;
+    end else if (!$param_given(rbsbx0)&&!$param_given(rbsby0)||!$param_given(rbdbx0)&&!$param_given(rbdby0)) begin
+      bodymode = 3;
+    end
+    if (i_BSIM4rbodyMod==2) begin
+      if (bodymode==5) begin
+        rbsbx = rbsbx0*exp(rbsdbxl*lnl+rbsdbxw*lnw+rbsdbxnf*lnnf);
+        rbsby = rbsby0*exp(rbsdbyl*lnl+rbsdbyw*lnw+rbsdbynf*lnnf);
+        i_BSIM4rbsb = rbsbx*rbsby/(rbsbx+rbsby);
+        rbdbx = rbdbx0*exp(rbsdbxl*lnl+rbsdbxw*lnw+rbsdbxnf*lnnf);
+        rbdby = rbdby0*exp(rbsdbyl*lnl+rbsdbyw*lnw+rbsdbynf*lnnf);
+        i_BSIM4rbdb = rbdbx*rbdby/(rbdbx+rbdby);
+      end
+      if (bodymode==3||bodymode==5) begin
+        i_BSIM4rbps = rbps0*exp(rbpsl*lnl+rbpsw*lnw+rbpsnf*lnnf);
+        i_BSIM4rbpd = rbpd0*exp(rbpdl*lnl+rbpdw*lnw+rbpdnf*lnnf);
+      end
+      rbpbx = rbpbx0*exp(rbpbxl*lnl+rbpbxw*lnw+rbpbxnf*lnnf);
+      rbpby = rbpby0*exp(rbpbyl*lnl+rbpbyw*lnw+rbpbynf*lnnf);
+      i_BSIM4rbpb = rbpbx*rbpby/(rbpbx+rbpby);
+    end
+    if (i_BSIM4rbodyMod==1||i_BSIM4rbodyMod==2&&bodymode==5) begin
+      if (i_BSIM4rbdb<1.0e-3) begin
+        BSIM4grbdb = 1.0e3;
+      end else begin
+        BSIM4grbdb = gbmin+1.0/i_BSIM4rbdb;
+      end
+      if (i_BSIM4rbpb<1.0e-3) begin
+        BSIM4grbpb = 1.0e3;
+      end else begin
+        BSIM4grbpb = gbmin+1.0/i_BSIM4rbpb;
+      end
+      if (i_BSIM4rbps<1.0e-3) begin
+        BSIM4grbps = 1.0e3;
+      end else begin
+        BSIM4grbps = gbmin+1.0/i_BSIM4rbps;
+      end
+      if (i_BSIM4rbsb<1.0e-3) begin
+        BSIM4grbsb = 1.0e3;
+      end else begin
+        BSIM4grbsb = gbmin+1.0/i_BSIM4rbsb;
+      end
+      if (i_BSIM4rbpd<1.0e-3) begin
+        BSIM4grbpd = 1.0e3;
+      end else begin
+        BSIM4grbpd = gbmin+1.0/i_BSIM4rbpd;
+      end
+    end
+    if (i_BSIM4rbodyMod==2&&bodymode==3) begin
+      BSIM4grbsb = gbmin;
+      BSIM4grbdb = BSIM4grbsb;
+      if (i_BSIM4rbpb<1.0e-3) begin
+        BSIM4grbpb = 1.0e3;
+      end else begin
+        BSIM4grbpb = gbmin+1.0/i_BSIM4rbpb;
+      end
+      if (i_BSIM4rbps<1.0e-3) begin
+        BSIM4grbps = 1.0e3;
+      end else begin
+        BSIM4grbps = gbmin+1.0/i_BSIM4rbps;
+      end
+      if (i_BSIM4rbpd<1.0e-3) begin
+        BSIM4grbpd = 1.0e3;
+      end else begin
+        BSIM4grbpd = gbmin+1.0/i_BSIM4rbpd;
+      end
+    end
+    if (i_BSIM4rbodyMod==2&&bodymode==1) begin
+      BSIM4grbsb = gbmin;
+      BSIM4grbdb = BSIM4grbsb;
+      BSIM4grbpd = 1.0e3;
+      BSIM4grbps = BSIM4grbpd;
+      if (i_BSIM4rbpb<1.0e-3) begin
+        BSIM4grbpb = 1.0e3;
+      end else begin
+        BSIM4grbpb = gbmin+1.0/i_BSIM4rbpb;
+      end
+    end
+    BSIM4grgeltd = rshg*(i_BSIM4xgw+BSIM4weffCJ/3.0/i_BSIM4ngcon)/(i_BSIM4ngcon*nf*(Lnew-xgl));
+    if (BSIM4grgeltd>0.0) begin
+      BSIM4grgeltd = 1.0/BSIM4grgeltd;
+    end else begin
+      BSIM4grgeltd = 1.0e3;
+      if (i_BSIM4rgateMod!=0) begin
+        $warning("The gate conductance reset to 1.0e3 mho.");
+      end
+    end
+    temp_DMCGeff = dmcg-dmcgt;
+    temp_DMCIeff = BSIM4dmci;
+    temp_DMDGeff = dmdg-dmcgt;
+    if (BSIM4sourcePerimeterGiven) begin
+      if (BSIM4sourcePerimeter==0.0) begin
+        BSIM4Pseff = 0.0;
+      end else if (BSIM4sourcePerimeter<0.0) begin
+        $warning("Source Perimeter is specified as negative, it is set to zero.");
+        BSIM4Pseff = 0.0;
+      end else if (BSIM4perMod==0) begin
+        BSIM4Pseff = BSIM4sourcePerimeter;
+      end else begin
+        BSIM4Pseff = BSIM4sourcePerimeter-BSIM4weffCJ*nf;
+      end
+    end else begin
+      BSIM4PAeffGeo(nf, i_BSIM4geoMod, instance_min, BSIM4weffCJ, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, BSIM4Pseff, dumPd, dumAs, dumAd);
+    end
+    if (BSIM4Pseff<0.0) begin
+      BSIM4Pseff = 0.0;
+      $warning("Pseff is negative, it is set to zero.");
+    end
+    if (BSIM4drainPerimeterGiven) begin
+      if (BSIM4drainPerimeter==0.0) begin
+        BSIM4Pdeff = 0.0;
+      end else if (BSIM4drainPerimeter<0.0) begin
+        $warning("Drain Perimeter is specified as negative, it is set to zero.");
+        BSIM4Pdeff = 0.0;
+      end else if (BSIM4perMod==0) begin
+        BSIM4Pdeff = BSIM4drainPerimeter;
+      end else begin
+        BSIM4Pdeff = BSIM4drainPerimeter-BSIM4weffCJ*nf;
+      end
+    end else begin
+      BSIM4PAeffGeo(nf, i_BSIM4geoMod, instance_min, BSIM4weffCJ, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, dumPs, BSIM4Pdeff, dumAs, dumAd);
+    end
+    if (BSIM4Pdeff<0.0) begin
+      BSIM4Pdeff = 0.0;
+      $warning("Pdeff is negative, it is set to zero.");
+    end
+    if (BSIM4sourceAreaGiven) begin
+      BSIM4Aseff = BSIM4sourceArea;
+    end else begin
+      BSIM4PAeffGeo(nf, i_BSIM4geoMod, instance_min, BSIM4weffCJ, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, dumPs, dumPd, BSIM4Aseff, dumAd);
+    end
+    if (BSIM4Aseff<0.0) begin
+      BSIM4Aseff = 0.0;
+      $warning("Aseff is negative, it is set to zero.");
+    end
+    if (BSIM4drainAreaGiven) begin
+      BSIM4Adeff = BSIM4drainArea;
+    end else begin
+      BSIM4PAeffGeo(nf, i_BSIM4geoMod, instance_min, BSIM4weffCJ, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, dumPs, dumPd, dumAs, BSIM4Adeff);
+    end
+    if (BSIM4Adeff<0.0) begin
+      BSIM4Adeff = 0.0;
+      $warning("Adeff is negative, it is set to zero.");
+    end
+    if (createnode_s) begin
+      BSIM4sourceConductance = 0.0;
+      if ($param_given(nrs)) begin
+        BSIM4sourceConductance = rsh*nrs;
+      end else if (i_BSIM4rgeoMod>0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4weffCJ, rsh, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, 1, BSIM4sourceConductance);
+      end else begin
+        BSIM4sourceConductance = 0.0;
+      end
+      if (BSIM4sourceConductance>0.0) begin
+        BSIM4sourceConductance = 1.0/BSIM4sourceConductance;
+      end else begin
+        BSIM4sourceConductance = 1.0e3;
+        $warning("Source conductance reset to 1.0e3 mho.");
+      end
+    end else begin
+      BSIM4sourceConductance = 0.0;
+    end
+    if (createnode_d) begin
+      BSIM4drainConductance = 0.0;
+      if ($param_given(nrd)) begin
+        BSIM4drainConductance = rsh*nrd;
+      end else if (i_BSIM4rgeoMod>0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4weffCJ, rsh, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, 0, BSIM4drainConductance);
+      end else begin
+        BSIM4drainConductance = 0.0;
+      end
+      if (BSIM4drainConductance>0.0) begin
+        BSIM4drainConductance = 1.0/BSIM4drainConductance;
+      end else begin
+        BSIM4drainConductance = 1.0e3;
+        $warning("Drain conductance reset to 1.0e3 mho.");
+      end
+    end else begin
+      BSIM4drainConductance = 0.0;
+    end
+    Nvtms = BSIM4vtm*njs;
+    if (BSIM4Aseff<=0.0&&BSIM4Pseff<=0.0) begin
+      SourceSatCurrent = 0.0;
+    end else begin
+      SourceSatCurrent = BSIM4Aseff*BSIM4SjctTempSatCurDensity+BSIM4Pseff*BSIM4SjctSidewallTempSatCurDensity+BSIM4weffCJ*nf*BSIM4SjctGateSidewallTempSatCurDensity;
+    end
+    if (SourceSatCurrent>0.0) begin
+      case (BSIM4dioMod)
+        0: begin
+          if (BSIM4bvs/Nvtms>34.0) begin
+            BSIM4XExpBVS = BSIM4xjbvs*1.713908431e-15;
+          end else begin
+            BSIM4XExpBVS = BSIM4xjbvs*exp(-BSIM4bvs/Nvtms);
+          end
+        end
+        1: begin
+          BSIM4DioIjthVjmEval(Nvtms, BSIM4ijthsfwd, SourceSatCurrent, 0.0, BSIM4vjsmFwd);
+          BSIM4IVjsmFwd = SourceSatCurrent*exp(BSIM4vjsmFwd/Nvtms);
+        end
+        2: begin
+          if (BSIM4bvs/Nvtms>34.0) begin
+            BSIM4XExpBVS = BSIM4xjbvs*1.713908431e-15;
+            tmp = 1.713908431e-15;
+          end else begin
+            BSIM4XExpBVS = exp(-BSIM4bvs/Nvtms);
+            tmp = BSIM4XExpBVS;
+            BSIM4XExpBVS = BSIM4XExpBVS * (BSIM4xjbvs);
+          end
+          BSIM4DioIjthVjmEval(Nvtms, BSIM4ijthsfwd, SourceSatCurrent, BSIM4XExpBVS, BSIM4vjsmFwd);
+          T0 = exp(BSIM4vjsmFwd/Nvtms);
+          BSIM4IVjsmFwd = SourceSatCurrent*(T0-BSIM4XExpBVS/T0+BSIM4XExpBVS-1.0);
+          BSIM4SslpFwd = SourceSatCurrent*(T0+BSIM4XExpBVS/T0)/Nvtms;
+          T2 = BSIM4ijthsrev/SourceSatCurrent;
+          if (T2<1.0) begin
+            T2 = 10.0;
+            $warning("ijthsrev too small and set to 10 times IsbSat.");
+          end
+          BSIM4vjsmRev = -BSIM4bvs-Nvtms*ln((T2-1.0)/BSIM4xjbvs);
+          T1 = BSIM4xjbvs*exp(-(BSIM4bvs+BSIM4vjsmRev)/Nvtms);
+          BSIM4IVjsmRev = SourceSatCurrent*(1.0+T1);
+          BSIM4SslpRev = -SourceSatCurrent*T1/Nvtms;
+        end
+        default: begin
+          $warning("Specified dioMod = %d not matched", BSIM4dioMod);
+        end
+      endcase
+
+    end
+    Nvtmd = BSIM4vtm*BSIM4DjctEmissionCoeff;
+    if (BSIM4Adeff<=0.0&&BSIM4Pdeff<=0.0) begin
+      DrainSatCurrent = 0.0;
+    end else begin
+      DrainSatCurrent = BSIM4Adeff*BSIM4DjctTempSatCurDensity+BSIM4Pdeff*BSIM4DjctSidewallTempSatCurDensity+BSIM4weffCJ*nf*BSIM4DjctGateSidewallTempSatCurDensity;
+    end
+    if (DrainSatCurrent>0.0) begin
+      case (BSIM4dioMod)
+        0: begin
+          if (BSIM4bvd/Nvtmd>34.0) begin
+            BSIM4XExpBVD = BSIM4xjbvd*1.713908431e-15;
+          end else begin
+            BSIM4XExpBVD = BSIM4xjbvd*exp(-BSIM4bvd/Nvtmd);
+          end
+        end
+        1: begin
+          BSIM4DioIjthVjmEval(Nvtmd, BSIM4ijthdfwd, DrainSatCurrent, 0.0, BSIM4vjdmFwd);
+          BSIM4IVjdmFwd = DrainSatCurrent*exp(BSIM4vjdmFwd/Nvtmd);
+        end
+        2: begin
+          if (BSIM4bvd/Nvtmd>34.0) begin
+            BSIM4XExpBVD = BSIM4xjbvd*1.713908431e-15;
+            tmp = 1.713908431e-15;
+          end else begin
+            BSIM4XExpBVD = exp(-BSIM4bvd/Nvtmd);
+            tmp = BSIM4XExpBVD;
+            BSIM4XExpBVD = BSIM4XExpBVD * (BSIM4xjbvd);
+          end
+          BSIM4DioIjthVjmEval(Nvtmd, BSIM4ijthdfwd, DrainSatCurrent, BSIM4XExpBVD, BSIM4vjdmFwd);
+          T0 = exp(BSIM4vjdmFwd/Nvtmd);
+          BSIM4IVjdmFwd = DrainSatCurrent*(T0-BSIM4XExpBVD/T0+BSIM4XExpBVD-1.0);
+          BSIM4DslpFwd = DrainSatCurrent*(T0+BSIM4XExpBVD/T0)/Nvtmd;
+          T2 = BSIM4ijthdrev/DrainSatCurrent;
+          if (T2<1.0) begin
+            T2 = 10.0;
+            $warning("ijthdrev too small and set to 10 times IdbSat.");
+          end
+          BSIM4vjdmRev = -BSIM4bvd-Nvtmd*ln((T2-1.0)/BSIM4xjbvd);
+          T1 = BSIM4xjbvd*exp(-(BSIM4bvd+BSIM4vjdmRev)/Nvtmd);
+          BSIM4IVjdmRev = DrainSatCurrent*(1.0+T1);
+          BSIM4DslpRev = -DrainSatCurrent*T1/Nvtmd;
+        end
+        default: begin
+          $warning("Specified dioMod = %d not matched", BSIM4dioMod);
+        end
+      endcase
+
+    end
+    T0 = TRatio-1.0;
+    BSIM4njtsstemp = njts*(1.0+tnjts*T0);
+    BSIM4njtsswstemp = njtssw*(1.0+tnjtssw*T0);
+    BSIM4njtsswgstemp = njtsswg*(1.0+tnjtsswg*T0);
+    BSIM4njtsdtemp = BSIM4njtsd*(1.0+BSIM4tnjtsd*T0);
+    BSIM4njtsswdtemp = BSIM4njtsswd*(1.0+BSIM4tnjtsswd*T0);
+    BSIM4njtsswgdtemp = BSIM4njtsswgd*(1.0+BSIM4tnjtsswgd*T0);
+    T7 = Eg0/BSIM4vtm*T0;
+    T9 = xtss*T7;
+    if (T9>34.0) begin
+      T1 = 5.834617425e14*(1.0+T9-34.0);
+    end else if (T9<-34.0) begin
+      T1 = 1.713908431e-15;
+    end else begin
+      T1 = exp(T9);
+    end
+    T9 = BSIM4xtsd*T7;
+    if (T9>34.0) begin
+      T2 = 5.834617425e14*(1.0+T9-34.0);
+    end else if (T9<-34.0) begin
+      T2 = 1.713908431e-15;
+    end else begin
+      T2 = exp(T9);
+    end
+    T9 = xtssws*T7;
+    if (T9>34.0) begin
+      T3 = 5.834617425e14*(1.0+T9-34.0);
+    end else if (T9<-34.0) begin
+      T3 = 1.713908431e-15;
+    end else begin
+      T3 = exp(T9);
+    end
+    T9 = BSIM4xtsswd*T7;
+    if (T9>34.0) begin
+      T4 = 5.834617425e14*(1.0+T9-34.0);
+    end else if (T9<-34.0) begin
+      T4 = 1.713908431e-15;
+    end else begin
+      T4 = exp(T9);
+    end
+    T9 = xtsswgs*T7;
+    if (T9>34.0) begin
+      T5 = 5.834617425e14*(1.0+T9-34.0);
+    end else if (T9<-34.0) begin
+      T5 = 1.713908431e-15;
+    end else begin
+      T5 = exp(T9);
+    end
+    T9 = BSIM4xtsswgd*T7;
+    if (T9>34.0) begin
+      T6 = 5.834617425e14*(1.0+T9-34.0);
+    end else if (T9<-34.0) begin
+      T6 = 1.713908431e-15;
+    end else begin
+      T6 = exp(T9);
+    end
+    if (BSIM4jtweff<0.0) begin
+      BSIM4jtweff = 0.0;
+      $warning("TAT width dependence effect is negative. Jtweff is clamped to zero.");
+    end
+    T11 = sqrt(BSIM4jtweff/BSIM4weffCJ)+1.0;
+    T10 = BSIM4weffCJ*nf;
+    BSIM4SjctTempRevSatCur = T1*BSIM4Aseff*jtss;
+    BSIM4DjctTempRevSatCur = T2*BSIM4Adeff*BSIM4jtsd;
+    BSIM4SswTempRevSatCur = T3*BSIM4Pseff*jtssws;
+    BSIM4DswTempRevSatCur = T4*BSIM4Pdeff*BSIM4jtsswd;
+    BSIM4SswgTempRevSatCur = T5*T10*T11*jtsswgs;
+    BSIM4DswgTempRevSatCur = T6*T10*T11*BSIM4jtsswgd;
+    if (BSIM4mtrlMod!=0&&BSIM4mtrlCompatMod==0) begin
+      Vtm0eot = 8.617087e-5*tempeot;
+      Vtmeot = Vtm0eot;
+      vbieot = Vtm0eot*ln(sd_BSIM4nsd*sd_BSIM4ndep/(ni*ni));
+      phieot = Vtm0eot*ln(sd_BSIM4ndep/ni)+sd_BSIM4phin+0.4;
+      tmp2 = i_BSIM4vfb+phieot;
+      temp_vddeot = BSIM4type*BSIM4vddeot;
+      T0 = epsrgate*8.85418e-12;
+      if (sd_BSIM4ngate>1.0e18&&sd_BSIM4ngate<1.0e25&&temp_vddeot>tmp2&&T0!=0) begin
+        T1 = 1.0e6*1.6021766208e-19*T0*sd_BSIM4ngate/(BSIM4coxe*BSIM4coxe);
+        T8 = temp_vddeot-tmp2;
+        T4 = sqrt(1.0+2.0*T8/T1);
+        T2 = 2.0*T8/(T4+1.0);
+        T3 = 0.5*T2*T2/T1;
+        T7 = 1.12-T3-0.05;
+        T6 = sqrt(T7*T7+0.224);
+        T5 = 1.12-0.5*(T7+T6);
+        Vgs_eff = temp_vddeot-T5;
+      end else begin
+        Vgs_eff = temp_vddeot;
+      end
+      V0 = vbieot-phieot;
+      lt1 = BSIM4factor1*BSIM4sqrtXdep0;
+      ltw = lt1;
+      T0 = sd_BSIM4dvt1*leffeot/lt1;
+      if (T0<34.0) begin
+        T1 = exp(T0);
+        T2 = T1-1.0;
+        T3 = T2*T2;
+        T4 = T3+2.0*T1*1.713908431e-15;
+        Theta0 = T1/T4;
+      end else begin
+        Theta0 = 1.0/(5.834617425e14-2.0);
+      end
+      Delt_vth = sd_BSIM4dvt0*Theta0*V0;
+      T0 = sd_BSIM4dvt1w*weffeot*leffeot/ltw;
+      if (T0<34.0) begin
+        T1 = exp(T0);
+        T2 = T1-1.0;
+        T3 = T2*T2;
+        T4 = T3+2.0*T1*1.713908431e-15;
+        T5 = T1/T4;
+      end else begin
+        T5 = 1.0/(5.834617425e14-2.0);
+      end
+      T2 = sd_BSIM4dvt0w*T5*V0;
+      TempRatioeot = tempeot/BSIM4tnom-1.0;
+      T0 = sqrt(1.0+sd_BSIM4lpe0/leffeot);
+      T1 = BSIM4k1ox*(T0-1.0)*sqrt(phieot)+(sd_BSIM4kt1+sd_BSIM4kt1l/leffeot)*TempRatioeot;
+      Vth_NarrowW = temp_toxe*phieot/(weffeot+sd_BSIM4w0);
+      Lpe_Vb = sqrt(1.0+sd_BSIM4lpeb/leffeot);
+      Vth = BSIM4type*i_BSIM4vth0+(BSIM4k1ox-sd_BSIM4k1)*sqrt(phieot)*Lpe_Vb-Delt_vth-T2+sd_BSIM4k3*Vth_NarrowW+T1;
+      tmp1 = epssub/BSIM4Xdep0;
+      tmp2 = sd_BSIM4nfactor*tmp1;
+      tmp3 = (tmp2+sd_BSIM4cdsc*Theta0+sd_BSIM4cit)/BSIM4coxe;
+      if (tmp3>=-0.5) begin
+        n = 1.0+tmp3;
+      end else begin
+        T0 = 1.0/(3.0+8.0*tmp3);
+        n = (1.0+3.0*tmp3)*T0;
+      end
+      if (sd_BSIM4dvtp0>0.0) begin
+        T3 = leffeot+sd_BSIM4dvtp0*2.0;
+        if (BSIM4tempMod<2) begin
+          T4 = Vtmeot*ln(leffeot/T3);
+        end else begin
+          T4 = Vtm0eot*ln(leffeot/T3);
+        end
+        Vth = Vth - (n*T4);
+      end
+      Vgsteff = Vgs_eff-Vth;
+      T3 = BSIM4type*i_BSIM4vth0-i_BSIM4vfb-phieot;
+      T4 = T3+T3;
+      T5 = 2.5*T3;
+      vtfbphi2eot = 4.0*T3;
+      if (vtfbphi2eot<0.0) begin
+        vtfbphi2eot = 0.0;
+      end
+      niter = 0;
+      toxpf = temp_toxe;
+      while(niter==0||niter<=4&&((toxpf-toxpi<0.0) ? (-(toxpf-toxpi)) : (toxpf-toxpi))>1e-12) begin
+        toxpi = toxpf;
+        tmp2 = 2.0e8*toxpf;
+        T0 = (Vgsteff+vtfbphi2eot)/tmp2;
+        T1 = 1.0+exp(bdos*0.7*ln(T0));
+        Tcen = ados*1.9e-9/T1;
+        toxpf = temp_toxe-temp_epsrox/epsrsub*Tcen;
+        niter = niter+1;
+      end
+      i_BSIM4toxp = toxpf;
+      i_BSIM4coxp = temp_epsrox*8.85418e-12/i_BSIM4toxp;
+    end else begin
+      i_BSIM4toxp = BSIM4toxp;
+      i_BSIM4coxp = BSIM4coxp;
+    end
 
     // Instance opvar computation
     gmbs = BSIM4gmbs;
