@@ -609,7 +609,7 @@ class LoadMixin:
                 val = -val
 
             # Constant contribution
-            if val is not None:
+            if val is not None and val!=0:
                 if posCol in self.data["flow_node_fields"]:
                     # Flow node column, look for +/-1 to identify the branch endpoints
                     # Eliminate +/-1 entries correspondign to branch endpoints
