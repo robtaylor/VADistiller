@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-67-gefa39ba29
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-08-27 07:50:27 UTC
+// Date         : 2025-08-27 11:02:21 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -1858,14 +1858,6 @@ module sp_bsim4v8(d, g, s, b);
   real dT3_dvb;
   real vses;
   real vdes;
-  real vdedo;
-  real delvses;
-  real delvded;
-  real delvdes;
-  real Isestot;
-  real cseshat;
-  real Idedtot;
-  real cdedhat;
   real geltd;
   real load_gcrg;
   real gcrgg;
@@ -1879,18 +1871,7 @@ module sp_bsim4v8(d, g, s, b);
   real vgmdo;
   real vged;
   real vgmd;
-  real delvged;
-  real delvgmd;
-  real delvges;
-  real delvgms;
   real vgmb;
-  real gcgmgmb;
-  real gcgmdb;
-  real gcgmsb;
-  real gcdgmb;
-  real gcsgmb;
-  real gcgmbb;
-  real gcbgmb;
   real qgmb;
   real qgmid;
   real ceqqgmid;
@@ -1906,11 +1887,6 @@ module sp_bsim4v8(d, g, s, b);
   real vsbs;
   real vsbdo;
   real vsbd;
-  real delvdbs;
-  real delvdbd;
-  real delvsbs;
-  real delvbd_jct;
-  real delvbs_jct;
   real vbs_jct;
   real vbd_jct;
   real load_SourceSatCurrent;
@@ -1944,19 +1920,11 @@ module sp_bsim4v8(d, g, s, b);
   real evbs;
   real arg;
   real sarg;
-  real delvbd;
-  real delvbs;
   real Vfbeff;
   real dVfbeff_dVg;
   real dVfbeff_dVb;
   real V3;
   real V4;
-  real gcgbb;
-  real gcdbb;
-  real gcsbb;
-  real gcbbb;
-  real gcdbdb;
-  real gcsbsb;
   real MJD;
   real MJSWD;
   real MJSWGD;
@@ -2043,12 +2011,6 @@ module sp_bsim4v8(d, g, s, b);
   real gIgtotd;
   real gIgtots;
   real gIgtotb;
-  real Igstot;
-  real cgshat;
-  real Igdtot;
-  real cgdhat;
-  real Igbtot;
-  real cgbhat;
   real load_Vgs_eff;
   real Vfb;
   real load_Vth_NarrowW;
@@ -2875,6 +2837,44 @@ module sp_bsim4v8(d, g, s, b);
       EVjmovNv = 0.5*(Tb+sqrt(Tb*Tb+4.0*Tc));
       Vjm = Nvtm*ln(EVjmovNv);
       BSIM4DioIjthVjmEval = 0;
+    end
+  endfunction
+
+  analog function integer BSIM4polyDepletion;
+    input phi, ngate, epsgate, coxe, Vgs;
+    inout Vgs_eff, dVgs_eff_dVg;
+    real phi;
+    real ngate;
+    real epsgate;
+    real coxe;
+    real Vgs;
+    real Vgs_eff;
+    real dVgs_eff_dVg;
+    real T1;
+    real T2;
+    real T3;
+    real T4;
+    real T5;
+    real T6;
+    real T7;
+    real T8;
+    begin
+      if (ngate>1.0e18&&ngate<1.0e25&&Vgs>phi&&epsgate!=0) begin
+        T1 = 1.0e6*1.6021766208e-19*epsgate*ngate/(coxe*coxe);
+        T8 = Vgs-phi;
+        T4 = sqrt(1.0+2.0*T8/T1);
+        T2 = 2.0*T8/(T4+1.0);
+        T3 = 0.5*T2*T2/T1;
+        T7 = 1.12-T3-0.05;
+        T6 = sqrt(T7*T7+0.224);
+        T5 = 1.12-0.5*(T7+T6);
+        Vgs_eff = Vgs-T5;
+        dVgs_eff_dVg = 1.0-(0.5-0.5/T4)*(1.0+T7/T6);
+      end else begin
+        Vgs_eff = Vgs;
+        dVgs_eff_dVg = 1.0;
+      end
+      BSIM4polyDepletion = 0;
     end
   endfunction
 
@@ -5813,10 +5813,6 @@ module sp_bsim4v8(d, g, s, b);
     end
 
     // Tag: load, function: BSIM4load
-    gcgmgmb = 0.0;
-    gcgmdb = 0.0;
-    gcgmsb = 0.0;
-    gcgmbb = 0.0;
     qgmid = 0.0;
     ceqqjd = 0.0;
     ceqqjs = 0.0;
@@ -5883,40 +5879,9 @@ module sp_bsim4v8(d, g, s, b);
     vgd = load_vgs-load_vds;
     vged = vges-load_vds;
     vgmd = vgms-load_vds;
-    delvbd = vbd-BSIM4vbd;
-    delvdbd = vdbd-BSIM4vdbd;
-    delvged = vged-vgedo;
-    delvgmd = vgmd-vgmdo;
-    delvges = vges-BSIM4vges;
-    delvgms = vgms-BSIM4vgms;
-    delvbs = load_vbs-BSIM4vbs;
-    delvdbs = vdbs-BSIM4vdbs;
-    delvsbs = vsbs-BSIM4vsbs;
-    delvses = vses-BSIM4vses;
-    vdedo = BSIM4vdes-BSIM4vds;
-    delvdes = vdes-BSIM4vdes;
-    delvded = vdes-load_vds-vdedo;
-    delvbd_jct = ((!i_BSIM4rbodyMod) ? (delvbd) : (delvdbd));
-    delvbs_jct = ((!i_BSIM4rbodyMod) ? (delvbs) : (delvsbs));
-    if (BSIM4mode>=0) begin
-      Igstot = BSIM4Igs+BSIM4Igcs;
-      cgshat = Igstot+(BSIM4gIgsg+BSIM4gIgcsg)*delvgs+BSIM4gIgcsd*delvds+BSIM4gIgcsb*delvbs;
-      Igdtot = BSIM4Igd+BSIM4Igcd;
-      cgdhat = Igdtot+BSIM4gIgdg*delvgd+BSIM4gIgcdg*delvgs+BSIM4gIgcdd*delvds+BSIM4gIgcdb*delvbs;
-      Igbtot = BSIM4Igb;
-      cgbhat = BSIM4Igb+BSIM4gIgbg*delvgs+BSIM4gIgbd*delvds+BSIM4gIgbb*delvbs;
-    end else begin
-      Igstot = BSIM4Igs+BSIM4Igcd;
-      cgshat = Igstot+BSIM4gIgsg*delvgs+BSIM4gIgcdg*delvgd-BSIM4gIgcdd*delvds+BSIM4gIgcdb*delvbd;
-      Igdtot = BSIM4Igd+BSIM4Igcs;
-      cgdhat = Igdtot+(BSIM4gIgdg+BSIM4gIgcsg)*delvgd-BSIM4gIgcsd*delvds+BSIM4gIgcsb*delvbd;
-      Igbtot = BSIM4Igb;
-      cgbhat = BSIM4Igb+BSIM4gIgbg*delvgd-BSIM4gIgbd*delvds+BSIM4gIgbb*delvbd;
+    if (!(BSIM4mode>=0)) begin
+
     end
-    Isestot = BSIM4gstot*BSIM4vses;
-    cseshat = Isestot+BSIM4gstot*delvses+BSIM4gstotd*delvds+BSIM4gstotg*delvgs+BSIM4gstotb*delvbs;
-    Idedtot = BSIM4gdtot*vdedo;
-    cdedhat = Idedtot+BSIM4gdtot*delvded+BSIM4gdtotd*delvds+BSIM4gdtotg*delvgs+BSIM4gdtotb*delvbs;
     von = BSIM4von;
     if (BSIM4vds>=0.0) begin
       load_vgs = DEVfetlim(load_vgs, BSIM4vgs, von, limited);
@@ -6529,8 +6494,8 @@ module sp_bsim4v8(d, g, s, b);
     end else begin
       load_T1 = epsrgate*8.85418e-12;
     end
-    BSIM4polyDepletion(load_T0, sd_BSIM4ngate, load_T1, BSIM4coxe, load_vgs, &vgs_eff, &dvgs_eff_dvg);
-    BSIM4polyDepletion(load_T0, sd_BSIM4ngate, load_T1, BSIM4coxe, vgd, &vgd_eff, &dvgd_eff_dvg);
+    BSIM4polyDepletion(load_T0, sd_BSIM4ngate, load_T1, BSIM4coxe, load_vgs, vgs_eff, dvgs_eff_dvg);
+    BSIM4polyDepletion(load_T0, sd_BSIM4ngate, load_T1, BSIM4coxe, vgd, vgd_eff, dvgd_eff_dvg);
     if (BSIM4mode>0) begin
       load_Vgs_eff = vgs_eff;
       dVgs_eff_dVg = dvgs_eff_dvg;
@@ -8682,12 +8647,12 @@ module sp_bsim4v8(d, g, s, b);
         BSIM4taunet = 1.0/load_T1;
       end
       BSIM4qcheq = qcheq;
-      if (i_BSIM4trnqsMod) begin
-        geq = 0;
-        BSIM4cqcheq = ddt(BSIM4qcheq);
-        ceq = BSIM4cqcheq;
-      end
+    end else begin
+      BSIM4qcheq = 0;
     end
+    geq = 0;
+    BSIM4cqcheq = ddt(BSIM4qcheq);
+    ceq = BSIM4cqcheq;
     czbd = BSIM4DunitAreaTempJctCap*BSIM4Adeff;
     czbs = BSIM4SunitAreaTempJctCap*BSIM4Aseff;
     czbdsw = BSIM4DunitLengthSidewallTempJctCap*BSIM4Pdeff;
@@ -8700,6 +8665,10 @@ module sp_bsim4v8(d, g, s, b);
     MJD = BSIM4DbulkJctBotGradingCoeff;
     MJSWD = BSIM4DbulkJctSideGradingCoeff;
     MJSWGD = BSIM4DbulkJctGateSideGradingCoeff;
+    if (!i_BSIM4rbodyMod) begin
+      BSIM4qbs = 0;
+      BSIM4qbd = 0;
+    end
     if (vbs_jct==0.0) begin
       BSIM4qbs = 0.0;
       BSIM4capbs = czbs+czbssw+czbsswg;
@@ -8840,40 +8809,19 @@ module sp_bsim4v8(d, g, s, b);
       if (i_BSIM4trnqsMod==0) begin
         qdrn = qdrn - (qgdo);
         if (i_BSIM4rgateMod==3) begin
-          gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
-          gcgmdb = -load_cgdo*ag0;
-          gcgmsb = -load_cgso*ag0;
-          gcgmbb = -sd_BSIM4cgbo*ag0;
-          gcdgmb = gcgmdb;
-          gcsgmb = gcgmsb;
-          gcbgmb = gcgmbb;
-          gcgbb = -(0+0+0);
           qgmb = sd_BSIM4cgbo*vgmb;
           qgmid = qgdo+qgso+qgmb;
           qbulk = qbulk - (qgmb);
           qsrc = -(qgate+qgmid+qbulk+qdrn);
         end else begin
-          gcgbb = -(0+0+0);
-          gcbgmb = 0.0;
-          gcsgmb = gcbgmb;
-          gcdgmb = gcsgmb;
           qgb = sd_BSIM4cgbo*vgb;
           qgate = qgate + (qgdo+qgso+qgb);
           qbulk = qbulk - (qgb);
           qsrc = -(qgate+qbulk+qdrn);
         end
-        if (!i_BSIM4rbodyMod) begin
-          gcdbb = -(0+0+0+gcdgmb);
-          gcsbb = -(0+0+0+gcsgmb);
-          gcdbdb = 0.0;
-          gcsbsb = 0.0;
-        end else begin
-          gcdbb = -(BSIM4cddb+BSIM4cdgb+BSIM4cdsb)*ag0;
-          gcsbb = -(0+0+0+gcsgmb)+BSIM4capbs*ag0;
-          gcdbdb = -BSIM4capbd*ag0;
-          gcsbsb = -BSIM4capbs*ag0;
+        if (!!i_BSIM4rbodyMod) begin
+
         end
-        gcbbb = -(0+0+0+gcbgmb);
         ggts = 0.0;
         ggtb = ggts;
         ggtd = ggtb;
@@ -8931,14 +8879,6 @@ module sp_bsim4v8(d, g, s, b);
         dsxpart_dVs = -ddxpart_dVs;
         dsxpart_dVb = -(dsxpart_dVd+dsxpart_dVg+dsxpart_dVs);
         if (i_BSIM4rgateMod==3) begin
-          gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
-          gcgmdb = -load_cgdo*ag0;
-          gcgmsb = -load_cgso*ag0;
-          gcgmbb = -sd_BSIM4cgbo*ag0;
-          gcdgmb = gcgmdb;
-          gcsgmb = gcgmsb;
-          gcbgmb = gcgmbb;
-          gcgbb = 0.0;
           qgmb = sd_BSIM4cgbo*vgmb;
           qgmid = qgdo+qgso+qgmb;
           qgate = 0.0;
@@ -8946,66 +8886,32 @@ module sp_bsim4v8(d, g, s, b);
           qdrn = -qgdo;
           qsrc = -(qgmid+qbulk+qdrn);
         end else begin
-          gcgbb = -sd_BSIM4cgbo*ag0;
-          gcbgmb = 0.0;
-          gcsgmb = gcbgmb;
-          gcdgmb = gcsgmb;
           qgb = sd_BSIM4cgbo*vgb;
           qgate = qgdo+qgso+qgb;
           qbulk = -qgb;
           qdrn = -qgdo;
           qsrc = -(qgate+qbulk+qdrn);
         end
-        if (!i_BSIM4rbodyMod) begin
-          gcdbb = -(0+0+gcdgmb);
-          gcsbb = -(0+0+gcsgmb);
-          gcdbdb = 0.0;
-          gcsbsb = 0.0;
-        end else begin
-          gcsbb = 0;
-          gcdbb = gcsbb;
-          gcdbdb = -BSIM4capbd*ag0;
-          gcsbsb = -BSIM4capbs*ag0;
+        if (!!i_BSIM4rbodyMod) begin
+
         end
-        gcbbb = -(0+0+0+gcbgmb);
       end
     end else if (i_BSIM4trnqsMod==0) begin
       qsrc = qdrn-qgso;
       if (i_BSIM4rgateMod==3) begin
-        gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
-        gcgmdb = -load_cgdo*ag0;
-        gcgmsb = -load_cgso*ag0;
-        gcgmbb = -sd_BSIM4cgbo*ag0;
-        gcdgmb = gcgmdb;
-        gcsgmb = gcgmsb;
-        gcbgmb = gcgmbb;
-        gcgbb = -(0+0+0);
         qgmb = sd_BSIM4cgbo*vgmb;
         qgmid = qgdo+qgso+qgmb;
         qbulk = qbulk - (qgmb);
         qdrn = -(qgate+qgmid+qbulk+qsrc);
       end else begin
-        gcgbb = -(0+0+0);
-        gcbgmb = 0.0;
-        gcsgmb = gcbgmb;
-        gcdgmb = gcsgmb;
         qgb = sd_BSIM4cgbo*vgb;
         qgate = qgate + (qgdo+qgso+qgb);
         qbulk = qbulk - (qgb);
         qdrn = -(qgate+qbulk+qsrc);
       end
-      if (!i_BSIM4rbodyMod) begin
-        gcdbb = -(0+0+0+gcdgmb);
-        gcsbb = -(0+0+0+gcsgmb);
-        gcdbdb = 0.0;
-        gcsbsb = 0.0;
-      end else begin
-        gcdbb = -(0+0+0+gcdgmb)+BSIM4capbd*ag0;
-        gcsbb = -(BSIM4cddb+BSIM4cdgb+BSIM4cdsb)*ag0;
-        gcdbdb = -BSIM4capbd*ag0;
-        gcsbsb = -BSIM4capbs*ag0;
+      if (!!i_BSIM4rbodyMod) begin
+
       end
-      gcbbb = -(0+0+0+gcbgmb);
       ggts = 0.0;
       ggtb = ggts;
       ggtd = ggtb;
@@ -9063,14 +8969,6 @@ module sp_bsim4v8(d, g, s, b);
       ddxpart_dVs = -dsxpart_dVs;
       ddxpart_dVb = -(ddxpart_dVd+ddxpart_dVg+ddxpart_dVs);
       if (i_BSIM4rgateMod==3) begin
-        gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
-        gcgmdb = -load_cgdo*ag0;
-        gcgmsb = -load_cgso*ag0;
-        gcgmbb = -sd_BSIM4cgbo*ag0;
-        gcdgmb = gcgmdb;
-        gcsgmb = gcgmsb;
-        gcbgmb = gcgmbb;
-        gcgbb = 0.0;
         qgmb = sd_BSIM4cgbo*vgmb;
         qgmid = qgdo+qgso+qgmb;
         qgate = 0.0;
@@ -9078,40 +8976,31 @@ module sp_bsim4v8(d, g, s, b);
         qdrn = -qgdo;
         qsrc = -qgso;
       end else begin
-        gcgbb = -sd_BSIM4cgbo*ag0;
-        gcbgmb = 0.0;
-        gcsgmb = gcbgmb;
-        gcdgmb = gcsgmb;
         qgb = sd_BSIM4cgbo*vgb;
         qgate = qgdo+qgso+qgb;
         qbulk = -qgb;
         qdrn = -qgdo;
         qsrc = -qgso;
       end
-      if (!i_BSIM4rbodyMod) begin
-        gcdbb = -(0+0+gcdgmb);
-        gcsbb = -(0+0+gcsgmb);
-        gcdbdb = 0.0;
-        gcsbsb = 0.0;
-      end else begin
-        gcsbb = 0;
-        gcdbb = gcsbb;
-        gcdbdb = -BSIM4capbd*ag0;
-        gcsbsb = -BSIM4capbs*ag0;
+      if (!!i_BSIM4rbodyMod) begin
+
       end
-      gcbbb = -(0+0+0+gcbgmb);
     end
     if (i_BSIM4trnqsMod) begin
       BSIM4qcdump = load_qdef*ScalingFactor;
-      geq = 0;
-      BSIM4cqcdump = ddt(BSIM4qcdump);
-      ceq = BSIM4cqcdump;
+    end else begin
+      BSIM4qcdump = 0;
     end
+    geq = 0;
+    BSIM4cqcdump = ddt(BSIM4qcdump);
+    ceq = BSIM4cqcdump;
     BSIM4qg = qgate;
     BSIM4qd = qdrn-BSIM4qbd;
     BSIM4qs = qsrc-BSIM4qbs;
     if (i_BSIM4rgateMod==3) begin
       BSIM4qgmid = qgmid;
+    end else begin
+      BSIM4qgmid = 0;
     end
     if (!i_BSIM4rbodyMod) begin
       BSIM4qb = qbulk+BSIM4qbd+BSIM4qbs;
@@ -9127,23 +9016,19 @@ module sp_bsim4v8(d, g, s, b);
     geq = 0;
     BSIM4cqd = ddt(BSIM4qd);
     ceq = BSIM4cqd;
-    if (i_BSIM4rgateMod==3) begin
-      geq = 0;
-      BSIM4cqgmid = ddt(BSIM4qgmid);
-      ceq = BSIM4cqgmid;
-    end
-    if (i_BSIM4rbodyMod) begin
-      geq = 0;
-      BSIM4cqbs = ddt(BSIM4qbs);
-      ceq = BSIM4cqbs;
-      geq = 0;
-      BSIM4cqbd = ddt(BSIM4qbd);
-      ceq = BSIM4cqbd;
-    end
+    geq = 0;
+    BSIM4cqgmid = ddt(BSIM4qgmid);
+    ceq = BSIM4cqgmid;
+    geq = 0;
+    BSIM4cqbs = ddt(BSIM4qbs);
+    ceq = BSIM4cqbs;
+    geq = 0;
+    BSIM4cqbd = ddt(BSIM4qbd);
+    ceq = BSIM4cqbd;
     cqgate = BSIM4cqg;
     cqbody = BSIM4cqb;
     cqdrn = BSIM4cqd;
-    ceqqg = cqgate-0*vgb+0*vbd+0*load_vbs;
+    ceqqg = cqgate;
     ceqqd = cqdrn;
     ceqqb = cqbody;
     if (i_BSIM4rgateMod==3) begin
@@ -9160,8 +9045,8 @@ module sp_bsim4v8(d, g, s, b);
       ceqqg = ceqqg + (load_T0);
       load_T1 = 0;
       ceqqd = ceqqd - (dxpart*load_T0);
-      cqdef = BSIM4cqcdump-0*load_qdef;
-      cqcheq = BSIM4cqcheq-(0*vgb-0*vbd-0*load_vbs)+load_T0;
+      cqdef = BSIM4cqcdump;
+      cqcheq = BSIM4cqcheq+load_T0;
     end
     if (BSIM4mode>=0) begin
       Gm = BSIM4gm;
@@ -9447,14 +9332,14 @@ module sp_bsim4v8(d, g, s, b);
     I(g) <+ geltd*V(g, gmid_int)+geltd*V(g, g_int)+ceqgcrg;
     I(s) <+ gspr*V(s, s_int)+gstot*V(s)+gstotb*V(b_int)+gstotd*V(d_int)+gstotg*V(g_int)+gstots*V(s_int)+-ceqgstot;
     I(b) <+ BSIM4grbdb*V(b, db_int)+BSIM4grbpb*V(b, b_int)+BSIM4grbsb*V(b, sb_int);
-    I(d_int) <+ gIdtotb*-V(b_int)+gIdtotd*-V(d_int)+gIdtotg*-V(g_int)+gIdtots*-V(s_int)+gcdbb*V(b_int)+gdpr*V(d_int, d)+gdtot*-V(d)+gdtotb*-V(b_int)+gdtotd*-V(d_int)+gdtotg*-V(g_int)+gdtots*-V(s_int)+ggidlb*V(b_int, s_int)+ggidld*V(d_int, s_int)+ggidlg*V(g_int, s_int)+gjbd*-V(b_int)+-(ceqjd-ceqbd+ceqgdtot-ceqdrn-ceqqd+Idtoteq);
-    I(s_int) <+ gIstotb*-V(b_int)+gIstotd*-V(d_int)+gIstots*-V(s_int)+gcsbb*V(b_int)+gcsgmb*V(gmid_int)+ggislb*V(b_int, d_int)+ggislg*V(g_int, d_int)+ggisls*V(s_int, d_int)+gjbs*-V(b_int)+gspr*V(s_int, s)+gstot*-V(s)+gstotb*-V(b_int)+gstotd*-V(d_int)+gstotg*-V(g_int)+gstots*-V(s_int)+(-(ceqdrn-ceqbs+ceqjs+ceqqg+ceqqb+ceqqd+ceqqgmid-ceqgstot+Istoteq)+-(ceqdrn-ceqbs+ceqjs+ceqqd+ceqqg+ceqqb+ceqqjd+ceqqjs+ceqqgmid-ceqgstot+Istoteq));
-    I(g_int) <+ gIgtotb*(4*V(b_int))+gIgtotd*(4*V(d_int))+gIgtotg*(4*V(g_int))+gIgtots*(4*V(s_int))+gcgbb*(4*V(b_int))+geltd*V(g_int, g)+(ceqqg-ceqgcrg+Igtoteq);
-    I(gmid_int) <+ gcgmbb*V(b_int)+geltd*V(gmid_int, g)+(ceqqgmid+ceqgcrg);
+    I(d_int) <+ FwdSum*-V(s_int)+RevSum*V(d_int)+ddxpart_dVb*((load_T1+0)*V(d_int))+gIdtotb*-V(b_int)+gIdtotd*-V(d_int)+gIdtotg*-V(g_int)+gIdtots*-V(s_int)+gbdpb*V(b_int)+gbdpdp*V(d_int)+gbdpg*V(g_int)+gbdpsp*V(s_int)+gdpr*V(d_int, d)+gdtot*-V(d)+gdtotb*-V(b_int)+gdtotd*-V(d_int)+gdtotg*-V(g_int)+gdtots*-V(s_int)+ggidlb*V(b_int, s_int)+ggidld*V(d_int, s_int)+ggidlg*V(g_int, s_int)+ggtb*((dxpart+0)*V(g_int))+gjbd*-V(b_int)+-(ceqjd-ceqbd+ceqgdtot-ceqdrn-ceqqd+Idtoteq);
+    I(s_int) <+ FwdSum*V(s_int)+RevSum*-V(d_int)+dsxpart_dVb*((load_T1+0)*V(d_int))+dsxpart_dVd*((load_T1+0)*V(d_int))+dsxpart_dVg*((load_T1+0)*V(d_int))+dsxpart_dVs*((load_T1+0)*V(d_int))+gIstotb*-V(b_int)+gIstotd*-V(d_int)+gIstots*-V(s_int)+gbspb*V(b_int)+gbspdp*V(d_int)+gbspg*V(g_int)+gbspsp*V(s_int)+ggislb*V(b_int, d_int)+ggislg*V(g_int, d_int)+ggisls*V(s_int, d_int)+ggtb*((sxpart+0)*V(s_int))+gjbs*-V(b_int)+gspr*V(s_int, s)+gstot*-V(s)+gstotb*-V(b_int)+gstotd*-V(d_int)+gstotg*-V(g_int)+gstots*-V(s_int)+(-(ceqdrn-ceqbs+ceqjs+ceqqg+ceqqb+ceqqd+ceqqgmid-ceqgstot+Istoteq)+-(ceqdrn-ceqbs+ceqjs+ceqqd+ceqqg+ceqqb+ceqqjd+ceqqjs+ceqqgmid-ceqgstot+Istoteq));
+    I(g_int) <+ gIgtotb*(4*V(b_int))+gIgtotd*(4*V(d_int))+gIgtotg*(4*V(g_int))+gIgtots*(4*V(s_int))+geltd*V(g_int, g)+ggtb*(-4*V(b_int))+(ceqqg-ceqgcrg+Igtoteq);
+    I(gmid_int) <+ geltd*V(gmid_int, g)+(ceqqgmid+ceqgcrg);
     I(db_int) <+ BSIM4grbdb*V(db_int, b)+BSIM4grbpd*V(db_int, b_int)+(ceqjd+ceqqjd);
-    I(b_int) <+ BSIM4grbpb*V(b_int, b)+BSIM4grbpd*V(b_int, db_int)+BSIM4grbps*V(b_int, sb_int)+gIbtotb*-V(b_int)+gIbtotd*-V(d_int)+gIbtotg*-V(g_int)+gIbtots*-V(s_int)+gcbbb*V(b_int)+ggidlb*V(s_int, b_int)+ggidld*V(s_int, d_int)+ggidlg*V(s_int, g_int)+ggislb*V(d_int, b_int)+ggislg*V(d_int, g_int)+ggisls*V(d_int, s_int)+gjbd*V(b_int, d_int)+gjbs*V(b_int, s_int)+(-(ceqbd+ceqbs-ceqjd-ceqjs-ceqqb+Ibtoteq)+-(ceqbd+ceqbs-ceqqb+Ibtoteq));
+    I(b_int) <+ BSIM4grbpb*V(b_int, b)+BSIM4grbpd*V(b_int, db_int)+BSIM4grbps*V(b_int, sb_int)+gIbtotb*-V(b_int)+gIbtotd*-V(d_int)+gIbtotg*-V(g_int)+gIbtots*-V(s_int)+gbbdp*V(d_int)+gbbsp*V(s_int)+ggidlb*V(s_int, b_int)+ggidld*V(s_int, d_int)+ggidlg*V(s_int, g_int)+ggislb*V(d_int, b_int)+ggislg*V(d_int, g_int)+ggisls*V(d_int, s_int)+gjbd*V(b_int, d_int)+gjbs*V(b_int, s_int)+(-(ceqbd+ceqbs-ceqjd-ceqjs-ceqqb+Ibtoteq)+-(ceqbd+ceqbs-ceqqb+Ibtoteq));
     I(sb_int) <+ BSIM4grbps*V(sb_int, b_int)+BSIM4grbsb*V(sb_int, b)+(ceqjs+ceqqjs);
-    I(q_int) <+ -(cqcheq-cqdef);
+    I(q_int) <+ ggtb*V(b_int)+-(cqcheq-cqdef);
 
     // Instance opvar computation
     gmbs = BSIM4gmbs;

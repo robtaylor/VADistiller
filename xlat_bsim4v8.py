@@ -141,50 +141,157 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             ( "BSIM4checkModel(model, here, ckt);", "0;" )
         ], 
 		"load": [
-			# Make sure to initialize BSIM3qcdump and BSIM3qcheq if nqs model is not enabled. 
-            # We need this because ddt() will be applied even if nqs model is disabled. 
+			# For BSIM4rgateMod==3 a NIintegrate() is called conditionally
+            # Make it unconditional
             (
 """
-            if (here->BSIM3nqsMod)
-            {   
-                *(ckt->CKTstate0 + here->BSIM3qcdump) = qdef * ScalingFactor;
-                *(ckt->CKTstate0 + here->BSIM3qcheq) = qcheq;
+            if (here->BSIM4rgateMod == 3)
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qgmid);
+                if (error) return(error);
             }
 """, 
 """
-            if (here->BSIM3nqsMod)
-            {   
-                *(ckt->CKTstate0 + here->BSIM3qcdump) = qdef * ScalingFactor;
-                *(ckt->CKTstate0 + here->BSIM3qcheq) = qcheq;
-            } else {
-                *(ckt->CKTstate0 + here->BSIM3qcdump) = 0;
-                *(ckt->CKTstate0 + here->BSIM3qcheq) = 0;
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qgmid);
+                if (error) return(error);
+            }
+"""
+            ),      
+            # Make sure to initialize BSIM4qgmid if BSIM4rgateMod==3 is false
+            # because ddt() is always applied
+            (
+"""
+            if (here->BSIM4rgateMod == 3)
+                *(ckt->CKTstate0 + here->BSIM4qgmid) = qgmid;
+""", 
+"""
+            if (here->BSIM4rgateMod == 3)
+                *(ckt->CKTstate0 + here->BSIM4qgmid) = qgmid;
+            else 
+                *(ckt->CKTstate0 + here->BSIM4qgmid) = 0;
+"""         ),
+            # For BSIM4rbodyMod enabled a NIintegrate() is called conditionally
+            # Make it unconditional
+            (
+"""
+            if (here->BSIM4rbodyMod)
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qbs);
+                if (error) 
+                    return(error);
+                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qbd);
+                if (error) 
+                    return(error);
+            }
+""", 
+"""
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qbs);
+                if (error) 
+                    return(error);
+                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qbd);
+                if (error) 
+                    return(error);
             }
 """
             ), 
-            # NIIntegrate() is converted to ddt(), but it is not allowed inside conditionals. 
-            # Make ddt() unconditional. 
+            # Initialize BSIM4qbs and BSIM4qbd if BSIM4rbodyMod is not enabled
+            # because ddt() is always applied
+            # Insert before first assignment to BSIM4qbs, BSIM4qbd
             (
 """
-            if (here->BSIM3nqsMod)
-            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcdump);
-                if (error)
-                    return(error);
-                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcheq);
+            MJSWGD = model->BSIM4DbulkJctGateSideGradingCoeff;
+""",
+"""
+            MJSWGD = model->BSIM4DbulkJctGateSideGradingCoeff;
+            if (!here->BSIM4rbodyMod) {
+                *(ckt->CKTstate0 + here->BSIM4qbs) = 0;
+                *(ckt->CKTstate0 + here->BSIM4qbd) = 0;
+            }
+"""  
+            ),
+            # For BSIM4trnqsMod or BSIM4acnqsMod the NIintegrate() is called conditionally
+            # Make it unconditional
+            # Handle initialization of BSIM4qcheq because ddt() is always applied
+            (
+"""
+            if ((here->BSIM4trnqsMod) || (here->BSIM4acnqsMod))
+            {   here->BSIM4qchqs = qcheq = -(qbulk + qgate);
+                here->BSIM4cqgb = -(here->BSIM4cggb + here->BSIM4cbgb);
+                here->BSIM4cqdb = -(here->BSIM4cgdb + here->BSIM4cbdb);
+                here->BSIM4cqsb = -(here->BSIM4cgsb + here->BSIM4cbsb);
+                here->BSIM4cqbb = -(here->BSIM4cqgb + here->BSIM4cqdb + here->BSIM4cqsb);
+
+                CoxWL = model->BSIM4coxe * pParam->BSIM4weffCV * here->BSIM4nf * pParam->BSIM4leffCV;
+                T1 = here->BSIM4gcrg / CoxWL; /* 1 / tau */
+                here->BSIM4gtau = T1 * ScalingFactor;
+
+                if (here->BSIM4acnqsMod)
+                    here->BSIM4taunet = 1.0 / T1;
+
+                *(ckt->CKTstate0 + here->BSIM4qcheq) = qcheq;
+                if (ckt->CKTmode & MODEINITTRAN)
+                    *(ckt->CKTstate1 + here->BSIM4qcheq) = *(ckt->CKTstate0 + here->BSIM4qcheq);
+                if (here->BSIM4trnqsMod)
+                {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qcheq);
+                    if (error)
+                        return(error);
+                }
+            }
+""",
+"""
+            if ((here->BSIM4trnqsMod) || (here->BSIM4acnqsMod))
+            {   here->BSIM4qchqs = qcheq = -(qbulk + qgate);
+                here->BSIM4cqgb = -(here->BSIM4cggb + here->BSIM4cbgb);
+                here->BSIM4cqdb = -(here->BSIM4cgdb + here->BSIM4cbdb);
+                here->BSIM4cqsb = -(here->BSIM4cgsb + here->BSIM4cbsb);
+                here->BSIM4cqbb = -(here->BSIM4cqgb + here->BSIM4cqdb + here->BSIM4cqsb);
+
+                CoxWL = model->BSIM4coxe * pParam->BSIM4weffCV * here->BSIM4nf * pParam->BSIM4leffCV;
+                T1 = here->BSIM4gcrg / CoxWL; /* 1 / tau */
+                here->BSIM4gtau = T1 * ScalingFactor;
+
+                if (here->BSIM4acnqsMod)
+                    here->BSIM4taunet = 1.0 / T1;
+
+                *(ckt->CKTstate0 + here->BSIM4qcheq) = qcheq;
+                if (ckt->CKTmode & MODEINITTRAN)
+                    *(ckt->CKTstate1 + here->BSIM4qcheq) = *(ckt->CKTstate0 + here->BSIM4qcheq);
+                
+            } else {
+                *(ckt->CKTstate0 + here->BSIM4qcheq) = 0;
+            }
+
+            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qcheq);
                 if (error)
                     return(error);
             }
-""", 
 """
-            {   error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcdump);
-                if (error)
-                    return(error);
-                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM3qcheq);
+            ),
+            # Another block with conditional NIintegrate() call based on BSIM4trnsqMod
+            # Initialize BSIM4qcdump if BSIM4trnqsMod is not enabled 
+            # because ddt() is always applied
+            (
+"""
+            if (here->BSIM4trnqsMod)
+            {   *(ckt->CKTstate0 + here->BSIM4qcdump) = qdef * ScalingFactor;
+                if (ckt->CKTmode & MODEINITTRAN)
+                    *(ckt->CKTstate1 + here->BSIM4qcdump) = *(ckt->CKTstate0 + here->BSIM4qcdump);
+                error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qcdump);
                 if (error)
                     return(error);
             }
+""",
 """
-            )
+            if (here->BSIM4trnqsMod)
+            {   *(ckt->CKTstate0 + here->BSIM4qcdump) = qdef * ScalingFactor;
+                if (ckt->CKTmode & MODEINITTRAN)
+                    *(ckt->CKTstate1 + here->BSIM4qcdump) = *(ckt->CKTstate0 + here->BSIM4qcdump);
+            } else {
+                *(ckt->CKTstate0 + here->BSIM4qcdump) = 0;
+            }
+            error = NIintegrate(ckt, &geq, &ceq, 0.0, here->BSIM4qcdump);
+            if (error)
+                return(error);
+"""
+            ),
 		], 
 		"noise": []
 	}, 
@@ -287,37 +394,72 @@ appropriate for simulating circuits with many transistors.
         "load": [
             # Declarations and assignments will be removed
             re.compile("^m$"), 
-            re.compile("^delvgs$"), 
+            re.compile("^delvbd$"), 
+            re.compile("^delvdbd$"), 
             re.compile("^delvgd$"), 
+            re.compile("^delvged$"), 
+            re.compile("^delvgmd$"), 
             re.compile("^delvds$"), 
-            re.compile("^cghat$"), 
-            re.compile("^cdhat$"), 
-            re.compile("^cbhat$"), 
+            re.compile("^delvgs$"), 
+            re.compile("^delvges$"), 
+            re.compile("^delvgms$"), 
+            re.compile("^delvbs$"), 
+            re.compile("^delvdbs$"), 
+            re.compile("^delvsbs$"), 
+            re.compile("^delvses$"), 
+            re.compile("^vdedo$"), 
+            re.compile("^delvdes$"), 
+            re.compile("^delvded$"), 
+            re.compile("^delvbd_jct$"), 
+            re.compile("^delvbs_jct$"), 
             re.compile("^Idtot$"), 
+            re.compile("^cdhat$"), 
             re.compile("^Ibtot$"), 
+            re.compile("^cbhat$"), 
+            re.compile("^Igstot$"), 
+            re.compile("^cgshat$"), 
+            re.compile("^Igdtot$"), 
+            re.compile("^cgdhat$"), 
+            re.compile("^Igbtot$"), 
+            re.compile("^cgbhat$"), 
+            re.compile("^Isestot$"), 
+            re.compile("^cseshat$"), 
+            re.compile("^Idedtot$"), 
+            re.compile("^cdedhat$"), 
             # Conductances corresponding to capacitances obtained via numerical differentiation. 
             # We don't need these as they will be eliminated from residuals anyway. 
-            re.compile("^gcggb$"), #
-            re.compile("^gcgdb$"), #
-            re.compile("^gcgsb$"), #
-            re.compile("^gcdgb$"), #
-            re.compile("^gcddb$"), #
-            re.compile("^gcdsb$"), #
-            re.compile("^gcbgb$"), #
-            re.compile("^gcbdb$"), #
-            re.compile("^gcbsb$"), #
+            re.compile("^gcgmgmb$"), 
+            re.compile("^gcgmdb$"), 
+            re.compile("^gcgmsb$"), 
+            re.compile("^gcgmbb$"), 
+            re.compile("^gcdgmb$"), 
+            re.compile("^gcsgmb$"), 
+            re.compile("^gcbgmb$"), 
+            re.compile("^gcggb$"), 
+            re.compile("^gcgdb$"), 
+            re.compile("^gcgsb$"), 
+            re.compile("^gcgbb$"), 
+            re.compile("^gcdgb$"), 
+            re.compile("^gcsgb$"), 
+            re.compile("^gcbgb$"), 
+            re.compile("^gcddb$"), 
+            re.compile("^gcdsb$"), 
+            re.compile("^gcsdb$"), 
+            re.compile("^gcssb$"), 
+            re.compile("^gcdbb$"), 
+            re.compile("^gcsbb$"), 
+            re.compile("^gcbdb$"), 
+            re.compile("^gcbsb$"), 
+            re.compile("^gcdbdb$"), 
+            re.compile("^gcsbsb$"), 
+            re.compile("^gcbbb$"), 
             # These do not appear in residuals. 
             # Linear resistors obtained via numerical differentiation. 
-            re.compile("^gcsgb$"), #
-            re.compile("^gcsdb$"), #
-            re.compile("^gcssb$"), #
-            
             re.compile("^gcqgb$"), #
             re.compile("^gcqdb$"), #
             re.compile("^gcqsb$"), #
             re.compile("^gcqbb$"), #
             re.compile("^gqdef$"), #
-
             # Numerical differentiation coefficient 
             re.compile("^ag0$"), 
             # ByPass flag wil be removed with if folding (assume 0)
@@ -511,42 +653,42 @@ end
     # linear and some as nonlinear. These terms will be reclassified as 
     # nonlinear regardless of how they were classified by the converter. 
     "nonlinear_jacobian_terms": [
-        ("inst", "BSIM4gtau"), 
-
-        ("inst", "BSIM4gbs"), 
-        ("inst", "BSIM4gbd"), 
-        
-        ("load", "FwdSum", 0), 
-        ("load", "RevSum", 0), 
-
-        # Not sure, better treat them as linear
-        ("load", "ggtd", 0), 
-        ("load", "ggtg", 0), 
-        ("load", "ggts", 0), 
-        ("load", "ggtb", 0), 
-        
-        # Definitely nonlinear, T1*term, where T1 is qdef*... 
-        # and qdef is the NQS charge node voltage 
-        ("load", "ddxpart_dVb", 0), 
-        ("load", "ddxpart_dVd", 0), 
-        ("load", "ddxpart_dVs", 0), 
-        ("load", "ddxpart_dVg", 0), 
-
-        ("load", "dsxpart_dVb", 0), 
-        ("load", "dsxpart_dVd", 0), 
-        ("load", "dsxpart_dVg", 0), 
-        ("load", "dsxpart_dVs", 0), 
-
-        ("load", "gbbdp", 0), 
-        ("load", "gbbsp", 0), 
-        ("load", "gbdpb", 0), 
-        ("load", "gbdpdp", 0), 
-        ("load", "gbdpg", 0), 
-        ("load", "gbdpsp", 0), 
-        ("load", "gbspb", 0), 
-        ("load", "gbspdp", 0), 
-        ("load", "gbspg", 0), 
-        ("load", "gbspsp", 0), 
+        # ("inst", "BSIM4gtau"), 
+        # 
+        # ("inst", "BSIM4gbs"), 
+        # ("inst", "BSIM4gbd"), 
+        # 
+        # ("load", "FwdSum", 0), 
+        # ("load", "RevSum", 0), 
+# 
+        # # Not sure, better treat them as linear
+        # ("load", "ggtd", 0), 
+        # ("load", "ggtg", 0), 
+        # ("load", "ggts", 0), 
+        # ("load", "ggtb", 0), 
+        # 
+        # # Definitely nonlinear, T1*term, where T1 is qdef*... 
+        # # and qdef is the NQS charge node voltage 
+        # ("load", "ddxpart_dVb", 0), 
+        # ("load", "ddxpart_dVd", 0), 
+        # ("load", "ddxpart_dVs", 0), 
+        # ("load", "ddxpart_dVg", 0), 
+# 
+        # ("load", "dsxpart_dVb", 0), 
+        # ("load", "dsxpart_dVd", 0), 
+        # ("load", "dsxpart_dVg", 0), 
+        # ("load", "dsxpart_dVs", 0), 
+# 
+        # ("load", "gbbdp", 0), 
+        # ("load", "gbbsp", 0), 
+        # ("load", "gbdpb", 0), 
+        # ("load", "gbdpdp", 0), 
+        # ("load", "gbdpg", 0), 
+        # ("load", "gbdpsp", 0), 
+        # ("load", "gbspb", 0), 
+        # ("load", "gbspdp", 0), 
+        # ("load", "gbspg", 0), 
+        # ("load", "gbspsp", 0), 
         
     ], 
     # Assignments to these variables should not be processed for nonlinear Jacobian term removal
@@ -1245,6 +1387,14 @@ def customize(dstl, config):
 
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    
+    # Get function BSIM4polyDepletion
+    # Add it to the list of functions that will be dumped in Verilog-A
+    ast = astlib.func_def(dstl.data["ast"]["load"], "BSIM4polyDepletion")
+    dstl.add_funcdef(ast)
+    
+    # Dereference arguments in calls to BSIM4polyDepletion
+    transform.remove_addressof_from_call_arguments(lfunc, "BSIM4polyDepletion", [5, 6])
 
     # Remove declaration and assignments to ChargeComputationNeeded
     transform.eliminate_declarations(lfunc, "ChargeComputationNeeded")
@@ -1283,26 +1433,38 @@ def customize(dstl, config):
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
 
+    # print(compiler.dump_c(lfunc))
+    # 1/0
+
     # Replace certain Jacobian terms with 0 or rhs of assignments
     # (conductances obtained via numerical differentiation of capacitors)
     names = set([
-        "gcggb", 
-        "gcgdb", 
-        "gcgsb", 
-        "gcdgb", 
-        "gcddb", 
-        "gcdsb", 
-        "gcbgb", 
-        "gcbdb", 
-        "gcbsb", 
-        "gcqgb", 
-        "gcqdb", 
-        "gcqsb", 
-        "gcqbb", 
-        "gqdef", 
-        "gcsdb", 
+        "gcgmgmb", 
+        # re.compile("^gcgmdb$"), 
+        # re.compile("^gcgmsb$"), 
+        "gcgmbb", 
+        # re.compile("^gcdgmb$"), 
+        "gcsgmb", 
+        # re.compile("^gcbgmb$"), 
+        # re.compile("^gcggb$"), 
+        # re.compile("^gcgdb$"), 
+        # re.compile("^gcgsb$"), 
+        "gcgbb", 
+        # re.compile("^gcdgb$"), 
         "gcsgb", 
+        # re.compile("^gcbgb$"), 
+        # re.compile("^gcddb$"), 
+        # re.compile("^gcdsb$"), 
+        "gcsdb", 
         "gcssb", 
+        "gcdbb", 
+        "gcsbb", 
+        # re.compile("^gcbdb$"), 
+        # re.compile("^gcbsb$"), 
+        # re.compile("^gcdbdb$"), 
+        # re.compile("^gcsbsb$"), 
+        "gcbbb",
+        "gcqbb",  
     ])
     for n1, p1, _ in astlib.Hierarchy(lfunc).matches(
         lambda node: isinstance(node, c_ast.Assignment)
