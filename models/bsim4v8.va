@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-67-gefa39ba29
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-08-26 11:56:45 UTC
+// Date         : 2025-08-27 07:50:27 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -39,6 +39,7 @@
 //   scale -> $simparam("scale", 1)
 //
 // CKTcircuit member mapping
+//      CKTgmin -> ('gmin', '$simparam("gmin", 1e-12)')
 //   CKTnomTemp -> ('tnom', '($simparam("tnom", 27)+273.15)')
 //      CKTtemp -> (None, '$temperature')
 //
@@ -52,6 +53,7 @@
 //   bsim4/b4mask.c
 //   bsim4/b4set.c
 //   bsim4/b4temp.c
+//   bsim4/b4ld.c
 
 `include "constants.vams"
 `include "disciplines.vams"
@@ -1817,6 +1819,570 @@ module sp_bsim4v8(d, g, s, b);
   integer createnode_s;
 
   // Device load locals
+  integer limited;
+  real ceqgstot;
+  real dgstot_dvd;
+  real dgstot_dvg;
+  real dgstot_dvs;
+  real dgstot_dvb;
+  real ceqgdtot;
+  real dgdtot_dvd;
+  real dgdtot_dvg;
+  real dgdtot_dvs;
+  real dgdtot_dvb;
+  real gstot;
+  real gstotd;
+  real gstotg;
+  real gstots;
+  real gstotb;
+  real gspr;
+  real Rs;
+  real Rd;
+  real gdtot;
+  real gdtotd;
+  real gdtotg;
+  real gdtots;
+  real gdtotb;
+  real gdpr;
+  real vgs_eff;
+  real vgd_eff;
+  real dvgs_eff_dvg;
+  real dvgd_eff_dvg;
+  real dRs_dvg;
+  real dRd_dvg;
+  real dRs_dvb;
+  real dRd_dvb;
+  real dT0_dvg;
+  real dT1_dvb;
+  real dT3_dvg;
+  real dT3_dvb;
+  real vses;
+  real vdes;
+  real vdedo;
+  real delvses;
+  real delvded;
+  real delvdes;
+  real Isestot;
+  real cseshat;
+  real Idedtot;
+  real cdedhat;
+  real geltd;
+  real load_gcrg;
+  real gcrgg;
+  real gcrgd;
+  real gcrgs;
+  real gcrgb;
+  real ceqgcrg;
+  real vges;
+  real vgms;
+  real vgedo;
+  real vgmdo;
+  real vged;
+  real vgmd;
+  real delvged;
+  real delvgmd;
+  real delvges;
+  real delvgms;
+  real vgmb;
+  real gcgmgmb;
+  real gcgmdb;
+  real gcgmsb;
+  real gcdgmb;
+  real gcsgmb;
+  real gcgmbb;
+  real gcbgmb;
+  real qgmb;
+  real qgmid;
+  real ceqqgmid;
+  real vbd;
+  real load_vbs;
+  real load_vds;
+  real vgb;
+  real vgd;
+  real load_vgs;
+  real vgdo;
+  real vdbs;
+  real vdbd;
+  real vsbs;
+  real vsbdo;
+  real vsbd;
+  real delvdbs;
+  real delvdbd;
+  real delvsbs;
+  real delvbd_jct;
+  real delvbs_jct;
+  real vbs_jct;
+  real vbd_jct;
+  real load_SourceSatCurrent;
+  real load_DrainSatCurrent;
+  real qgb;
+  real von;
+  real VgstNVt;
+  real ExpVgst;
+  real ceqqb;
+  real ceqqd;
+  real ceqqg;
+  real ceqqjd;
+  real ceqqjs;
+  real ceq;
+  real geq;
+  real cdrain;
+  real ceqdrn;
+  real ceqbd;
+  real ceqbs;
+  real ceqjd;
+  real ceqjs;
+  real gjbd;
+  real gjbs;
+  real czbd;
+  real czbdsw;
+  real czbdswg;
+  real czbs;
+  real czbssw;
+  real czbsswg;
+  real evbd;
+  real evbs;
+  real arg;
+  real sarg;
+  real delvbd;
+  real delvbs;
+  real Vfbeff;
+  real dVfbeff_dVg;
+  real dVfbeff_dVb;
+  real V3;
+  real V4;
+  real gcgbb;
+  real gcdbb;
+  real gcsbb;
+  real gcbbb;
+  real gcdbdb;
+  real gcsbsb;
+  real MJD;
+  real MJSWD;
+  real MJSWGD;
+  real MJS;
+  real MJSWS;
+  real MJSWGS;
+  real qgate;
+  real qbulk;
+  real qdrn;
+  real qsrc;
+  real cqgate;
+  real cqbody;
+  real cqdrn;
+  real Vdb;
+  real Vds;
+  real Vgs;
+  real Vbs;
+  real Gmbs;
+  real FwdSum;
+  real RevSum;
+  real Igidl;
+  real Ggidld;
+  real Ggidlg;
+  real Ggidlb;
+  real Voxacc;
+  real dVoxacc_dVg;
+  real dVoxacc_dVb;
+  real Voxdepinv;
+  real dVoxdepinv_dVg;
+  real dVoxdepinv_dVd;
+  real dVoxdepinv_dVb;
+  real VxNVt;
+  real ExpVxNVt;
+  real Vaux;
+  real dVaux_dVg;
+  real dVaux_dVd;
+  real dVaux_dVb;
+  real Igc;
+  real dIgc_dVg;
+  real dIgc_dVd;
+  real dIgc_dVb;
+  real Igcs;
+  real dIgcs_dVg;
+  real dIgcs_dVd;
+  real dIgcs_dVb;
+  real Igcd;
+  real dIgcd_dVg;
+  real dIgcd_dVd;
+  real dIgcd_dVb;
+  real Igs;
+  real dIgs_dVg;
+  real dIgs_dVs;
+  real Igd;
+  real dIgd_dVg;
+  real dIgd_dVd;
+  real Igbacc;
+  real dIgbacc_dVg;
+  real dIgbacc_dVb;
+  real Igbinv;
+  real dIgbinv_dVg;
+  real dIgbinv_dVd;
+  real dIgbinv_dVb;
+  real Pigcd;
+  real dPigcd_dVg;
+  real dPigcd_dVd;
+  real dPigcd_dVb;
+  real Istoteq;
+  real gIstotg;
+  real gIstotd;
+  real gIstots;
+  real gIstotb;
+  real Idtoteq;
+  real gIdtotg;
+  real gIdtotd;
+  real gIdtots;
+  real gIdtotb;
+  real Ibtoteq;
+  real gIbtotg;
+  real gIbtotd;
+  real gIbtots;
+  real gIbtotb;
+  real Igtoteq;
+  real gIgtotg;
+  real gIgtotd;
+  real gIgtots;
+  real gIgtotb;
+  real Igstot;
+  real cgshat;
+  real Igdtot;
+  real cgdhat;
+  real Igbtot;
+  real cgbhat;
+  real load_Vgs_eff;
+  real Vfb;
+  real load_Vth_NarrowW;
+  real Phis;
+  real dPhis_dVb;
+  real sqrtPhis;
+  real dsqrtPhis_dVb;
+  real load_Vth;
+  real dVth_dVb;
+  real dVth_dVd;
+  real Vgst;
+  real dVgst_dVg;
+  real dVgst_dVb;
+  real dVgs_eff_dVg;
+  real load_Nvtms;
+  real load_Nvtmd;
+  real Vtm;
+  real load_Vtm0;
+  real load_n;
+  real dn_dVb;
+  real dn_dVd;
+  real load_voffcv;
+  real load_noff;
+  real dnoff_dVd;
+  real dnoff_dVb;
+  real load_V0;
+  real CoxWLcen;
+  real QovCox;
+  real LINK;
+  real DeltaPhi;
+  real dDeltaPhi_dVg;
+  real VgDP;
+  real dVgDP_dVg;
+  real Cox;
+  real Tox;
+  real load_Tcen;
+  real dTcen_dVg;
+  real dTcen_dVd;
+  real dTcen_dVb;
+  real Ccen;
+  real Coxeff;
+  real dCoxeff_dVd;
+  real dCoxeff_dVg;
+  real dCoxeff_dVb;
+  real Denomi;
+  real dDenomi_dVg;
+  real dDenomi_dVd;
+  real dDenomi_dVb;
+  real ueff;
+  real dueff_dVg;
+  real dueff_dVd;
+  real dueff_dVb;
+  real Esat;
+  real Vdsat;
+  real EsatL;
+  real dEsatL_dVg;
+  real dEsatL_dVd;
+  real dEsatL_dVb;
+  real dVdsat_dVg;
+  real dVdsat_dVb;
+  real dVdsat_dVd;
+  real Vasat;
+  real dAlphaz_dVg;
+  real dAlphaz_dVb;
+  real dVasat_dVg;
+  real dVasat_dVb;
+  real dVasat_dVd;
+  real Va;
+  real dVa_dVd;
+  real dVa_dVg;
+  real dVa_dVb;
+  real Vbseff;
+  real dVbseff_dVb;
+  real VbseffCV;
+  real dVbseffCV_dVb;
+  real VgsteffVth;
+  real dT11_dVg;
+  real Arg1;
+  real One_Third_CoxWL;
+  real Two_Third_CoxWL;
+  real Alphaz;
+  real CoxWL;
+  real load_T0;
+  real dT0_dVg;
+  real dT0_dVd;
+  real dT0_dVb;
+  real load_T1;
+  real dT1_dVg;
+  real dT1_dVd;
+  real dT1_dVb;
+  real load_T2;
+  real dT2_dVg;
+  real dT2_dVd;
+  real dT2_dVb;
+  real load_T3;
+  real dT3_dVg;
+  real dT3_dVd;
+  real dT3_dVb;
+  real load_T4;
+  real dT4_dVd;
+  real dT4_dVb;
+  real load_T5;
+  real dT5_dVg;
+  real dT5_dVd;
+  real dT5_dVb;
+  real load_T6;
+  real dT6_dVg;
+  real dT6_dVd;
+  real dT6_dVb;
+  real load_T7;
+  real dT7_dVg;
+  real dT7_dVd;
+  real dT7_dVb;
+  real load_T8;
+  real dT8_dVg;
+  real dT8_dVd;
+  real dT8_dVb;
+  real load_T9;
+  real dT9_dVg;
+  real dT9_dVd;
+  real dT9_dVb;
+  real load_T10;
+  real dT10_dVg;
+  real dT10_dVb;
+  real dT10_dVd;
+  real load_T11;
+  real T12;
+  real T13;
+  real T14;
+  real load_tmp;
+  real Abulk;
+  real dAbulk_dVb;
+  real Abulk0;
+  real dAbulk0_dVb;
+  real Cclm;
+  real dCclm_dVg;
+  real dCclm_dVd;
+  real dCclm_dVb;
+  real FP;
+  real dFP_dVg;
+  real PvagTerm;
+  real dPvagTerm_dVg;
+  real dPvagTerm_dVd;
+  real dPvagTerm_dVb;
+  real VADITS;
+  real dVADITS_dVg;
+  real dVADITS_dVd;
+  real load_Lpe_Vb;
+  real dDITS_Sft_dVb;
+  real dDITS_Sft_dVd;
+  real DITS_Sft2;
+  real dDITS_Sft2_dVd;
+  real VACLM;
+  real dVACLM_dVg;
+  real dVACLM_dVd;
+  real dVACLM_dVb;
+  real VADIBL;
+  real dVADIBL_dVg;
+  real dVADIBL_dVd;
+  real dVADIBL_dVb;
+  real Xdep;
+  real dXdep_dVb;
+  real load_lt1;
+  real dlt1_dVb;
+  real load_ltw;
+  real dltw_dVb;
+  real load_Delt_vth;
+  real dDelt_vth_dVb;
+  real load_Theta0;
+  real dTheta0_dVb;
+  real TempRatio;
+  real load_tmp1;
+  real load_tmp2;
+  real load_tmp3;
+  real tmp4;
+  real DIBL_Sft;
+  real dDIBL_Sft_dVd;
+  real Lambda;
+  real dLambda_dVg;
+  real load_a1;
+  real ScalingFactor;
+  real load_Vgsteff;
+  real dVgsteff_dVg;
+  real dVgsteff_dVd;
+  real dVgsteff_dVb;
+  real Vdseff;
+  real dVdseff_dVg;
+  real dVdseff_dVd;
+  real dVdseff_dVb;
+  real VdseffCV;
+  real dVdseffCV_dVg;
+  real dVdseffCV_dVd;
+  real dVdseffCV_dVb;
+  real diffVds;
+  real dAbulk_dVg;
+  real beta;
+  real dbeta_dVg;
+  real dbeta_dVd;
+  real dbeta_dVb;
+  real gche;
+  real dgche_dVg;
+  real dgche_dVd;
+  real dgche_dVb;
+  real fgche1;
+  real dfgche1_dVg;
+  real dfgche1_dVd;
+  real dfgche1_dVb;
+  real fgche2;
+  real dfgche2_dVg;
+  real dfgche2_dVd;
+  real dfgche2_dVb;
+  real Idl;
+  real dIdl_dVg;
+  real dIdl_dVd;
+  real dIdl_dVb;
+  real Idsa;
+  real dIdsa_dVg;
+  real dIdsa_dVd;
+  real dIdsa_dVb;
+  real Ids;
+  real Gm;
+  real Gds;
+  real Gmb;
+  real devbs_dvb;
+  real devbd_dvb;
+  real Isub;
+  real Gbd;
+  real Gbg;
+  real Gbb;
+  real VASCBE;
+  real dVASCBE_dVg;
+  real dVASCBE_dVd;
+  real dVASCBE_dVb;
+  real CoxeffWovL;
+  real Rds;
+  real dRds_dVg;
+  real dRds_dVb;
+  real WVCox;
+  real WVCoxRds;
+  real Vgst2Vtm;
+  real VdsatCV;
+  real Leff;
+  real Weff;
+  real dWeff_dVg;
+  real dWeff_dVb;
+  real AbulkCV;
+  real dAbulkCV_dVb;
+  real qcheq;
+  real load_qdef;
+  real cqdef;
+  real cqcheq;
+  real dxpart;
+  real sxpart;
+  real ggtg;
+  real ggtd;
+  real ggts;
+  real ggtb;
+  real ddxpart_dVd;
+  real ddxpart_dVg;
+  real ddxpart_dVb;
+  real ddxpart_dVs;
+  real dsxpart_dVd;
+  real dsxpart_dVg;
+  real dsxpart_dVb;
+  real dsxpart_dVs;
+  real gbspsp;
+  real gbbdp;
+  real gbbsp;
+  real gbspg;
+  real gbspb;
+  real gbspdp;
+  real gbdpdp;
+  real gbdpg;
+  real gbdpb;
+  real gbdpsp;
+  real qgdo;
+  real qgso;
+  real load_cgdo;
+  real load_cgso;
+  real Cgg;
+  real Cgd;
+  real Cgb;
+  real Cdg;
+  real Cdd;
+  real Cds;
+  real Csg;
+  real Csd;
+  real Css;
+  real Csb;
+  real Cbg;
+  real Cbd;
+  real Cbb;
+  real Cgg1;
+  real Cgd1;
+  real Cgb1;
+  real Cbg1;
+  real Cbb1;
+  real Cbd1;
+  real Qac0;
+  real Qsub0;
+  real dQac0_dVg;
+  real dQac0_dVb;
+  real dQsub0_dVg;
+  real dQsub0_dVd;
+  real dQsub0_dVb;
+  real ggidld;
+  real ggidlg;
+  real ggidlb;
+  real ggislg;
+  real ggislb;
+  real ggisls;
+  real Igisl;
+  real Ggislg;
+  real Ggislb;
+  real Ggisls;
+  real Nvtmrss;
+  real Nvtmrssws;
+  real Nvtmrsswgs;
+  real Nvtmrsd;
+  real Nvtmrsswd;
+  real Nvtmrsswgd;
+  real vs;
+  real Fsevl;
+  real dvs_dVg;
+  real dvs_dVd;
+  real dvs_dVb;
+  real dFsevl_dVg;
+  real dFsevl_dVd;
+  real dFsevl_dVb;
+  real vgdx;
+  real vgsx;
+  real load_epssub;
+  real load_toxe;
+  real load_epsrox;
 
   // Device noise locals
 
@@ -1831,6 +2397,7 @@ module sp_bsim4v8(d, g, s, b);
   real cpscale = $simparam("scale", 1);
 
   // Evaluation constants
+  real lc_gmin = 0;
 
   // Translated function definitions
   analog function integer BSIM4NumFingerDiff;
@@ -3071,6 +3638,7 @@ module sp_bsim4v8(d, g, s, b);
     BSIM4type = type;
 
     // Evaluation constants
+    lc_gmin = $simparam("gmin", 1e-12);
 
     // Tag: setup, function: BSIM4setup
     if (!$param_given(mobmod)) begin
@@ -5243,6 +5811,3650 @@ module sp_bsim4v8(d, g, s, b);
       i_BSIM4toxp = BSIM4toxp;
       i_BSIM4coxp = BSIM4coxp;
     end
+
+    // Tag: load, function: BSIM4load
+    gcgmgmb = 0.0;
+    gcgmdb = 0.0;
+    gcgmsb = 0.0;
+    gcgmbb = 0.0;
+    qgmid = 0.0;
+    ceqqjd = 0.0;
+    ceqqjs = 0.0;
+    qgate = 0.0;
+    qbulk = 0.0;
+    qdrn = 0.0;
+    Voxacc = 0.0;
+    dVoxacc_dVg = 0.0;
+    dVoxacc_dVb = 0.0;
+    Voxdepinv = 0.0;
+    dVoxdepinv_dVg = 0.0;
+    dVoxdepinv_dVd = 0.0;
+    dVoxdepinv_dVb = 0.0;
+    VxNVt = 0.0;
+    Vaux = 0.0;
+    dVaux_dVg = 0.0;
+    dVaux_dVd = 0.0;
+    dVaux_dVb = 0.0;
+    Vfb = 0.0;
+    load_T0 = 0.0;
+    cqdef = 0.0;
+    cqcheq = 0.0;
+    ScalingFactor = 1.0e-9;
+    limited = 0;
+    /* Previous vgs, vds, vbs, vges, vgms, vdbs, vsbs, vses, and vdes */
+    BSIM4vgs = BSIM4type * $limit(V(g_int, s_int), DEVlimitOldGet);
+    BSIM4vds = BSIM4type * $limit(V(d_int, s_int), DEVlimitOldGet);
+    BSIM4vbs = BSIM4type * $limit(V(b_int, s_int), DEVlimitOldGet);
+    BSIM4vges = BSIM4type * $limit(V(g, s_int), DEVlimitOldGet);
+    BSIM4vgms = BSIM4type * $limit(V(gmid_int, s_int), DEVlimitOldGet);
+    BSIM4vdbs = BSIM4type * $limit(V(db_int, s_int), DEVlimitOldGet);
+    BSIM4vsbs = BSIM4type * $limit(V(sb_int, s_int), DEVlimitOldGet);
+    BSIM4vses = BSIM4type * $limit(V(s, s_int), DEVlimitOldGet);
+    BSIM4vdes = BSIM4type * $limit(V(d, s_int), DEVlimitOldGet);
+    
+    /* Previous values copmputed from stored previous values */
+    vgdo = BSIM4vgs - BSIM4vds;
+    vgedo = BSIM4vges - BSIM4vds;
+    vgmdo = BSIM4vgms - BSIM4vds;
+    
+    /* Current unlimited values computed from values obtain from RHS */
+    vbd = load_vbs - load_vds;
+    vdbd = vdbs - load_vds;
+    vgd = load_vgs - load_vds;
+    vged = vges - load_vds;
+    vgmd = vgms - load_vds;
+    
+    BSIM4von = BSIM4type * i_BSIM4vth0;
+    load_vds = BSIM4type*V(d_int, s_int);
+    load_vgs = BSIM4type*V(g_int, s_int);
+    load_vbs = BSIM4type*V(b_int, s_int);
+    vges = BSIM4type*V(g, s_int);
+    vgms = BSIM4type*V(gmid_int, s_int);
+    vdbs = BSIM4type*V(db_int, s_int);
+    vsbs = BSIM4type*V(sb_int, s_int);
+    vses = BSIM4type*V(s, s_int);
+    vdes = BSIM4type*V(d, s_int);
+    load_qdef = BSIM4type*V(q_int);
+    vgdo = BSIM4vgs-BSIM4vds;
+    vgedo = BSIM4vges-BSIM4vds;
+    vgmdo = BSIM4vgms-BSIM4vds;
+    vbd = load_vbs-load_vds;
+    vdbd = vdbs-load_vds;
+    vgd = load_vgs-load_vds;
+    vged = vges-load_vds;
+    vgmd = vgms-load_vds;
+    delvbd = vbd-BSIM4vbd;
+    delvdbd = vdbd-BSIM4vdbd;
+    delvged = vged-vgedo;
+    delvgmd = vgmd-vgmdo;
+    delvges = vges-BSIM4vges;
+    delvgms = vgms-BSIM4vgms;
+    delvbs = load_vbs-BSIM4vbs;
+    delvdbs = vdbs-BSIM4vdbs;
+    delvsbs = vsbs-BSIM4vsbs;
+    delvses = vses-BSIM4vses;
+    vdedo = BSIM4vdes-BSIM4vds;
+    delvdes = vdes-BSIM4vdes;
+    delvded = vdes-load_vds-vdedo;
+    delvbd_jct = ((!i_BSIM4rbodyMod) ? (delvbd) : (delvdbd));
+    delvbs_jct = ((!i_BSIM4rbodyMod) ? (delvbs) : (delvsbs));
+    if (BSIM4mode>=0) begin
+      Igstot = BSIM4Igs+BSIM4Igcs;
+      cgshat = Igstot+(BSIM4gIgsg+BSIM4gIgcsg)*delvgs+BSIM4gIgcsd*delvds+BSIM4gIgcsb*delvbs;
+      Igdtot = BSIM4Igd+BSIM4Igcd;
+      cgdhat = Igdtot+BSIM4gIgdg*delvgd+BSIM4gIgcdg*delvgs+BSIM4gIgcdd*delvds+BSIM4gIgcdb*delvbs;
+      Igbtot = BSIM4Igb;
+      cgbhat = BSIM4Igb+BSIM4gIgbg*delvgs+BSIM4gIgbd*delvds+BSIM4gIgbb*delvbs;
+    end else begin
+      Igstot = BSIM4Igs+BSIM4Igcd;
+      cgshat = Igstot+BSIM4gIgsg*delvgs+BSIM4gIgcdg*delvgd-BSIM4gIgcdd*delvds+BSIM4gIgcdb*delvbd;
+      Igdtot = BSIM4Igd+BSIM4Igcs;
+      cgdhat = Igdtot+(BSIM4gIgdg+BSIM4gIgcsg)*delvgd-BSIM4gIgcsd*delvds+BSIM4gIgcsb*delvbd;
+      Igbtot = BSIM4Igb;
+      cgbhat = BSIM4Igb+BSIM4gIgbg*delvgd-BSIM4gIgbd*delvds+BSIM4gIgbb*delvbd;
+    end
+    Isestot = BSIM4gstot*BSIM4vses;
+    cseshat = Isestot+BSIM4gstot*delvses+BSIM4gstotd*delvds+BSIM4gstotg*delvgs+BSIM4gstotb*delvbs;
+    Idedtot = BSIM4gdtot*vdedo;
+    cdedhat = Idedtot+BSIM4gdtot*delvded+BSIM4gdtotd*delvds+BSIM4gdtotg*delvgs+BSIM4gdtotb*delvbs;
+    von = BSIM4von;
+    if (BSIM4vds>=0.0) begin
+      load_vgs = DEVfetlim(load_vgs, BSIM4vgs, von, limited);
+      load_vds = load_vgs-vgd;
+      load_vds = DEVlimvds(load_vds, BSIM4vds, limited);
+      vgd = load_vgs-load_vds;
+      if (i_BSIM4rgateMod==3) begin
+        vges = DEVfetlim(vges, BSIM4vges, von, limited);
+        vgms = DEVfetlim(vgms, BSIM4vgms, von, limited);
+        vged = vges-load_vds;
+        vgmd = vgms-load_vds;
+      end else if (i_BSIM4rgateMod==1||i_BSIM4rgateMod==2) begin
+        vges = DEVfetlim(vges, BSIM4vges, von, limited);
+        vged = vges-load_vds;
+      end
+      if (BSIM4rdsMod) begin
+        vdes = DEVlimvds(vdes, BSIM4vdes, limited);
+        vses = -DEVlimvds(-vses, -BSIM4vses, limited);
+      end
+    end else begin
+      vgd = DEVfetlim(vgd, vgdo, von, limited);
+      load_vds = load_vgs-vgd;
+      load_vds = -DEVlimvds(-load_vds, -BSIM4vds, limited);
+      load_vgs = vgd+load_vds;
+      if (i_BSIM4rgateMod==3) begin
+        vged = DEVfetlim(vged, vgedo, von, limited);
+        vges = vged+load_vds;
+        vgmd = DEVfetlim(vgmd, vgmdo, von, limited);
+        vgms = vgmd+load_vds;
+      end
+      if (i_BSIM4rgateMod==1||i_BSIM4rgateMod==2) begin
+        vged = DEVfetlim(vged, vgedo, von, limited);
+        vges = vged+load_vds;
+      end
+      if (BSIM4rdsMod) begin
+        vdes = -DEVlimvds(-vdes, -BSIM4vdes, limited);
+        vses = DEVlimvds(vses, BSIM4vses, limited);
+      end
+    end
+    if (load_vds>=0.0) begin
+      load_vbs = DEVpnjlim(load_vbs, BSIM4vbs, CONSTvt0, BSIM4vcrit, limited);
+      vbd = load_vbs-load_vds;
+      if (i_BSIM4rbodyMod) begin
+        vdbs = DEVpnjlim(vdbs, BSIM4vdbs, CONSTvt0, BSIM4vcrit, limited);
+        vdbd = vdbs-load_vds;
+        vsbs = DEVpnjlim(vsbs, BSIM4vsbs, CONSTvt0, BSIM4vcrit, limited);
+      end
+    end else begin
+      vbd = DEVpnjlim(vbd, BSIM4vbd, CONSTvt0, BSIM4vcrit, limited);
+      load_vbs = vbd+load_vds;
+      if (i_BSIM4rbodyMod) begin
+        vdbd = DEVpnjlim(vdbd, BSIM4vdbd, CONSTvt0, BSIM4vcrit, limited);
+        vdbs = vdbd+load_vds;
+        vsbdo = BSIM4vsbs-BSIM4vds;
+        vsbd = vsbs-load_vds;
+        vsbd = DEVpnjlim(vsbd, vsbdo, CONSTvt0, BSIM4vcrit, limited);
+        vsbs = vsbd+load_vds;
+      end
+    end
+    if (initialize_limiting()) begin
+        load_vds = 0.1;
+        vdes = 0.11;
+        vses = -0.01;
+        load_vgs = BSIM4type * i_BSIM4vth0 + 0.1;
+        vges = BSIM4type * i_BSIM4vth0 + 0.1;
+        vgms = BSIM4type * i_BSIM4vth0 + 0.1;
+        load_vbs = 0;
+        vdbs = 0;
+        vsbs = 0;
+    end
+    
+    load_vgs = BSIM4type * $limit(V(g_int, s_int), DEVlimitNewSet, BSIM4type * load_vgs, limited);
+    load_vds = BSIM4type * $limit(V(d_int, s_int), DEVlimitNewSet, BSIM4type * load_vds, limited);
+    load_vbs = BSIM4type * $limit(V(b_int, s_int), DEVlimitNewSet, BSIM4type * load_vbs, limited);
+    vges = BSIM4type * $limit(V(g, s_int), DEVlimitNewSet, BSIM4type * vges, limited);
+    vgms = BSIM4type * $limit(V(gmid_int, s_int), DEVlimitNewSet, BSIM4type * vgms, limited);
+    vdbs = BSIM4type * $limit(V(db_int, s_int), DEVlimitNewSet, BSIM4type * vdbs, limited);
+    vsbs = BSIM4type * $limit(V(sb_int, s_int), DEVlimitNewSet, BSIM4type * vsbs, limited);
+    vses = BSIM4type * $limit(V(s_int, s_int), DEVlimitNewSet, BSIM4type * vses, limited);
+    vdes = BSIM4type * $limit(V(d_int, s_int), DEVlimitNewSet, BSIM4type * vdes, limited);
+    vbd = load_vbs-load_vds;
+    vgd = load_vgs-load_vds;
+    vgb = load_vgs-load_vbs;
+    vged = vges-load_vds;
+    vgmd = vgms-load_vds;
+    vgmb = vgms-load_vbs;
+    vdbd = vdbs-load_vds;
+    vbs_jct = ((!i_BSIM4rbodyMod) ? (load_vbs) : (vsbs));
+    vbd_jct = ((!i_BSIM4rbodyMod) ? (vbd) : (vdbd));
+    load_Nvtms = BSIM4vtm*njs;
+    if (BSIM4Aseff<=0.0&&BSIM4Pseff<=0.0) begin
+      load_SourceSatCurrent = 0.0;
+    end else begin
+      load_SourceSatCurrent = BSIM4Aseff*BSIM4SjctTempSatCurDensity+BSIM4Pseff*BSIM4SjctSidewallTempSatCurDensity+BSIM4weffCJ*nf*BSIM4SjctGateSidewallTempSatCurDensity;
+    end
+    if (load_SourceSatCurrent<=0.0) begin
+      BSIM4gbs = lc_gmin;
+      BSIM4cbs = 0;
+    end else begin
+      case (BSIM4dioMod)
+        0: begin
+          evbs = exp(vbs_jct/load_Nvtms);
+          load_T1 = BSIM4xjbvs*exp(-(BSIM4bvs+vbs_jct)/load_Nvtms);
+          BSIM4gbs = load_SourceSatCurrent*(evbs+load_T1)/load_Nvtms+lc_gmin;
+          BSIM4cbs = load_SourceSatCurrent*(evbs+BSIM4XExpBVS-load_T1-1.0)+lc_gmin*vbs_jct;
+        end
+        1: begin
+          load_T2 = vbs_jct/load_Nvtms;
+          if (load_T2<-34.0) begin
+            BSIM4gbs = lc_gmin;
+            BSIM4cbs = load_SourceSatCurrent*(1.713908431e-15-1.0)+lc_gmin*vbs_jct;
+          end else if (vbs_jct<=BSIM4vjsmFwd) begin
+            evbs = exp(load_T2);
+            BSIM4gbs = load_SourceSatCurrent*evbs/load_Nvtms+lc_gmin;
+            BSIM4cbs = load_SourceSatCurrent*(evbs-1.0)+lc_gmin*vbs_jct;
+          end else begin
+            load_T0 = BSIM4IVjsmFwd/load_Nvtms;
+            BSIM4gbs = load_T0+lc_gmin;
+            BSIM4cbs = BSIM4IVjsmFwd-load_SourceSatCurrent+load_T0*(vbs_jct-BSIM4vjsmFwd)+lc_gmin*vbs_jct;
+          end
+        end
+        2: begin
+          if (vbs_jct<BSIM4vjsmRev) begin
+            load_T0 = vbs_jct/load_Nvtms;
+            if (load_T0<-34.0) begin
+              evbs = 1.713908431e-15;
+              devbs_dvb = 0.0;
+            end else begin
+              evbs = exp(load_T0);
+              devbs_dvb = evbs/load_Nvtms;
+            end
+            load_T1 = evbs-1.0;
+            load_T2 = BSIM4IVjsmRev+BSIM4SslpRev*(vbs_jct-BSIM4vjsmRev);
+            BSIM4gbs = devbs_dvb*load_T2+load_T1*BSIM4SslpRev+lc_gmin;
+            BSIM4cbs = load_T1*load_T2+lc_gmin*vbs_jct;
+          end else if (vbs_jct<=BSIM4vjsmFwd) begin
+            load_T0 = vbs_jct/load_Nvtms;
+            if (load_T0<-34.0) begin
+              evbs = 1.713908431e-15;
+              devbs_dvb = 0.0;
+            end else begin
+              evbs = exp(load_T0);
+              devbs_dvb = evbs/load_Nvtms;
+            end
+            load_T1 = (BSIM4bvs+vbs_jct)/load_Nvtms;
+            if (load_T1>34.0) begin
+              load_T2 = 1.713908431e-15;
+              load_T3 = 0.0;
+            end else begin
+              load_T2 = exp(-load_T1);
+              load_T3 = -load_T2/load_Nvtms;
+            end
+            BSIM4gbs = load_SourceSatCurrent*(devbs_dvb-BSIM4xjbvs*load_T3)+lc_gmin;
+            BSIM4cbs = load_SourceSatCurrent*(evbs+BSIM4XExpBVS-1.0-BSIM4xjbvs*load_T2)+lc_gmin*vbs_jct;
+          end else begin
+            BSIM4gbs = BSIM4SslpFwd+lc_gmin;
+            BSIM4cbs = BSIM4IVjsmFwd+BSIM4SslpFwd*(vbs_jct-BSIM4vjsmFwd)+lc_gmin*vbs_jct;
+          end
+        end
+      endcase
+
+    end
+    load_Nvtmd = BSIM4vtm*BSIM4DjctEmissionCoeff;
+    if (BSIM4Adeff<=0.0&&BSIM4Pdeff<=0.0) begin
+      load_DrainSatCurrent = 0.0;
+    end else begin
+      load_DrainSatCurrent = BSIM4Adeff*BSIM4DjctTempSatCurDensity+BSIM4Pdeff*BSIM4DjctSidewallTempSatCurDensity+BSIM4weffCJ*nf*BSIM4DjctGateSidewallTempSatCurDensity;
+    end
+    if (load_DrainSatCurrent<=0.0) begin
+      BSIM4gbd = lc_gmin;
+      BSIM4cbd = 0;
+    end else begin
+      case (BSIM4dioMod)
+        0: begin
+          evbd = exp(vbd_jct/load_Nvtmd);
+          load_T1 = BSIM4xjbvd*exp(-(BSIM4bvd+vbd_jct)/load_Nvtmd);
+          BSIM4gbd = load_DrainSatCurrent*(evbd+load_T1)/load_Nvtmd+lc_gmin;
+          BSIM4cbd = load_DrainSatCurrent*(evbd+BSIM4XExpBVD-load_T1-1.0)+lc_gmin*vbd_jct;
+        end
+        1: begin
+          load_T2 = vbd_jct/load_Nvtmd;
+          if (load_T2<-34.0) begin
+            BSIM4gbd = lc_gmin;
+            BSIM4cbd = load_DrainSatCurrent*(1.713908431e-15-1.0)+lc_gmin*vbd_jct;
+          end else if (vbd_jct<=BSIM4vjdmFwd) begin
+            evbd = exp(load_T2);
+            BSIM4gbd = load_DrainSatCurrent*evbd/load_Nvtmd+lc_gmin;
+            BSIM4cbd = load_DrainSatCurrent*(evbd-1.0)+lc_gmin*vbd_jct;
+          end else begin
+            load_T0 = BSIM4IVjdmFwd/load_Nvtmd;
+            BSIM4gbd = load_T0+lc_gmin;
+            BSIM4cbd = BSIM4IVjdmFwd-load_DrainSatCurrent+load_T0*(vbd_jct-BSIM4vjdmFwd)+lc_gmin*vbd_jct;
+          end
+        end
+        2: begin
+          if (vbd_jct<BSIM4vjdmRev) begin
+            load_T0 = vbd_jct/load_Nvtmd;
+            if (load_T0<-34.0) begin
+              evbd = 1.713908431e-15;
+              devbd_dvb = 0.0;
+            end else begin
+              evbd = exp(load_T0);
+              devbd_dvb = evbd/load_Nvtmd;
+            end
+            load_T1 = evbd-1.0;
+            load_T2 = BSIM4IVjdmRev+BSIM4DslpRev*(vbd_jct-BSIM4vjdmRev);
+            BSIM4gbd = devbd_dvb*load_T2+load_T1*BSIM4DslpRev+lc_gmin;
+            BSIM4cbd = load_T1*load_T2+lc_gmin*vbd_jct;
+          end else if (vbd_jct<=BSIM4vjdmFwd) begin
+            load_T0 = vbd_jct/load_Nvtmd;
+            if (load_T0<-34.0) begin
+              evbd = 1.713908431e-15;
+              devbd_dvb = 0.0;
+            end else begin
+              evbd = exp(load_T0);
+              devbd_dvb = evbd/load_Nvtmd;
+            end
+            load_T1 = (BSIM4bvd+vbd_jct)/load_Nvtmd;
+            if (load_T1>34.0) begin
+              load_T2 = 1.713908431e-15;
+              load_T3 = 0.0;
+            end else begin
+              load_T2 = exp(-load_T1);
+              load_T3 = -load_T2/load_Nvtmd;
+            end
+            BSIM4gbd = load_DrainSatCurrent*(devbd_dvb-BSIM4xjbvd*load_T3)+lc_gmin;
+            BSIM4cbd = load_DrainSatCurrent*(evbd+BSIM4XExpBVD-1.0-BSIM4xjbvd*load_T2)+lc_gmin*vbd_jct;
+          end else begin
+            BSIM4gbd = BSIM4DslpFwd+lc_gmin;
+            BSIM4cbd = BSIM4IVjdmFwd+BSIM4DslpFwd*(vbd_jct-BSIM4vjdmFwd)+lc_gmin*vbd_jct;
+          end
+        end
+      endcase
+
+    end
+    Nvtmrssws = BSIM4vtm0*BSIM4njtsswstemp;
+    Nvtmrsswgs = BSIM4vtm0*BSIM4njtsswgstemp;
+    Nvtmrss = BSIM4vtm0*BSIM4njtsstemp;
+    Nvtmrsswd = BSIM4vtm0*BSIM4njtsswdtemp;
+    Nvtmrsswgd = BSIM4vtm0*BSIM4njtsswgdtemp;
+    Nvtmrsd = BSIM4vtm0*BSIM4njtsdtemp;
+    if (vtss-vbs_jct<vtss*1e-3) begin
+      load_T9 = 1.0e3;
+      load_T0 = -vbs_jct/Nvtmrss*load_T9;
+      if (load_T0>34.0) begin
+        load_T1 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T1 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T1 = exp(load_T0);
+        load_T10 = load_T1;
+      end
+      dT1_dVb = load_T10/Nvtmrss*load_T9;
+    end else begin
+      load_T9 = 1.0/(vtss-vbs_jct);
+      load_T0 = -vbs_jct/Nvtmrss*vtss*load_T9;
+      dT0_dVb = vtss/Nvtmrss*(load_T9+vbs_jct*load_T9*load_T9);
+      if (load_T0>34.0) begin
+        load_T1 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T1 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T1 = exp(load_T0);
+        load_T10 = load_T1;
+      end
+      dT1_dVb = load_T10*dT0_dVb;
+    end
+    if (BSIM4vtsd-vbd_jct<BSIM4vtsd*1e-3) begin
+      load_T9 = 1.0e3;
+      load_T0 = -vbd_jct/Nvtmrsd*load_T9;
+      if (load_T0>34.0) begin
+        load_T2 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T2 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T2 = exp(load_T0);
+        load_T10 = load_T2;
+      end
+      dT2_dVb = load_T10/Nvtmrsd*load_T9;
+    end else begin
+      load_T9 = 1.0/(BSIM4vtsd-vbd_jct);
+      load_T0 = -vbd_jct/Nvtmrsd*BSIM4vtsd*load_T9;
+      dT0_dVb = BSIM4vtsd/Nvtmrsd*(load_T9+vbd_jct*load_T9*load_T9);
+      if (load_T0>34.0) begin
+        load_T2 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T2 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T2 = exp(load_T0);
+        load_T10 = load_T2;
+      end
+      dT2_dVb = load_T10*dT0_dVb;
+    end
+    if (vtssws-vbs_jct<vtssws*1e-3) begin
+      load_T9 = 1.0e3;
+      load_T0 = -vbs_jct/Nvtmrssws*load_T9;
+      if (load_T0>34.0) begin
+        load_T3 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T3 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T3 = exp(load_T0);
+        load_T10 = load_T3;
+      end
+      dT3_dVb = load_T10/Nvtmrssws*load_T9;
+    end else begin
+      load_T9 = 1.0/(vtssws-vbs_jct);
+      load_T0 = -vbs_jct/Nvtmrssws*vtssws*load_T9;
+      dT0_dVb = vtssws/Nvtmrssws*(load_T9+vbs_jct*load_T9*load_T9);
+      if (load_T0>34.0) begin
+        load_T3 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T3 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T3 = exp(load_T0);
+        load_T10 = load_T3;
+      end
+      dT3_dVb = load_T10*dT0_dVb;
+    end
+    if (BSIM4vtsswd-vbd_jct<BSIM4vtsswd*1e-3) begin
+      load_T9 = 1.0e3;
+      load_T0 = -vbd_jct/Nvtmrsswd*load_T9;
+      if (load_T0>34.0) begin
+        load_T4 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T4 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T4 = exp(load_T0);
+        load_T10 = load_T4;
+      end
+      dT4_dVb = load_T10/Nvtmrsswd*load_T9;
+    end else begin
+      load_T9 = 1.0/(BSIM4vtsswd-vbd_jct);
+      load_T0 = -vbd_jct/Nvtmrsswd*BSIM4vtsswd*load_T9;
+      dT0_dVb = BSIM4vtsswd/Nvtmrsswd*(load_T9+vbd_jct*load_T9*load_T9);
+      if (load_T0>34.0) begin
+        load_T4 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T4 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T4 = exp(load_T0);
+        load_T10 = load_T4;
+      end
+      dT4_dVb = load_T10*dT0_dVb;
+    end
+    if (vtsswgs-vbs_jct<vtsswgs*1e-3) begin
+      load_T9 = 1.0e3;
+      load_T0 = -vbs_jct/Nvtmrsswgs*load_T9;
+      if (load_T0>34.0) begin
+        load_T5 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T5 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T5 = exp(load_T0);
+        load_T10 = load_T5;
+      end
+      dT5_dVb = load_T10/Nvtmrsswgs*load_T9;
+    end else begin
+      load_T9 = 1.0/(vtsswgs-vbs_jct);
+      load_T0 = -vbs_jct/Nvtmrsswgs*vtsswgs*load_T9;
+      dT0_dVb = vtsswgs/Nvtmrsswgs*(load_T9+vbs_jct*load_T9*load_T9);
+      if (load_T0>34.0) begin
+        load_T5 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T5 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T5 = exp(load_T0);
+        load_T10 = load_T5;
+      end
+      dT5_dVb = load_T10*dT0_dVb;
+    end
+    if (BSIM4vtsswgd-vbd_jct<BSIM4vtsswgd*1e-3) begin
+      load_T9 = 1.0e3;
+      load_T0 = -vbd_jct/Nvtmrsswgd*load_T9;
+      if (load_T0>34.0) begin
+        load_T6 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T6 = exp(load_T0);
+        load_T10 = load_T6;
+      end
+      dT6_dVb = load_T10/Nvtmrsswgd*load_T9;
+    end else begin
+      load_T9 = 1.0/(BSIM4vtsswgd-vbd_jct);
+      load_T0 = -vbd_jct/Nvtmrsswgd*BSIM4vtsswgd*load_T9;
+      dT0_dVb = BSIM4vtsswgd/Nvtmrsswgd*(load_T9+vbd_jct*load_T9*load_T9);
+      if (load_T0>34.0) begin
+        load_T6 = 5.834617425e14*(1.0+load_T0-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T0<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T6 = exp(load_T0);
+        load_T10 = load_T6;
+      end
+      dT6_dVb = load_T10*dT0_dVb;
+    end
+    BSIM4gbs = BSIM4gbs + (BSIM4SjctTempRevSatCur*dT1_dVb+BSIM4SswTempRevSatCur*dT3_dVb+BSIM4SswgTempRevSatCur*dT5_dVb);
+    BSIM4cbs = BSIM4cbs - (BSIM4SjctTempRevSatCur*(load_T1-1.0)+BSIM4SswTempRevSatCur*(load_T3-1.0)+BSIM4SswgTempRevSatCur*(load_T5-1.0));
+    BSIM4gbd = BSIM4gbd + (BSIM4DjctTempRevSatCur*dT2_dVb+BSIM4DswTempRevSatCur*dT4_dVb+BSIM4DswgTempRevSatCur*dT6_dVb);
+    BSIM4cbd = BSIM4cbd - (BSIM4DjctTempRevSatCur*(load_T2-1.0)+BSIM4DswTempRevSatCur*(load_T4-1.0)+BSIM4DswgTempRevSatCur*(load_T6-1.0));
+    if (load_vds>=0.0) begin
+      BSIM4mode = 1;
+      Vds = load_vds;
+      Vgs = load_vgs;
+      Vbs = load_vbs;
+      Vdb = load_vds-load_vbs;
+    end else begin
+      BSIM4mode = -1;
+      Vds = -load_vds;
+      Vgs = vgd;
+      Vbs = vbd;
+      Vdb = -load_vbs;
+    end
+    if (BSIM4mtrlMod) begin
+      load_epsrox = 3.9;
+      load_toxe = BSIM4eot;
+      load_epssub = 8.85418e-12*epsrsub;
+    end else begin
+      load_epsrox = epsrox;
+      load_toxe = BSIM4toxe;
+      load_epssub = 1.03594e-10;
+    end
+    load_T0 = Vbs-BSIM4vbsc-0.001;
+    load_T1 = sqrt(load_T0*load_T0-0.004*BSIM4vbsc);
+    if (load_T0>=0.0) begin
+      Vbseff = BSIM4vbsc+0.5*(load_T0+load_T1);
+      dVbseff_dVb = 0.5*(1.0+load_T0/load_T1);
+    end else begin
+      load_T2 = -0.002/(load_T1-load_T0);
+      Vbseff = BSIM4vbsc*(1.0+load_T2);
+      dVbseff_dVb = load_T2*BSIM4vbsc/load_T1;
+    end
+    load_T9 = 0.95*BSIM4phi;
+    load_T0 = load_T9-Vbseff-0.001;
+    load_T1 = sqrt(load_T0*load_T0+0.004*load_T9);
+    Vbseff = load_T9-0.5*(load_T0+load_T1);
+    dVbseff_dVb = dVbseff_dVb * (0.5*(1.0+load_T0/load_T1));
+    Phis = BSIM4phi-Vbseff;
+    dPhis_dVb = -1.0;
+    sqrtPhis = sqrt(Phis);
+    dsqrtPhis_dVb = -0.5/sqrtPhis;
+    Xdep = BSIM4Xdep0*sqrtPhis/BSIM4sqrtPhi;
+    dXdep_dVb = BSIM4Xdep0/BSIM4sqrtPhi*dsqrtPhis_dVb;
+    Leff = BSIM4leff;
+    Vtm = BSIM4vtm;
+    load_Vtm0 = BSIM4vtm0;
+    load_T3 = sqrt(Xdep);
+    load_V0 = BSIM4vbi-BSIM4phi;
+    load_T0 = sd_BSIM4dvt2*Vbseff;
+    if (load_T0>=-0.5) begin
+      load_T1 = 1.0+load_T0;
+      load_T2 = sd_BSIM4dvt2;
+    end else begin
+      load_T4 = 1.0/(3.0+8.0*load_T0);
+      load_T1 = (1.0+3.0*load_T0)*load_T4;
+      load_T2 = sd_BSIM4dvt2*load_T4*load_T4;
+    end
+    load_lt1 = BSIM4factor1*load_T3*load_T1;
+    dlt1_dVb = BSIM4factor1*(0.5/load_T3*load_T1*dXdep_dVb+load_T3*load_T2);
+    load_T0 = sd_BSIM4dvt2w*Vbseff;
+    if (load_T0>=-0.5) begin
+      load_T1 = 1.0+load_T0;
+      load_T2 = sd_BSIM4dvt2w;
+    end else begin
+      load_T4 = 1.0/(3.0+8.0*load_T0);
+      load_T1 = (1.0+3.0*load_T0)*load_T4;
+      load_T2 = sd_BSIM4dvt2w*load_T4*load_T4;
+    end
+    load_ltw = BSIM4factor1*load_T3*load_T1;
+    dltw_dVb = BSIM4factor1*(0.5/load_T3*load_T1*dXdep_dVb+load_T3*load_T2);
+    load_T0 = sd_BSIM4dvt1*Leff/load_lt1;
+    if (load_T0<34.0) begin
+      load_T1 = exp(load_T0);
+      load_T2 = load_T1-1.0;
+      load_T3 = load_T2*load_T2;
+      load_T4 = load_T3+2.0*load_T1*1.713908431e-15;
+      load_Theta0 = load_T1/load_T4;
+      dT1_dVb = -load_T0*load_T1*dlt1_dVb/load_lt1;
+      dTheta0_dVb = dT1_dVb*(load_T4-2.0*load_T1*(load_T2+1.713908431e-15))/load_T4/load_T4;
+    end else begin
+      load_Theta0 = 1.0/(5.834617425e14-2.0);
+      dTheta0_dVb = 0.0;
+    end
+    BSIM4thetavth = sd_BSIM4dvt0*load_Theta0;
+    load_Delt_vth = BSIM4thetavth*load_V0;
+    dDelt_vth_dVb = sd_BSIM4dvt0*dTheta0_dVb*load_V0;
+    load_T0 = sd_BSIM4dvt1w*BSIM4weff*Leff/load_ltw;
+    if (load_T0<34.0) begin
+      load_T1 = exp(load_T0);
+      load_T2 = load_T1-1.0;
+      load_T3 = load_T2*load_T2;
+      load_T4 = load_T3+2.0*load_T1*1.713908431e-15;
+      load_T5 = load_T1/load_T4;
+      dT1_dVb = -load_T0*load_T1*dltw_dVb/load_ltw;
+      dT5_dVb = dT1_dVb*(load_T4-2.0*load_T1*(load_T2+1.713908431e-15))/load_T4/load_T4;
+    end else begin
+      load_T5 = 1.0/(5.834617425e14-2.0);
+      dT5_dVb = 0.0;
+    end
+    load_T0 = sd_BSIM4dvt0w*load_T5;
+    load_T2 = load_T0*load_V0;
+    dT2_dVb = sd_BSIM4dvt0w*dT5_dVb*load_V0;
+    TempRatio = $temperature/BSIM4tnom-1.0;
+    load_T0 = sqrt(1.0+sd_BSIM4lpe0/Leff);
+    load_T1 = BSIM4k1ox*(load_T0-1.0)*BSIM4sqrtPhi+(sd_BSIM4kt1+sd_BSIM4kt1l/Leff+sd_BSIM4kt2*Vbseff)*TempRatio;
+    load_Vth_NarrowW = load_toxe*BSIM4phi/(BSIM4weff+sd_BSIM4w0);
+    load_T3 = i_BSIM4eta0+sd_BSIM4etab*Vbseff;
+    if (load_T3<1.0e-4) begin
+      load_T9 = 1.0/(3.0-2.0e4*load_T3);
+      load_T3 = (2.0e-4-load_T3)*load_T9;
+      load_T4 = load_T9*load_T9;
+    end else begin
+      load_T4 = 1.0;
+    end
+    dDIBL_Sft_dVd = load_T3*BSIM4theta0vb0;
+    DIBL_Sft = dDIBL_Sft_dVd*Vds;
+    load_Lpe_Vb = sqrt(1.0+sd_BSIM4lpeb/Leff);
+    load_Vth = BSIM4type*i_BSIM4vth0+(BSIM4k1ox*sqrtPhis-sd_BSIM4k1*BSIM4sqrtPhi)*load_Lpe_Vb-BSIM4k2ox*Vbseff-load_Delt_vth-load_T2+(sd_BSIM4k3+sd_BSIM4k3b*Vbseff)*load_Vth_NarrowW+load_T1-DIBL_Sft;
+    dVth_dVb = load_Lpe_Vb*BSIM4k1ox*dsqrtPhis_dVb-BSIM4k2ox-dDelt_vth_dVb-dT2_dVb+sd_BSIM4k3b*load_Vth_NarrowW-sd_BSIM4etab*Vds*BSIM4theta0vb0*load_T4+sd_BSIM4kt2*TempRatio;
+    dVth_dVd = -dDIBL_Sft_dVd;
+    load_tmp1 = load_epssub/Xdep;
+    BSIM4nstar = BSIM4vtm/1.60219e-19*(BSIM4coxe+load_tmp1+sd_BSIM4cit);
+    load_tmp2 = sd_BSIM4nfactor*load_tmp1;
+    load_tmp3 = sd_BSIM4cdsc+sd_BSIM4cdscb*Vbseff+sd_BSIM4cdscd*Vds;
+    tmp4 = (load_tmp2+load_tmp3*load_Theta0+sd_BSIM4cit)/BSIM4coxe;
+    if (tmp4>=-0.5) begin
+      load_n = 1.0+tmp4;
+      dn_dVb = (-load_tmp2/Xdep*dXdep_dVb+load_tmp3*dTheta0_dVb+sd_BSIM4cdscb*load_Theta0)/BSIM4coxe;
+      dn_dVd = sd_BSIM4cdscd*load_Theta0/BSIM4coxe;
+    end else begin
+      load_T0 = 1.0/(3.0+8.0*tmp4);
+      load_n = (1.0+3.0*tmp4)*load_T0;
+      load_T0 = load_T0 * (load_T0);
+      dn_dVb = (-load_tmp2/Xdep*dXdep_dVb+load_tmp3*dTheta0_dVb+sd_BSIM4cdscb*load_Theta0)/BSIM4coxe*load_T0;
+      dn_dVd = sd_BSIM4cdscd*load_Theta0/BSIM4coxe*load_T0;
+    end
+    if (sd_BSIM4dvtp0>0.0) begin
+      load_T0 = -sd_BSIM4dvtp1*Vds;
+      if (load_T0<-34.0) begin
+        load_T2 = 1.713908431e-15;
+        dT2_dVd = 0.0;
+      end else begin
+        load_T2 = exp(load_T0);
+        dT2_dVd = -sd_BSIM4dvtp1*load_T2;
+      end
+      load_T3 = Leff+sd_BSIM4dvtp0*(1.0+load_T2);
+      dT3_dVd = sd_BSIM4dvtp0*dT2_dVd;
+      if (BSIM4tempMod<2) begin
+        load_T4 = Vtm*ln(Leff/load_T3);
+        dT4_dVd = -Vtm*dT3_dVd/load_T3;
+      end else begin
+        load_T4 = BSIM4vtm0*ln(Leff/load_T3);
+        dT4_dVd = -BSIM4vtm0*dT3_dVd/load_T3;
+      end
+      dDITS_Sft_dVd = dn_dVd*load_T4+load_n*dT4_dVd;
+      dDITS_Sft_dVb = load_T4*dn_dVb;
+      load_Vth = load_Vth - (load_n*load_T4);
+      dVth_dVd = dVth_dVd - (dDITS_Sft_dVd);
+      dVth_dVb = dVth_dVb - (dDITS_Sft_dVb);
+    end
+    if (sd_BSIM4dvtp4==0.0||BSIM4dvtp2factor==0.0) begin
+      load_T0 = 0.0;
+      DITS_Sft2 = 0.0;
+    end else begin
+      load_T1 = 2.0*sd_BSIM4dvtp4*Vds;
+      if (load_T1>34.0) begin
+        load_T0 = 5.834617425e14*(1.0+load_T1-34.0);
+        load_T10 = 5.834617425e14;
+      end else if (load_T1<-34.0) begin
+        load_T0 = 1.713908431e-15;
+        load_T10 = 0;
+      end else begin
+        load_T0 = exp(load_T1);
+        load_T10 = load_T0;
+      end
+      DITS_Sft2 = BSIM4dvtp2factor*(load_T0-1)/(load_T0+1);
+      dDITS_Sft2_dVd = BSIM4dvtp2factor*sd_BSIM4dvtp4*4.0*load_T10/((load_T0+1)*(load_T0+1));
+      load_Vth = load_Vth - (DITS_Sft2);
+      dVth_dVd = dVth_dVd - (dDITS_Sft2_dVd);
+    end
+    BSIM4von = load_Vth;
+    load_T0 = i_BSIM4vfb+BSIM4phi;
+    if (BSIM4mtrlMod==0) begin
+      load_T1 = 1.03594e-10;
+    end else begin
+      load_T1 = epsrgate*8.85418e-12;
+    end
+    BSIM4polyDepletion(load_T0, sd_BSIM4ngate, load_T1, BSIM4coxe, load_vgs, &vgs_eff, &dvgs_eff_dvg);
+    BSIM4polyDepletion(load_T0, sd_BSIM4ngate, load_T1, BSIM4coxe, vgd, &vgd_eff, &dvgd_eff_dvg);
+    if (BSIM4mode>0) begin
+      load_Vgs_eff = vgs_eff;
+      dVgs_eff_dVg = dvgs_eff_dvg;
+    end else begin
+      load_Vgs_eff = vgd_eff;
+      dVgs_eff_dVg = dvgd_eff_dvg;
+    end
+    BSIM4vgs_eff = vgs_eff;
+    BSIM4vgd_eff = vgd_eff;
+    BSIM4dvgs_eff_dvg = dvgs_eff_dvg;
+    BSIM4dvgd_eff_dvg = dvgd_eff_dvg;
+    Vgst = load_Vgs_eff-load_Vth;
+    load_T0 = load_n*Vtm;
+    load_T1 = BSIM4mstar*Vgst;
+    load_T2 = load_T1/load_T0;
+    if (load_T2>34.0) begin
+      load_T10 = load_T1;
+      dT10_dVg = BSIM4mstar*dVgs_eff_dVg;
+      dT10_dVd = -dVth_dVd*BSIM4mstar;
+      dT10_dVb = -dVth_dVb*BSIM4mstar;
+    end else if (load_T2<-34.0) begin
+      load_T10 = Vtm*ln(1.0+1.713908431e-15);
+      dT10_dVg = 0.0;
+      dT10_dVd = load_T10*dn_dVd;
+      dT10_dVb = load_T10*dn_dVb;
+      load_T10 = load_T10 * (load_n);
+    end else begin
+      ExpVgst = exp(load_T2);
+      load_T3 = Vtm*ln(1.0+ExpVgst);
+      load_T10 = load_n*load_T3;
+      dT10_dVg = BSIM4mstar*ExpVgst/(1.0+ExpVgst);
+      dT10_dVb = load_T3*dn_dVb-dT10_dVg*(dVth_dVb+Vgst*dn_dVb/load_n);
+      dT10_dVd = load_T3*dn_dVd-dT10_dVg*(dVth_dVd+Vgst*dn_dVd/load_n);
+      dT10_dVg = dT10_dVg * (dVgs_eff_dVg);
+    end
+    load_T1 = BSIM4voffcbn-(1.0-BSIM4mstar)*Vgst;
+    load_T2 = load_T1/load_T0;
+    if (load_T2<-34.0) begin
+      load_T3 = BSIM4coxe*1.713908431e-15/BSIM4cdep0;
+      load_T9 = BSIM4mstar+load_T3*load_n;
+      dT9_dVg = 0.0;
+      dT9_dVd = dn_dVd*load_T3;
+      dT9_dVb = dn_dVb*load_T3;
+    end else if (load_T2>34.0) begin
+      load_T3 = BSIM4coxe*5.834617425e14/BSIM4cdep0;
+      load_T9 = BSIM4mstar+load_T3*load_n;
+      dT9_dVg = 0.0;
+      dT9_dVd = dn_dVd*load_T3;
+      dT9_dVb = dn_dVb*load_T3;
+    end else begin
+      ExpVgst = exp(load_T2);
+      load_T3 = BSIM4coxe/BSIM4cdep0;
+      load_T4 = load_T3*ExpVgst;
+      load_T5 = load_T1*load_T4/load_T0;
+      load_T9 = BSIM4mstar+load_n*load_T4;
+      dT9_dVg = load_T3*(BSIM4mstar-1.0)*ExpVgst/Vtm;
+      dT9_dVb = load_T4*dn_dVb-dT9_dVg*dVth_dVb-load_T5*dn_dVb;
+      dT9_dVd = load_T4*dn_dVd-dT9_dVg*dVth_dVd-load_T5*dn_dVd;
+      dT9_dVg = dT9_dVg * (dVgs_eff_dVg);
+    end
+    load_Vgsteff = load_T10/load_T9;
+    BSIM4Vgsteff = load_Vgsteff;
+    load_T11 = load_T9*load_T9;
+    dVgsteff_dVg = (load_T9*dT10_dVg-load_T10*dT9_dVg)/load_T11;
+    dVgsteff_dVd = (load_T9*dT10_dVd-load_T10*dT9_dVd)/load_T11;
+    dVgsteff_dVb = (load_T9*dT10_dVb-load_T10*dT9_dVb)/load_T11;
+    load_T9 = sqrtPhis-BSIM4sqrtPhi;
+    Weff = BSIM4weff-2.0*(sd_BSIM4dwg*load_Vgsteff+sd_BSIM4dwb*load_T9);
+    dWeff_dVg = -2.0*sd_BSIM4dwg;
+    dWeff_dVb = -2.0*sd_BSIM4dwb*dsqrtPhis_dVb;
+    if (Weff<2.0e-8) begin
+      load_T0 = 1.0/(6.0e-8-2.0*Weff);
+      Weff = 2.0e-8*(4.0e-8-Weff)*load_T0;
+      load_T0 = load_T0 * (load_T0*4.0e-16);
+      dWeff_dVg = dWeff_dVg * (load_T0);
+      dWeff_dVb = dWeff_dVb * (load_T0);
+    end
+    if (BSIM4rdsMod==1) begin
+      dRds_dVb = 0.0;
+      dRds_dVg = dRds_dVb;
+      Rds = dRds_dVg;
+    end else begin
+      load_T0 = 1.0+sd_BSIM4prwg*load_Vgsteff;
+      dT0_dVg = -sd_BSIM4prwg/load_T0/load_T0;
+      load_T1 = sd_BSIM4prwb*load_T9;
+      dT1_dVb = sd_BSIM4prwb*dsqrtPhis_dVb;
+      load_T2 = 1.0/load_T0+load_T1;
+      load_T3 = load_T2+sqrt(load_T2*load_T2+0.01);
+      dT3_dVg = 1.0+load_T2/(load_T3-load_T2);
+      dT3_dVb = dT3_dVg*dT1_dVb;
+      dT3_dVg = dT3_dVg * (dT0_dVg);
+      load_T4 = BSIM4rds0*0.5;
+      Rds = sd_BSIM4rdswmin+load_T3*load_T4;
+      dRds_dVg = load_T4*dT3_dVg;
+      dRds_dVb = load_T4*dT3_dVb;
+      if (Rds>0.0) begin
+        BSIM4grdsw = 1.0/Rds*nf;
+      end else begin
+        BSIM4grdsw = 0.0;
+      end
+    end
+    load_T9 = 0.5*BSIM4k1ox*load_Lpe_Vb/sqrtPhis;
+    load_T1 = load_T9+BSIM4k2ox-sd_BSIM4k3b*load_Vth_NarrowW;
+    dT1_dVb = -load_T9/sqrtPhis*dsqrtPhis_dVb;
+    load_T9 = sqrt(sd_BSIM4xj*Xdep);
+    load_tmp1 = Leff+2.0*load_T9;
+    load_T5 = Leff/load_tmp1;
+    load_tmp2 = sd_BSIM4a0*load_T5;
+    load_tmp3 = BSIM4weff+sd_BSIM4b1;
+    tmp4 = sd_BSIM4b0/load_tmp3;
+    load_T2 = load_tmp2+tmp4;
+    dT2_dVb = -load_T9/load_tmp1/Xdep*dXdep_dVb;
+    load_T6 = load_T5*load_T5;
+    load_T7 = load_T5*load_T6;
+    Abulk0 = 1.0+load_T1*load_T2;
+    dAbulk0_dVb = load_T1*load_tmp2*dT2_dVb+load_T2*dT1_dVb;
+    load_T8 = sd_BSIM4ags*sd_BSIM4a0*load_T7;
+    dAbulk_dVg = -load_T1*load_T8;
+    Abulk = Abulk0+dAbulk_dVg*load_Vgsteff;
+    dAbulk_dVb = dAbulk0_dVb-load_T8*load_Vgsteff*(dT1_dVb+3.0*load_T1*dT2_dVb);
+    if (Abulk0<0.1) begin
+      load_T9 = 1.0/(3.0-20.0*Abulk0);
+      Abulk0 = (0.2-Abulk0)*load_T9;
+      dAbulk0_dVb = dAbulk0_dVb * (load_T9*load_T9);
+    end
+    if (Abulk<0.1) begin
+      load_T9 = 1.0/(3.0-20.0*Abulk);
+      Abulk = (0.2-Abulk)*load_T9;
+      load_T10 = load_T9*load_T9;
+      dAbulk_dVb = dAbulk_dVb * (load_T10);
+      dAbulk_dVg = dAbulk_dVg * (load_T10);
+    end
+    BSIM4Abulk = Abulk;
+    load_T2 = sd_BSIM4keta*Vbseff;
+    if (load_T2>=-0.9) begin
+      load_T0 = 1.0/(1.0+load_T2);
+      dT0_dVb = -sd_BSIM4keta*load_T0*load_T0;
+    end else begin
+      load_T1 = 1.0/(0.8+load_T2);
+      load_T0 = (17.0+20.0*load_T2)*load_T1;
+      dT0_dVb = -sd_BSIM4keta*load_T1*load_T1;
+    end
+    dAbulk_dVg = dAbulk_dVg * (load_T0);
+    dAbulk_dVb = dAbulk_dVb*load_T0+Abulk*dT0_dVb;
+    dAbulk0_dVb = dAbulk0_dVb*load_T0+Abulk0*dT0_dVb;
+    Abulk = Abulk * (load_T0);
+    Abulk0 = Abulk0 * (load_T0);
+    if (BSIM4mtrlMod&&BSIM4mtrlCompatMod==0) begin
+      T14 = 2.0*BSIM4type*(phig-easub-0.5*BSIM4Eg0+0.45);
+    end else begin
+      T14 = 0.0;
+    end
+    if (BSIM4mobMod==0) begin
+      load_T0 = load_Vgsteff+load_Vth+load_Vth-T14;
+      load_T2 = sd_BSIM4ua+sd_BSIM4uc*Vbseff;
+      load_T3 = load_T0/load_toxe;
+      T12 = sqrt(load_Vth*load_Vth+0.0001);
+      load_T9 = 1.0/(load_Vgsteff+2*T12);
+      load_T10 = load_T9*load_toxe;
+      load_T8 = sd_BSIM4ud*load_T10*load_T10*load_Vth;
+      load_T6 = load_T8*load_Vth;
+      load_T5 = load_T3*(load_T2+sd_BSIM4ub*load_T3)+load_T6;
+      load_T7 = -2.0*load_T6*load_T9;
+      load_T11 = load_T7*load_Vth/T12;
+      dDenomi_dVg = (load_T2+2.0*sd_BSIM4ub*load_T3)/load_toxe;
+      T13 = 2.0*(dDenomi_dVg+load_T11+load_T8);
+      dDenomi_dVd = T13*dVth_dVd;
+      dDenomi_dVb = T13*dVth_dVb+sd_BSIM4uc*load_T3;
+      dDenomi_dVg = dDenomi_dVg + (load_T7);
+    end else if (BSIM4mobMod==1) begin
+      load_T0 = load_Vgsteff+load_Vth+load_Vth-T14;
+      load_T2 = 1.0+sd_BSIM4uc*Vbseff;
+      load_T3 = load_T0/load_toxe;
+      load_T4 = load_T3*(sd_BSIM4ua+sd_BSIM4ub*load_T3);
+      T12 = sqrt(load_Vth*load_Vth+0.0001);
+      load_T9 = 1.0/(load_Vgsteff+2*T12);
+      load_T10 = load_T9*load_toxe;
+      load_T8 = sd_BSIM4ud*load_T10*load_T10*load_Vth;
+      load_T6 = load_T8*load_Vth;
+      load_T5 = load_T4*load_T2+load_T6;
+      load_T7 = -2.0*load_T6*load_T9;
+      load_T11 = load_T7*load_Vth/T12;
+      dDenomi_dVg = (sd_BSIM4ua+2.0*sd_BSIM4ub*load_T3)*load_T2/load_toxe;
+      T13 = 2.0*(dDenomi_dVg+load_T11+load_T8);
+      dDenomi_dVd = T13*dVth_dVd;
+      dDenomi_dVb = T13*dVth_dVb+sd_BSIM4uc*load_T4;
+      dDenomi_dVg = dDenomi_dVg + (load_T7);
+    end else if (BSIM4mobMod==2) begin
+      load_T0 = (load_Vgsteff+BSIM4vtfbphi1)/load_toxe;
+      load_T1 = exp(sd_BSIM4eu*ln(load_T0));
+      dT1_dVg = load_T1*sd_BSIM4eu/load_T0/load_toxe;
+      load_T2 = sd_BSIM4ua+sd_BSIM4uc*Vbseff;
+      T12 = sqrt(load_Vth*load_Vth+0.0001);
+      load_T9 = 1.0/(load_Vgsteff+2*T12);
+      load_T10 = load_T9*load_toxe;
+      load_T8 = sd_BSIM4ud*load_T10*load_T10*load_Vth;
+      load_T6 = load_T8*load_Vth;
+      load_T5 = load_T1*load_T2+load_T6;
+      load_T7 = -2.0*load_T6*load_T9;
+      load_T11 = load_T7*load_Vth/T12;
+      dDenomi_dVg = load_T2*dT1_dVg+load_T7;
+      T13 = 2.0*(load_T11+load_T8);
+      dDenomi_dVd = T13*dVth_dVd;
+      dDenomi_dVb = T13*dVth_dVb+load_T1*sd_BSIM4uc;
+    end else if (BSIM4mobMod==4) begin
+      load_T0 = load_Vgsteff+BSIM4vtfbphi1-T14;
+      load_T2 = sd_BSIM4ua+sd_BSIM4uc*Vbseff;
+      load_T3 = load_T0/load_toxe;
+      T12 = sqrt(BSIM4vtfbphi1*BSIM4vtfbphi1+0.0001);
+      load_T9 = 1.0/(load_Vgsteff+2*T12);
+      load_T10 = load_T9*load_toxe;
+      load_T8 = sd_BSIM4ud*load_T10*load_T10*BSIM4vtfbphi1;
+      load_T6 = load_T8*BSIM4vtfbphi1;
+      load_T5 = load_T3*(load_T2+sd_BSIM4ub*load_T3)+load_T6;
+      load_T7 = -2.0*load_T6*load_T9;
+      dDenomi_dVg = (load_T2+2.0*sd_BSIM4ub*load_T3)/load_toxe;
+      dDenomi_dVd = 0.0;
+      dDenomi_dVb = sd_BSIM4uc*load_T3;
+      dDenomi_dVg = dDenomi_dVg + (load_T7);
+    end else if (BSIM4mobMod==5) begin
+      load_T0 = load_Vgsteff+BSIM4vtfbphi1-T14;
+      load_T2 = 1.0+sd_BSIM4uc*Vbseff;
+      load_T3 = load_T0/load_toxe;
+      load_T4 = load_T3*(sd_BSIM4ua+sd_BSIM4ub*load_T3);
+      T12 = sqrt(BSIM4vtfbphi1*BSIM4vtfbphi1+0.0001);
+      load_T9 = 1.0/(load_Vgsteff+2*T12);
+      load_T10 = load_T9*load_toxe;
+      load_T8 = sd_BSIM4ud*load_T10*load_T10*BSIM4vtfbphi1;
+      load_T6 = load_T8*BSIM4vtfbphi1;
+      load_T5 = load_T4*load_T2+load_T6;
+      load_T7 = -2.0*load_T6*load_T9;
+      dDenomi_dVg = (sd_BSIM4ua+2.0*sd_BSIM4ub*load_T3)*load_T2/load_toxe;
+      dDenomi_dVd = 0.0;
+      dDenomi_dVb = sd_BSIM4uc*load_T4;
+      dDenomi_dVg = dDenomi_dVg + (load_T7);
+    end else if (BSIM4mobMod==6) begin
+      load_T0 = (load_Vgsteff+BSIM4vtfbphi1)/load_toxe;
+      load_T1 = exp(sd_BSIM4eu*ln(load_T0));
+      dT1_dVg = load_T1*sd_BSIM4eu/load_T0/load_toxe;
+      load_T2 = sd_BSIM4ua+sd_BSIM4uc*Vbseff;
+      T12 = sqrt(BSIM4vtfbphi1*BSIM4vtfbphi1+0.0001);
+      load_T9 = 1.0/(load_Vgsteff+2*T12);
+      load_T10 = load_T9*load_toxe;
+      load_T8 = sd_BSIM4ud*load_T10*load_T10*BSIM4vtfbphi1;
+      load_T6 = load_T8*BSIM4vtfbphi1;
+      load_T5 = load_T1*load_T2+load_T6;
+      load_T7 = -2.0*load_T6*load_T9;
+      dDenomi_dVg = load_T2*dT1_dVg+load_T7;
+      dDenomi_dVd = 0;
+      dDenomi_dVb = load_T1*sd_BSIM4uc;
+    end else begin
+      load_T0 = (load_Vgsteff+BSIM4vtfbphi1)*1.0e-8/load_toxe/6.0;
+      load_T1 = exp(sd_BSIM4eu*ln(load_T0));
+      dT1_dVg = load_T1*sd_BSIM4eu*1.0e-8/load_T0/load_toxe/6.0;
+      load_T2 = sd_BSIM4ua+sd_BSIM4uc*Vbseff;
+      VgsteffVth = BSIM4VgsteffVth;
+      load_T10 = exp(sd_BSIM4ucs*ln(0.5+0.5*load_Vgsteff/VgsteffVth));
+      load_T11 = sd_BSIM4ud/load_T10;
+      dT11_dVg = -0.5*sd_BSIM4ucs*load_T11/(0.5+0.5*load_Vgsteff/VgsteffVth)/VgsteffVth;
+      dDenomi_dVg = load_T2*dT1_dVg+dT11_dVg;
+      dDenomi_dVd = 0.0;
+      dDenomi_dVb = load_T1*sd_BSIM4uc;
+      load_T5 = load_T1*load_T2+load_T11;
+    end
+    if (load_T5>=-0.8) begin
+      Denomi = 1.0+load_T5;
+    end else begin
+      load_T9 = 1.0/(7.0+10.0*load_T5);
+      Denomi = (0.6+load_T5)*load_T9;
+      load_T9 = load_T9 * (load_T9);
+      dDenomi_dVg = dDenomi_dVg * (load_T9);
+      dDenomi_dVd = dDenomi_dVd * (load_T9);
+      dDenomi_dVb = dDenomi_dVb * (load_T9);
+    end
+    ueff = BSIM4u0temp/Denomi;
+    BSIM4ueff = ueff;
+    load_T9 = -ueff/Denomi;
+    dueff_dVg = load_T9*dDenomi_dVg;
+    dueff_dVd = load_T9*dDenomi_dVd;
+    dueff_dVb = load_T9*dDenomi_dVb;
+    WVCox = Weff*BSIM4vsattemp*BSIM4coxe;
+    WVCoxRds = WVCox*Rds;
+    Esat = 2.0*BSIM4vsattemp/ueff;
+    EsatL = Esat*Leff;
+    BSIM4EsatL = EsatL;
+    load_T0 = -EsatL/ueff;
+    dEsatL_dVg = load_T0*dueff_dVg;
+    dEsatL_dVd = load_T0*dueff_dVd;
+    dEsatL_dVb = load_T0*dueff_dVb;
+    load_a1 = sd_BSIM4a1;
+    if (load_a1==0.0) begin
+      Lambda = sd_BSIM4a2;
+      dLambda_dVg = 0.0;
+    end else if (load_a1>0.0) begin
+      load_T0 = 1.0-sd_BSIM4a2;
+      load_T1 = load_T0-sd_BSIM4a1*load_Vgsteff-0.0001;
+      load_T2 = sqrt(load_T1*load_T1+0.0004*load_T0);
+      Lambda = sd_BSIM4a2+load_T0-0.5*(load_T1+load_T2);
+      dLambda_dVg = 0.5*sd_BSIM4a1*(1.0+load_T1/load_T2);
+    end else begin
+      load_T1 = sd_BSIM4a2+sd_BSIM4a1*load_Vgsteff-0.0001;
+      load_T2 = sqrt(load_T1*load_T1+0.0004*sd_BSIM4a2);
+      Lambda = 0.5*(load_T1+load_T2);
+      dLambda_dVg = 0.5*sd_BSIM4a1*(1.0+load_T1/load_T2);
+    end
+    Vgst2Vtm = load_Vgsteff+2.0*Vtm;
+    if (Rds>0) begin
+      load_tmp2 = dRds_dVg/Rds+dWeff_dVg/Weff;
+      load_tmp3 = dRds_dVb/Rds+dWeff_dVb/Weff;
+    end else begin
+      load_tmp2 = dWeff_dVg/Weff;
+      load_tmp3 = dWeff_dVb/Weff;
+    end
+    if (Rds==0.0&&Lambda==1.0) begin
+      load_T0 = 1.0/(Abulk*EsatL+Vgst2Vtm);
+      load_tmp1 = 0.0;
+      load_T1 = load_T0*load_T0;
+      load_T2 = Vgst2Vtm*load_T0;
+      load_T3 = EsatL*Vgst2Vtm;
+      Vdsat = load_T3*load_T0;
+      dT0_dVg = -(Abulk*dEsatL_dVg+EsatL*dAbulk_dVg+1.0)*load_T1;
+      dT0_dVd = -(Abulk*dEsatL_dVd)*load_T1;
+      dT0_dVb = -(Abulk*dEsatL_dVb+dAbulk_dVb*EsatL)*load_T1;
+      dVdsat_dVg = load_T3*dT0_dVg+load_T2*dEsatL_dVg+EsatL*load_T0;
+      dVdsat_dVd = load_T3*dT0_dVd+load_T2*dEsatL_dVd;
+      dVdsat_dVb = load_T3*dT0_dVb+load_T2*dEsatL_dVb;
+    end else begin
+      load_tmp1 = dLambda_dVg/(Lambda*Lambda);
+      load_T9 = Abulk*WVCoxRds;
+      load_T8 = Abulk*load_T9;
+      load_T7 = Vgst2Vtm*load_T9;
+      load_T6 = Vgst2Vtm*WVCoxRds;
+      load_T0 = 2.0*Abulk*(load_T9-1.0+1.0/Lambda);
+      dT0_dVg = 2.0*(load_T8*load_tmp2-Abulk*load_tmp1+(2.0*load_T9+1.0/Lambda-1.0)*dAbulk_dVg);
+      dT0_dVb = 2.0*(load_T8*(2.0/Abulk*dAbulk_dVb+load_tmp3)+(1.0/Lambda-1.0)*dAbulk_dVb);
+      dT0_dVd = 0.0;
+      load_T1 = Vgst2Vtm*(2.0/Lambda-1.0)+Abulk*EsatL+3.0*load_T7;
+      dT1_dVg = 2.0/Lambda-1.0-2.0*Vgst2Vtm*load_tmp1+Abulk*dEsatL_dVg+EsatL*dAbulk_dVg+3.0*(load_T9+load_T7*load_tmp2+load_T6*dAbulk_dVg);
+      dT1_dVb = Abulk*dEsatL_dVb+EsatL*dAbulk_dVb+3.0*(load_T6*dAbulk_dVb+load_T7*load_tmp3);
+      dT1_dVd = Abulk*dEsatL_dVd;
+      load_T2 = Vgst2Vtm*(EsatL+2.0*load_T6);
+      dT2_dVg = EsatL+Vgst2Vtm*dEsatL_dVg+load_T6*(4.0+2.0*Vgst2Vtm*load_tmp2);
+      dT2_dVb = Vgst2Vtm*(dEsatL_dVb+2.0*load_T6*load_tmp3);
+      dT2_dVd = Vgst2Vtm*dEsatL_dVd;
+      load_T3 = sqrt(load_T1*load_T1-2.0*load_T0*load_T2);
+      Vdsat = (load_T1-load_T3)/load_T0;
+      dT3_dVg = (load_T1*dT1_dVg-2.0*(load_T0*dT2_dVg+load_T2*dT0_dVg))/load_T3;
+      dT3_dVd = (load_T1*dT1_dVd-2.0*(load_T0*dT2_dVd+load_T2*dT0_dVd))/load_T3;
+      dT3_dVb = (load_T1*dT1_dVb-2.0*(load_T0*dT2_dVb+load_T2*dT0_dVb))/load_T3;
+      dVdsat_dVg = (dT1_dVg-(load_T1*dT1_dVg-dT0_dVg*load_T2-load_T0*dT2_dVg)/load_T3-Vdsat*dT0_dVg)/load_T0;
+      dVdsat_dVb = (dT1_dVb-(load_T1*dT1_dVb-dT0_dVb*load_T2-load_T0*dT2_dVb)/load_T3-Vdsat*dT0_dVb)/load_T0;
+      dVdsat_dVd = (dT1_dVd-(load_T1*dT1_dVd-load_T0*dT2_dVd)/load_T3)/load_T0;
+    end
+    BSIM4vdsat = Vdsat;
+    load_T1 = Vdsat-Vds-sd_BSIM4delta;
+    dT1_dVg = dVdsat_dVg;
+    dT1_dVd = dVdsat_dVd-1.0;
+    dT1_dVb = dVdsat_dVb;
+    load_T2 = sqrt(load_T1*load_T1+4.0*sd_BSIM4delta*Vdsat);
+    load_T0 = load_T1/load_T2;
+    load_T9 = 2.0*sd_BSIM4delta;
+    load_T3 = load_T9/load_T2;
+    dT2_dVg = load_T0*dT1_dVg+load_T3*dVdsat_dVg;
+    dT2_dVd = load_T0*dT1_dVd+load_T3*dVdsat_dVd;
+    dT2_dVb = load_T0*dT1_dVb+load_T3*dVdsat_dVb;
+    if (load_T1>=0.0) begin
+      Vdseff = Vdsat-0.5*(load_T1+load_T2);
+      dVdseff_dVg = dVdsat_dVg-0.5*(dT1_dVg+dT2_dVg);
+      dVdseff_dVd = dVdsat_dVd-0.5*(dT1_dVd+dT2_dVd);
+      dVdseff_dVb = dVdsat_dVb-0.5*(dT1_dVb+dT2_dVb);
+    end else begin
+      load_T4 = load_T9/(load_T2-load_T1);
+      load_T5 = 1.0-load_T4;
+      load_T6 = Vdsat*load_T4/(load_T2-load_T1);
+      Vdseff = Vdsat*load_T5;
+      dVdseff_dVg = dVdsat_dVg*load_T5+load_T6*(dT2_dVg-dT1_dVg);
+      dVdseff_dVd = dVdsat_dVd*load_T5+load_T6*(dT2_dVd-dT1_dVd);
+      dVdseff_dVb = dVdsat_dVb*load_T5+load_T6*(dT2_dVb-dT1_dVb);
+    end
+    if (Vds==0.0) begin
+      Vdseff = 0.0;
+      dVdseff_dVg = 0.0;
+      dVdseff_dVb = 0.0;
+    end
+    if (Vdseff>Vds) begin
+      Vdseff = Vds;
+    end
+    diffVds = Vds-Vdseff;
+    BSIM4Vdseff = Vdseff;
+    if ($param_given(lambda)&&lambda>0.0) begin
+      load_T1 = Leff*ueff;
+      load_T2 = sd_BSIM4lambda/load_T1;
+      load_T3 = -load_T2/load_T1*Leff;
+      dT2_dVd = load_T3*dueff_dVd;
+      dT2_dVg = load_T3*dueff_dVg;
+      dT2_dVb = load_T3*dueff_dVb;
+      load_T5 = 1.0/(Esat*BSIM4litl);
+      load_T4 = -load_T5/EsatL;
+      dT5_dVg = dEsatL_dVg*load_T4;
+      dT5_dVd = dEsatL_dVd*load_T4;
+      dT5_dVb = dEsatL_dVb*load_T4;
+      load_T6 = 1.0+diffVds*load_T5;
+      dT6_dVg = dT5_dVg*diffVds-dVdseff_dVg*load_T5;
+      dT6_dVd = dT5_dVd*diffVds+(1.0-dVdseff_dVd)*load_T5;
+      dT6_dVb = dT5_dVb*diffVds-dVdseff_dVb*load_T5;
+      load_T7 = 2.0/(load_T6*load_T6+1.0);
+      load_T8 = 1.0-load_T7;
+      load_T9 = load_T6*load_T7*load_T7;
+      dT8_dVg = load_T9*dT6_dVg;
+      dT8_dVd = load_T9*dT6_dVd;
+      dT8_dVb = load_T9*dT6_dVb;
+      load_T10 = 1.0+load_T2*load_T8;
+      dT10_dVg = dT2_dVg*load_T8+load_T2*dT8_dVg;
+      dT10_dVd = dT2_dVd*load_T8+load_T2*dT8_dVd;
+      dT10_dVb = dT2_dVb*load_T8+load_T2*dT8_dVb;
+      if (load_T10==1.0) begin
+        dT10_dVb = 0.0;
+        dT10_dVd = dT10_dVb;
+        dT10_dVg = dT10_dVd;
+      end
+      dEsatL_dVg = dEsatL_dVg * (load_T10);
+      dEsatL_dVg = dEsatL_dVg + (EsatL*dT10_dVg);
+      dEsatL_dVd = dEsatL_dVd * (load_T10);
+      dEsatL_dVd = dEsatL_dVd + (EsatL*dT10_dVd);
+      dEsatL_dVb = dEsatL_dVb * (load_T10);
+      dEsatL_dVb = dEsatL_dVb + (EsatL*dT10_dVb);
+      EsatL = EsatL * (load_T10);
+      Esat = EsatL/Leff;
+      BSIM4EsatL = EsatL;
+    end
+    tmp4 = 1.0-0.5*Abulk*Vdsat/Vgst2Vtm;
+    load_T9 = WVCoxRds*load_Vgsteff;
+    load_T8 = load_T9/Vgst2Vtm;
+    load_T0 = EsatL+Vdsat+2.0*load_T9*tmp4;
+    load_T7 = 2.0*WVCoxRds*tmp4;
+    dT0_dVg = dEsatL_dVg+dVdsat_dVg+load_T7*(1.0+load_tmp2*load_Vgsteff)-load_T8*(Abulk*dVdsat_dVg-Abulk*Vdsat/Vgst2Vtm+Vdsat*dAbulk_dVg);
+    dT0_dVb = dEsatL_dVb+dVdsat_dVb+load_T7*load_tmp3*load_Vgsteff-load_T8*(dAbulk_dVb*Vdsat+Abulk*dVdsat_dVb);
+    dT0_dVd = dEsatL_dVd+dVdsat_dVd-load_T8*Abulk*dVdsat_dVd;
+    load_T9 = WVCoxRds*Abulk;
+    load_T1 = 2.0/Lambda-1.0+load_T9;
+    dT1_dVg = -2.0*load_tmp1+WVCoxRds*(Abulk*load_tmp2+dAbulk_dVg);
+    dT1_dVb = dAbulk_dVb*WVCoxRds+load_T9*load_tmp3;
+    Vasat = load_T0/load_T1;
+    dVasat_dVg = (dT0_dVg-Vasat*dT1_dVg)/load_T1;
+    dVasat_dVb = (dT0_dVb-Vasat*dT1_dVb)/load_T1;
+    dVasat_dVd = dT0_dVd/load_T1;
+    load_tmp1 = BSIM4vtfbphi2;
+    load_tmp2 = 2.0e8*i_BSIM4toxp;
+    dT0_dVg = 1.0/load_tmp2;
+    load_T0 = (load_Vgsteff+load_tmp1)*dT0_dVg;
+    load_tmp3 = exp(bdos*0.7*ln(load_T0));
+    load_T1 = 1.0+load_tmp3;
+    load_T2 = bdos*0.7*load_tmp3/load_T0;
+    load_Tcen = ados*1.9e-9/load_T1;
+    dTcen_dVg = -load_Tcen*load_T2*dT0_dVg/load_T1;
+    Coxeff = load_epssub*i_BSIM4coxp/(load_epssub+i_BSIM4coxp*load_Tcen);
+    BSIM4Coxeff = Coxeff;
+    dCoxeff_dVg = -Coxeff*Coxeff*dTcen_dVg/load_epssub;
+    CoxeffWovL = Coxeff*Weff/Leff;
+    beta = ueff*CoxeffWovL;
+    load_T3 = ueff/Leff;
+    dbeta_dVg = CoxeffWovL*dueff_dVg+load_T3*(Weff*dCoxeff_dVg+Coxeff*dWeff_dVg);
+    dbeta_dVd = CoxeffWovL*dueff_dVd;
+    dbeta_dVb = CoxeffWovL*dueff_dVb+load_T3*Coxeff*dWeff_dVb;
+    BSIM4AbovVgst2Vtm = Abulk/Vgst2Vtm;
+    load_T0 = 1.0-0.5*Vdseff*BSIM4AbovVgst2Vtm;
+    dT0_dVg = -0.5*(Abulk*dVdseff_dVg-Abulk*Vdseff/Vgst2Vtm+Vdseff*dAbulk_dVg)/Vgst2Vtm;
+    dT0_dVd = -0.5*Abulk*dVdseff_dVd/Vgst2Vtm;
+    dT0_dVb = -0.5*(Abulk*dVdseff_dVb+dAbulk_dVb*Vdseff)/Vgst2Vtm;
+    fgche1 = load_Vgsteff*load_T0;
+    dfgche1_dVg = load_Vgsteff*dT0_dVg+load_T0;
+    dfgche1_dVd = load_Vgsteff*dT0_dVd;
+    dfgche1_dVb = load_Vgsteff*dT0_dVb;
+    load_T9 = Vdseff/EsatL;
+    fgche2 = 1.0+load_T9;
+    dfgche2_dVg = (dVdseff_dVg-load_T9*dEsatL_dVg)/EsatL;
+    dfgche2_dVd = (dVdseff_dVd-load_T9*dEsatL_dVd)/EsatL;
+    dfgche2_dVb = (dVdseff_dVb-load_T9*dEsatL_dVb)/EsatL;
+    gche = beta*fgche1/fgche2;
+    dgche_dVg = (beta*dfgche1_dVg+fgche1*dbeta_dVg-gche*dfgche2_dVg)/fgche2;
+    dgche_dVd = (beta*dfgche1_dVd+fgche1*dbeta_dVd-gche*dfgche2_dVd)/fgche2;
+    dgche_dVb = (beta*dfgche1_dVb+fgche1*dbeta_dVb-gche*dfgche2_dVb)/fgche2;
+    load_T0 = 1.0+gche*Rds;
+    Idl = gche/load_T0;
+    load_T1 = (1.0-Idl*Rds)/load_T0;
+    load_T2 = Idl*Idl;
+    dIdl_dVg = load_T1*dgche_dVg-load_T2*dRds_dVg;
+    dIdl_dVd = load_T1*dgche_dVd;
+    dIdl_dVb = load_T1*dgche_dVb-load_T2*dRds_dVb;
+    if (sd_BSIM4fprout<=0.0) begin
+      FP = 1.0;
+      dFP_dVg = 0.0;
+    end else begin
+      load_T9 = sd_BSIM4fprout*sqrt(Leff)/Vgst2Vtm;
+      FP = 1.0/(1.0+load_T9);
+      dFP_dVg = FP*FP*load_T9/Vgst2Vtm;
+    end
+    load_T8 = sd_BSIM4pvag/EsatL;
+    load_T9 = load_T8*load_Vgsteff;
+    if (load_T9>-0.9) begin
+      PvagTerm = 1.0+load_T9;
+      dPvagTerm_dVg = load_T8*(1.0-load_Vgsteff*dEsatL_dVg/EsatL);
+      dPvagTerm_dVb = -load_T9*dEsatL_dVb/EsatL;
+      dPvagTerm_dVd = -load_T9*dEsatL_dVd/EsatL;
+    end else begin
+      load_T4 = 1.0/(17.0+20.0*load_T9);
+      PvagTerm = (0.8+load_T9)*load_T4;
+      load_T4 = load_T4 * (load_T4);
+      dPvagTerm_dVg = load_T8*(1.0-load_Vgsteff*dEsatL_dVg/EsatL)*load_T4;
+      load_T9 = load_T9 * (load_T4/EsatL);
+      dPvagTerm_dVb = -load_T9*dEsatL_dVb;
+      dPvagTerm_dVd = -load_T9*dEsatL_dVd;
+    end
+    if (sd_BSIM4pclm>1.713908431e-15&&diffVds>1.0e-10) begin
+      load_T0 = 1.0+Rds*Idl;
+      dT0_dVg = dRds_dVg*Idl+Rds*dIdl_dVg;
+      dT0_dVd = Rds*dIdl_dVd;
+      dT0_dVb = dRds_dVb*Idl+Rds*dIdl_dVb;
+      load_T2 = Vdsat/Esat;
+      load_T1 = Leff+load_T2;
+      dT1_dVg = (dVdsat_dVg-load_T2*dEsatL_dVg/Leff)/Esat;
+      dT1_dVd = (dVdsat_dVd-load_T2*dEsatL_dVd/Leff)/Esat;
+      dT1_dVb = (dVdsat_dVb-load_T2*dEsatL_dVb/Leff)/Esat;
+      Cclm = FP*PvagTerm*load_T0*load_T1/(sd_BSIM4pclm*BSIM4litl);
+      dCclm_dVg = Cclm*(dFP_dVg/FP+dPvagTerm_dVg/PvagTerm+dT0_dVg/load_T0+dT1_dVg/load_T1);
+      dCclm_dVb = Cclm*(dPvagTerm_dVb/PvagTerm+dT0_dVb/load_T0+dT1_dVb/load_T1);
+      dCclm_dVd = Cclm*(dPvagTerm_dVd/PvagTerm+dT0_dVd/load_T0+dT1_dVd/load_T1);
+      VACLM = Cclm*diffVds;
+      dVACLM_dVg = dCclm_dVg*diffVds-dVdseff_dVg*Cclm;
+      dVACLM_dVb = dCclm_dVb*diffVds-dVdseff_dVb*Cclm;
+      dVACLM_dVd = dCclm_dVd*diffVds+(1.0-dVdseff_dVd)*Cclm;
+    end else begin
+      Cclm = 5.834617425e14;
+      VACLM = Cclm;
+      dVACLM_dVb = 0.0;
+      dVACLM_dVg = dVACLM_dVb;
+      dVACLM_dVd = dVACLM_dVg;
+      dCclm_dVb = 0.0;
+      dCclm_dVg = dCclm_dVb;
+      dCclm_dVd = dCclm_dVg;
+    end
+    if (BSIM4thetaRout>1.713908431e-15) begin
+      load_T8 = Abulk*Vdsat;
+      load_T0 = Vgst2Vtm*load_T8;
+      dT0_dVg = Vgst2Vtm*Abulk*dVdsat_dVg+load_T8+Vgst2Vtm*Vdsat*dAbulk_dVg;
+      dT0_dVb = Vgst2Vtm*(dAbulk_dVb*Vdsat+Abulk*dVdsat_dVb);
+      dT0_dVd = Vgst2Vtm*Abulk*dVdsat_dVd;
+      load_T1 = Vgst2Vtm+load_T8;
+      dT1_dVg = 1.0+Abulk*dVdsat_dVg+Vdsat*dAbulk_dVg;
+      dT1_dVb = Abulk*dVdsat_dVb+dAbulk_dVb*Vdsat;
+      dT1_dVd = Abulk*dVdsat_dVd;
+      load_T9 = load_T1*load_T1;
+      load_T2 = BSIM4thetaRout;
+      VADIBL = (Vgst2Vtm-load_T0/load_T1)/load_T2;
+      dVADIBL_dVg = (1.0-dT0_dVg/load_T1+load_T0*dT1_dVg/load_T9)/load_T2;
+      dVADIBL_dVb = (-dT0_dVb/load_T1+load_T0*dT1_dVb/load_T9)/load_T2;
+      dVADIBL_dVd = (-dT0_dVd/load_T1+load_T0*dT1_dVd/load_T9)/load_T2;
+      load_T7 = sd_BSIM4pdiblb*Vbseff;
+      if (load_T7>=-0.9) begin
+        load_T3 = 1.0/(1.0+load_T7);
+        VADIBL = VADIBL * (load_T3);
+        dVADIBL_dVg = dVADIBL_dVg * (load_T3);
+        dVADIBL_dVb = (dVADIBL_dVb-VADIBL*sd_BSIM4pdiblb)*load_T3;
+        dVADIBL_dVd = dVADIBL_dVd * (load_T3);
+      end else begin
+        load_T4 = 1.0/(0.8+load_T7);
+        load_T3 = (17.0+20.0*load_T7)*load_T4;
+        dVADIBL_dVg = dVADIBL_dVg * (load_T3);
+        dVADIBL_dVb = dVADIBL_dVb*load_T3-VADIBL*sd_BSIM4pdiblb*load_T4*load_T4;
+        dVADIBL_dVd = dVADIBL_dVd * (load_T3);
+        VADIBL = VADIBL * (load_T3);
+      end
+      dVADIBL_dVg = dVADIBL_dVg*PvagTerm+VADIBL*dPvagTerm_dVg;
+      dVADIBL_dVb = dVADIBL_dVb*PvagTerm+VADIBL*dPvagTerm_dVb;
+      dVADIBL_dVd = dVADIBL_dVd*PvagTerm+VADIBL*dPvagTerm_dVd;
+      VADIBL = VADIBL * (PvagTerm);
+    end else begin
+      VADIBL = 5.834617425e14;
+      dVADIBL_dVb = 0.0;
+      dVADIBL_dVg = dVADIBL_dVb;
+      dVADIBL_dVd = dVADIBL_dVg;
+    end
+    Va = Vasat+VACLM;
+    dVa_dVg = dVasat_dVg+dVACLM_dVg;
+    dVa_dVb = dVasat_dVb+dVACLM_dVb;
+    dVa_dVd = dVasat_dVd+dVACLM_dVd;
+    load_T0 = sd_BSIM4pditsd*Vds;
+    if (load_T0>34.0) begin
+      load_T1 = 5.834617425e14;
+      dT1_dVd = 0;
+    end else begin
+      load_T1 = exp(load_T0);
+      dT1_dVd = load_T1*sd_BSIM4pditsd;
+    end
+    if (sd_BSIM4pdits>1.713908431e-15) begin
+      load_T2 = 1.0+pditsl*Leff;
+      VADITS = (1.0+load_T2*load_T1)/sd_BSIM4pdits;
+      dVADITS_dVg = VADITS*dFP_dVg;
+      dVADITS_dVd = FP*load_T2*dT1_dVd/sd_BSIM4pdits;
+      VADITS = VADITS * (FP);
+    end else begin
+      VADITS = 5.834617425e14;
+      dVADITS_dVd = 0;
+      dVADITS_dVg = dVADITS_dVd;
+    end
+    if (sd_BSIM4pscbe2>0.0&&sd_BSIM4pscbe1>=0.0) begin
+      if (diffVds>sd_BSIM4pscbe1*BSIM4litl/34.0) begin
+        load_T0 = sd_BSIM4pscbe1*BSIM4litl/diffVds;
+        VASCBE = Leff*exp(load_T0)/sd_BSIM4pscbe2;
+        load_T1 = load_T0*VASCBE/diffVds;
+        dVASCBE_dVg = load_T1*dVdseff_dVg;
+        dVASCBE_dVd = -load_T1*(1.0-dVdseff_dVd);
+        dVASCBE_dVb = load_T1*dVdseff_dVb;
+      end else begin
+        VASCBE = 5.834617425e14*Leff/sd_BSIM4pscbe2;
+        dVASCBE_dVb = 0.0;
+        dVASCBE_dVd = dVASCBE_dVb;
+        dVASCBE_dVg = dVASCBE_dVd;
+      end
+    end else begin
+      VASCBE = 5.834617425e14;
+      dVASCBE_dVb = 0.0;
+      dVASCBE_dVd = dVASCBE_dVb;
+      dVASCBE_dVg = dVASCBE_dVd;
+    end
+    load_T9 = diffVds/VADIBL;
+    load_T0 = 1.0+load_T9;
+    Idsa = Idl*load_T0;
+    dIdsa_dVg = load_T0*dIdl_dVg-Idl*(dVdseff_dVg+load_T9*dVADIBL_dVg)/VADIBL;
+    dIdsa_dVd = load_T0*dIdl_dVd+Idl*(1.0-dVdseff_dVd-load_T9*dVADIBL_dVd)/VADIBL;
+    dIdsa_dVb = load_T0*dIdl_dVb-Idl*(dVdseff_dVb+load_T9*dVADIBL_dVb)/VADIBL;
+    load_T9 = diffVds/VADITS;
+    load_T0 = 1.0+load_T9;
+    dIdsa_dVg = load_T0*dIdsa_dVg-Idsa*(dVdseff_dVg+load_T9*dVADITS_dVg)/VADITS;
+    dIdsa_dVd = load_T0*dIdsa_dVd+Idsa*(1.0-dVdseff_dVd-load_T9*dVADITS_dVd)/VADITS;
+    dIdsa_dVb = load_T0*dIdsa_dVb-Idsa*dVdseff_dVb/VADITS;
+    Idsa = Idsa * (load_T0);
+    load_T0 = ln(Va/Vasat);
+    dT0_dVg = dVa_dVg/Va-dVasat_dVg/Vasat;
+    dT0_dVb = dVa_dVb/Va-dVasat_dVb/Vasat;
+    dT0_dVd = dVa_dVd/Va-dVasat_dVd/Vasat;
+    load_T1 = load_T0/Cclm;
+    load_T9 = 1.0+load_T1;
+    dT9_dVg = (dT0_dVg-load_T1*dCclm_dVg)/Cclm;
+    dT9_dVb = (dT0_dVb-load_T1*dCclm_dVb)/Cclm;
+    dT9_dVd = (dT0_dVd-load_T1*dCclm_dVd)/Cclm;
+    dIdsa_dVg = dIdsa_dVg*load_T9+Idsa*dT9_dVg;
+    dIdsa_dVb = dIdsa_dVb*load_T9+Idsa*dT9_dVb;
+    dIdsa_dVd = dIdsa_dVd*load_T9+Idsa*dT9_dVd;
+    Idsa = Idsa * (load_T9);
+    load_tmp = sd_BSIM4alpha0+sd_BSIM4alpha1*Leff;
+    if (load_tmp<=0.0||sd_BSIM4beta0<=0.0) begin
+      Gbg = 0.0;
+      Gbb = Gbg;
+      Gbd = Gbb;
+      Isub = Gbd;
+    end else begin
+      load_T2 = load_tmp/Leff;
+      if (diffVds>sd_BSIM4beta0/34.0) begin
+        load_T0 = -sd_BSIM4beta0/diffVds;
+        load_T1 = load_T2*diffVds*exp(load_T0);
+        load_T3 = load_T1/diffVds*(load_T0-1.0);
+        dT1_dVg = load_T3*dVdseff_dVg;
+        dT1_dVd = load_T3*(dVdseff_dVd-1.0);
+        dT1_dVb = load_T3*dVdseff_dVb;
+      end else begin
+        load_T3 = load_T2*1.713908431e-15;
+        load_T1 = load_T3*diffVds;
+        dT1_dVg = -load_T3*dVdseff_dVg;
+        dT1_dVd = load_T3*(1.0-dVdseff_dVd);
+        dT1_dVb = -load_T3*dVdseff_dVb;
+      end
+      load_T4 = Idsa*Vdseff;
+      Isub = load_T1*load_T4;
+      Gbg = load_T1*(dIdsa_dVg*Vdseff+Idsa*dVdseff_dVg)+load_T4*dT1_dVg;
+      Gbd = load_T1*(dIdsa_dVd*Vdseff+Idsa*dVdseff_dVd)+load_T4*dT1_dVd;
+      Gbb = load_T1*(dIdsa_dVb*Vdseff+Idsa*dVdseff_dVb)+load_T4*dT1_dVb;
+      Gbd = Gbd + (Gbg*dVgsteff_dVd);
+      Gbb = Gbb + (Gbg*dVgsteff_dVb);
+      Gbg = Gbg * (dVgsteff_dVg);
+      Gbb = Gbb * (dVbseff_dVb);
+    end
+    BSIM4csub = Isub;
+    BSIM4gbbs = Gbb;
+    BSIM4gbgs = Gbg;
+    BSIM4gbds = Gbd;
+    load_T9 = diffVds/VASCBE;
+    load_T0 = 1.0+load_T9;
+    Ids = Idsa*load_T0;
+    Gm = load_T0*dIdsa_dVg-Idsa*(dVdseff_dVg+load_T9*dVASCBE_dVg)/VASCBE;
+    Gds = load_T0*dIdsa_dVd+Idsa*(1.0-dVdseff_dVd-load_T9*dVASCBE_dVd)/VASCBE;
+    Gmb = load_T0*dIdsa_dVb-Idsa*(dVdseff_dVb+load_T9*dVASCBE_dVb)/VASCBE;
+    load_tmp1 = Gds;
+    load_tmp2 = Gmb;
+    load_tmp3 = 0;
+    Gm = (Ids*dVdseff_dVg+Vdseff*load_tmp3)*dVgsteff_dVg;
+    Gds = Ids*(dVdseff_dVd+dVdseff_dVg*dVgsteff_dVd)+Vdseff*load_tmp1;
+    Gmb = (Ids*(dVdseff_dVb+dVdseff_dVg*dVgsteff_dVb)+Vdseff*load_tmp2)*dVbseff_dVb;
+    cdrain = Ids*Vdseff;
+    if ($param_given(vtl)&&vtl>0.0) begin
+      T12 = 1.0/Leff/CoxeffWovL;
+      load_T11 = T12/load_Vgsteff;
+      load_T10 = -load_T11/load_Vgsteff;
+      vs = cdrain*load_T11;
+      dvs_dVg = cdrain*load_T10*dVgsteff_dVg;
+      dvs_dVd = Gds*load_T11+cdrain*load_T10*dVgsteff_dVd;
+      dvs_dVb = Gmb*load_T11+cdrain*load_T10*dVgsteff_dVb;
+      load_T0 = 2*3;
+      load_T1 = vs/(sd_BSIM4vtl*BSIM4tfactor);
+      if (load_T1>0.0) begin
+        load_T2 = 1.0+exp(load_T0*ln(load_T1));
+        load_T3 = (load_T2-1.0)*load_T0/vs;
+        Fsevl = 1.0/exp(ln(load_T2)/load_T0);
+        dT2_dVg = load_T3*dvs_dVg;
+        dT2_dVd = load_T3*dvs_dVd;
+        dT2_dVb = load_T3*dvs_dVb;
+        load_T4 = -1.0/load_T0*Fsevl/load_T2;
+        dFsevl_dVg = load_T4*dT2_dVg;
+        dFsevl_dVd = load_T4*dT2_dVd;
+        dFsevl_dVb = load_T4*dT2_dVb;
+      end else begin
+        Fsevl = 1.0;
+        dFsevl_dVg = 0.0;
+        dFsevl_dVd = 0.0;
+        dFsevl_dVb = 0.0;
+      end
+      Gm = Gm * (Fsevl);
+      Gm = Gm + (cdrain*dFsevl_dVg);
+      Gmb = Gmb * (Fsevl);
+      Gmb = Gmb + (cdrain*dFsevl_dVb);
+      Gds = Gds * (Fsevl);
+      Gds = Gds + (cdrain*dFsevl_dVd);
+      cdrain = cdrain * (Fsevl);
+    end
+    BSIM4gds = Gds;
+    BSIM4gm = Gm;
+    BSIM4gmbs = Gmb;
+    BSIM4IdovVds = Ids;
+    if (BSIM4IdovVds<=idovvds) begin
+      BSIM4IdovVds = idovvds;
+    end
+    if (i_BSIM4rgateMod>1||i_BSIM4trnqsMod!=0||i_BSIM4acnqsMod!=0) begin
+      load_T9 = sd_BSIM4xrcrg2*BSIM4vtm;
+      load_T0 = load_T9*beta;
+      dT0_dVd = (dbeta_dVd+dbeta_dVg*dVgsteff_dVd)*load_T9;
+      dT0_dVb = (dbeta_dVb+dbeta_dVg*dVgsteff_dVb)*load_T9;
+      dT0_dVg = dbeta_dVg*load_T9;
+      BSIM4gcrg = sd_BSIM4xrcrg1*(load_T0+Ids);
+      BSIM4gcrgd = sd_BSIM4xrcrg1*(dT0_dVd+load_tmp1);
+      BSIM4gcrgb = sd_BSIM4xrcrg1*(dT0_dVb+load_tmp2)*dVbseff_dVb;
+      BSIM4gcrgg = sd_BSIM4xrcrg1*(dT0_dVg+load_tmp3)*dVgsteff_dVg;
+      if (nf!=1.0) begin
+        BSIM4gcrg = BSIM4gcrg * (nf);
+        BSIM4gcrgg = BSIM4gcrgg * (nf);
+        BSIM4gcrgd = BSIM4gcrgd * (nf);
+        BSIM4gcrgb = BSIM4gcrgb * (nf);
+      end
+      if (i_BSIM4rgateMod==2) begin
+        load_T10 = BSIM4grgeltd*BSIM4grgeltd;
+        load_T11 = BSIM4grgeltd+BSIM4gcrg;
+        BSIM4gcrg = BSIM4grgeltd*BSIM4gcrg/load_T11;
+        T12 = load_T10/load_T11/load_T11;
+        BSIM4gcrgg = BSIM4gcrgg * (T12);
+        BSIM4gcrgd = BSIM4gcrgd * (T12);
+        BSIM4gcrgb = BSIM4gcrgb * (T12);
+      end
+      BSIM4gcrgs = -(BSIM4gcrgg+BSIM4gcrgd+BSIM4gcrgb);
+    end
+    if (BSIM4rdsMod) begin
+      load_T0 = load_vgs-BSIM4vfbsd;
+      load_T1 = sqrt(load_T0*load_T0+1.0e-4);
+      vgs_eff = 0.5*(load_T0+load_T1);
+      dvgs_eff_dvg = vgs_eff/load_T1;
+      load_T0 = 1.0+sd_BSIM4prwg*vgs_eff;
+      dT0_dvg = -sd_BSIM4prwg/load_T0/load_T0*dvgs_eff_dvg;
+      load_T1 = -sd_BSIM4prwb*load_vbs;
+      dT1_dvb = -sd_BSIM4prwb;
+      load_T2 = 1.0/load_T0+load_T1;
+      load_T3 = load_T2+sqrt(load_T2*load_T2+0.01);
+      dT3_dvg = load_T3/(load_T3-load_T2);
+      dT3_dvb = dT3_dvg*dT1_dvb;
+      dT3_dvg = dT3_dvg * (dT0_dvg);
+      load_T4 = BSIM4rs0*0.5;
+      Rs = sd_BSIM4rswmin+load_T3*load_T4;
+      dRs_dvg = load_T4*dT3_dvg;
+      dRs_dvb = load_T4*dT3_dvb;
+      load_T0 = 1.0+BSIM4sourceConductance*Rs;
+      BSIM4gstot = BSIM4sourceConductance/load_T0;
+      load_T0 = -BSIM4gstot*BSIM4gstot;
+      dgstot_dvd = 0.0;
+      dgstot_dvg = load_T0*dRs_dvg;
+      dgstot_dvb = load_T0*dRs_dvb;
+      dgstot_dvs = -(dgstot_dvg+dgstot_dvb+dgstot_dvd);
+      load_T0 = vgd-BSIM4vfbsd;
+      load_T1 = sqrt(load_T0*load_T0+1.0e-4);
+      vgd_eff = 0.5*(load_T0+load_T1);
+      dvgd_eff_dvg = vgd_eff/load_T1;
+      load_T0 = 1.0+sd_BSIM4prwg*vgd_eff;
+      dT0_dvg = -sd_BSIM4prwg/load_T0/load_T0*dvgd_eff_dvg;
+      load_T1 = -sd_BSIM4prwb*vbd;
+      dT1_dvb = -sd_BSIM4prwb;
+      load_T2 = 1.0/load_T0+load_T1;
+      load_T3 = load_T2+sqrt(load_T2*load_T2+0.01);
+      dT3_dvg = load_T3/(load_T3-load_T2);
+      dT3_dvb = dT3_dvg*dT1_dvb;
+      dT3_dvg = dT3_dvg * (dT0_dvg);
+      load_T4 = BSIM4rd0*0.5;
+      Rd = sd_BSIM4rdwmin+load_T3*load_T4;
+      dRd_dvg = load_T4*dT3_dvg;
+      dRd_dvb = load_T4*dT3_dvb;
+      load_T0 = 1.0+BSIM4drainConductance*Rd;
+      BSIM4gdtot = BSIM4drainConductance/load_T0;
+      load_T0 = -BSIM4gdtot*BSIM4gdtot;
+      dgdtot_dvs = 0.0;
+      dgdtot_dvg = load_T0*dRd_dvg;
+      dgdtot_dvb = load_T0*dRd_dvb;
+      dgdtot_dvd = -(dgdtot_dvg+dgdtot_dvb+dgdtot_dvs);
+      BSIM4gstotd = vses*dgstot_dvd;
+      BSIM4gstotg = vses*dgstot_dvg;
+      BSIM4gstots = vses*dgstot_dvs;
+      BSIM4gstotb = vses*dgstot_dvb;
+      load_T2 = vdes-load_vds;
+      BSIM4gdtotd = load_T2*dgdtot_dvd;
+      BSIM4gdtotg = load_T2*dgdtot_dvg;
+      BSIM4gdtots = load_T2*dgdtot_dvs;
+      BSIM4gdtotb = load_T2*dgdtot_dvb;
+    end else begin
+      BSIM4gstotg = 0.0;
+      BSIM4gstotd = BSIM4gstotg;
+      BSIM4gstot = BSIM4gstotd;
+      BSIM4gstotb = 0.0;
+      BSIM4gstots = BSIM4gstotb;
+      BSIM4gdtotg = 0.0;
+      BSIM4gdtotd = BSIM4gdtotg;
+      BSIM4gdtot = BSIM4gdtotd;
+      BSIM4gdtotb = 0.0;
+      BSIM4gdtots = BSIM4gdtotb;
+    end
+    if (BSIM4mtrlMod==0) begin
+      load_T0 = 3.0*load_toxe;
+    end else begin
+      load_T0 = epsrsub*load_toxe/load_epsrox;
+    end
+    vgs_eff = BSIM4vgs_eff;
+    dvgs_eff_dvg = BSIM4dvgs_eff_dvg;
+    vgd_eff = BSIM4vgd_eff;
+    dvgd_eff_dvg = BSIM4dvgd_eff_dvg;
+    if (gidlmod==0) begin
+      if (BSIM4mtrlMod==0) begin
+        load_T1 = (load_vds-vgs_eff-sd_BSIM4egidl)/load_T0;
+      end else begin
+        load_T1 = (load_vds-vgs_eff-sd_BSIM4egidl+BSIM4vfbsd)/load_T0;
+      end
+      if (sd_BSIM4agidl<=0.0||sd_BSIM4bgidl<=0.0||load_T1<=0.0||sd_BSIM4cgidl<=0.0||vbd>0.0) begin
+        Ggidlb = 0.0;
+        Ggidlg = Ggidlb;
+        Ggidld = Ggidlg;
+        Igidl = Ggidld;
+      end else begin
+        dT1_dVd = 1.0/load_T0;
+        dT1_dVg = -dvgs_eff_dvg*dT1_dVd;
+        load_T2 = sd_BSIM4bgidl/load_T1;
+        if (load_T2<100.0) begin
+          Igidl = sd_BSIM4agidl*BSIM4weffCJ*load_T1*exp(-load_T2);
+          load_T3 = Igidl*(1.0+load_T2)/load_T1;
+          Ggidld = load_T3*dT1_dVd;
+          Ggidlg = load_T3*dT1_dVg;
+        end else begin
+          Igidl = sd_BSIM4agidl*BSIM4weffCJ*3.720075976e-44;
+          Ggidld = Igidl*dT1_dVd;
+          Ggidlg = Igidl*dT1_dVg;
+          Igidl = Igidl * (load_T1);
+        end
+        load_T4 = vbd*vbd;
+        load_T5 = -vbd*load_T4;
+        load_T6 = sd_BSIM4cgidl+load_T5;
+        load_T7 = load_T5/load_T6;
+        load_T8 = 3.0*sd_BSIM4cgidl*load_T4/load_T6/load_T6;
+        Ggidld = Ggidld*load_T7+Igidl*load_T8;
+        Ggidlg = Ggidlg*load_T7;
+        Ggidlb = -Igidl*load_T8;
+        Igidl = Igidl * (load_T7);
+      end
+      BSIM4Igidl = Igidl;
+      BSIM4ggidld = Ggidld;
+      BSIM4ggidlg = Ggidlg;
+      BSIM4ggidlb = Ggidlb;
+      if (BSIM4mtrlMod==0) begin
+        load_T1 = (-load_vds-vgd_eff-sd_BSIM4egisl)/load_T0;
+      end else begin
+        load_T1 = (-load_vds-vgd_eff-sd_BSIM4egisl+BSIM4vfbsd)/load_T0;
+      end
+      if (sd_BSIM4agisl<=0.0||sd_BSIM4bgisl<=0.0||load_T1<=0.0||sd_BSIM4cgisl<=0.0||load_vbs>0.0) begin
+        Ggislb = 0.0;
+        Ggislg = Ggislb;
+        Ggisls = Ggislg;
+        Igisl = Ggisls;
+      end else begin
+        dT1_dVd = 1.0/load_T0;
+        dT1_dVg = -dvgd_eff_dvg*dT1_dVd;
+        load_T2 = sd_BSIM4bgisl/load_T1;
+        if (load_T2<100.0) begin
+          Igisl = sd_BSIM4agisl*BSIM4weffCJ*load_T1*exp(-load_T2);
+          load_T3 = Igisl*(1.0+load_T2)/load_T1;
+          Ggisls = load_T3*dT1_dVd;
+          Ggislg = load_T3*dT1_dVg;
+        end else begin
+          Igisl = sd_BSIM4agisl*BSIM4weffCJ*3.720075976e-44;
+          Ggisls = Igisl*dT1_dVd;
+          Ggislg = Igisl*dT1_dVg;
+          Igisl = Igisl * (load_T1);
+        end
+        load_T4 = load_vbs*load_vbs;
+        load_T5 = -load_vbs*load_T4;
+        load_T6 = sd_BSIM4cgisl+load_T5;
+        load_T7 = load_T5/load_T6;
+        load_T8 = 3.0*sd_BSIM4cgisl*load_T4/load_T6/load_T6;
+        Ggisls = Ggisls*load_T7+Igisl*load_T8;
+        Ggislg = Ggislg*load_T7;
+        Ggislb = -Igisl*load_T8;
+        Igisl = Igisl * (load_T7);
+      end
+      BSIM4Igisl = Igisl;
+      BSIM4ggisls = Ggisls;
+      BSIM4ggislg = Ggislg;
+      BSIM4ggislb = Ggislb;
+    end else begin
+      if (BSIM4mtrlMod==0) begin
+        load_T1 = (-load_vds-sd_BSIM4rgisl*vgd_eff-sd_BSIM4egisl)/load_T0;
+      end else begin
+        load_T1 = (-load_vds-sd_BSIM4rgisl*vgd_eff-sd_BSIM4egisl+BSIM4vfbsd)/load_T0;
+      end
+      if (sd_BSIM4agisl<=0.0||sd_BSIM4bgisl<=0.0||load_T1<=0.0||sd_BSIM4cgisl<0.0) begin
+        Ggislb = 0.0;
+        Ggislg = Ggislb;
+        Ggisls = Ggislg;
+        Igisl = Ggisls;
+      end else begin
+        dT1_dVd = 1/load_T0;
+        dT1_dVg = -sd_BSIM4rgisl*dT1_dVd*dvgd_eff_dvg;
+        load_T2 = sd_BSIM4bgisl/load_T1;
+        if (load_T2<100.0) begin
+          Igisl = BSIM4weffCJ*sd_BSIM4agisl*load_T1*exp(-load_T2);
+          load_T3 = Igisl/load_T1*(load_T2+1);
+          Ggisls = load_T3*dT1_dVd;
+          Ggislg = load_T3*dT1_dVg;
+        end else begin
+          load_T3 = BSIM4weffCJ*sd_BSIM4agisl*3.720075976e-44;
+          Igisl = load_T3*load_T1;
+          Ggisls = load_T3*dT1_dVd;
+          Ggislg = load_T3*dT1_dVg;
+        end
+        load_T4 = load_vbs-sd_BSIM4fgisl;
+        if (load_T4>BSIM4gidlclamp) begin
+          load_T4 = BSIM4gidlclamp;
+        end
+        if (load_T4==0) begin
+          load_T5 = 100.0;
+        end else begin
+          load_T5 = sd_BSIM4kgisl/load_T4;
+        end
+        if (load_T5<100.0) begin
+          load_T6 = exp(load_T5);
+          Ggislb = -Igisl*load_T6*load_T5/load_T4;
+        end else begin
+          load_T6 = 2.688117142e+43;
+          Ggislb = 0.0;
+        end
+        Ggisls = Ggisls * (load_T6);
+        Ggislg = Ggislg * (load_T6);
+        Igisl = Igisl * (load_T6);
+      end
+      BSIM4Igisl = Igisl;
+      BSIM4ggisls = Ggisls;
+      BSIM4ggislg = Ggislg;
+      BSIM4ggislb = Ggislb;
+      if (BSIM4mtrlMod==0) begin
+        load_T1 = (load_vds-sd_BSIM4rgidl*vgs_eff-sd_BSIM4egidl)/load_T0;
+      end else begin
+        load_T1 = (load_vds-sd_BSIM4rgidl*vgs_eff-sd_BSIM4egidl+BSIM4vfbsd)/load_T0;
+      end
+      if (sd_BSIM4agidl<=0.0||sd_BSIM4bgidl<=0.0||load_T1<=0.0||sd_BSIM4cgidl<0.0) begin
+        Ggidlb = 0.0;
+        Ggidlg = Ggidlb;
+        Ggidld = Ggidlg;
+        Igidl = Ggidld;
+      end else begin
+        dT1_dVd = 1/load_T0;
+        dT1_dVg = -sd_BSIM4rgidl*dT1_dVd*dvgs_eff_dvg;
+        load_T2 = sd_BSIM4bgidl/load_T1;
+        if (load_T2<100.0) begin
+          Igidl = BSIM4weffCJ*sd_BSIM4agidl*load_T1*exp(-load_T2);
+          load_T3 = Igidl/load_T1*(load_T2+1);
+          Ggidld = load_T3*dT1_dVd;
+          Ggidlg = load_T3*dT1_dVg;
+        end else begin
+          load_T3 = BSIM4weffCJ*sd_BSIM4agidl*3.720075976e-44;
+          Igidl = load_T3*load_T1;
+          Ggidld = load_T3*dT1_dVd;
+          Ggidlg = load_T3*dT1_dVg;
+        end
+        load_T4 = vbd-sd_BSIM4fgidl;
+        if (load_T4>BSIM4gidlclamp) begin
+          load_T4 = BSIM4gidlclamp;
+        end
+        if (load_T4==0) begin
+          load_T5 = 100.0;
+        end else begin
+          load_T5 = sd_BSIM4kgidl/load_T4;
+        end
+        if (load_T5<100.0) begin
+          load_T6 = exp(load_T5);
+          Ggidlb = -Igidl*load_T6*load_T5/load_T4;
+        end else begin
+          load_T6 = 2.688117142e+43;
+          Ggidlb = 0.0;
+        end
+        Ggidld = Ggidld * (load_T6);
+        Ggidlg = Ggidlg * (load_T6);
+        Igidl = Igidl * (load_T6);
+      end
+      BSIM4Igidl = Igidl;
+      BSIM4ggidld = Ggidld;
+      BSIM4ggidlg = Ggidlg;
+      BSIM4ggidlb = Ggidlb;
+    end
+    if (BSIM4igcMod!=0||BSIM4igbMod!=0) begin
+      Vfb = BSIM4vfbzb;
+      V3 = Vfb-load_Vgs_eff+Vbseff-0.02;
+      if (Vfb<=0.0) begin
+        load_T0 = sqrt(V3*V3-4.0*0.02*Vfb);
+      end else begin
+        load_T0 = sqrt(V3*V3+4.0*0.02*Vfb);
+      end
+      load_T1 = 0.5*(1.0+V3/load_T0);
+      Vfbeff = Vfb-0.5*(V3+load_T0);
+      dVfbeff_dVg = load_T1*dVgs_eff_dVg;
+      dVfbeff_dVb = -load_T1;
+      Voxacc = Vfb-Vfbeff;
+      dVoxacc_dVg = -dVfbeff_dVg;
+      dVoxacc_dVb = -dVfbeff_dVb;
+      if (Voxacc<0.0) begin
+        dVoxacc_dVb = 0.0;
+        dVoxacc_dVg = dVoxacc_dVb;
+        Voxacc = dVoxacc_dVg;
+      end
+      load_T0 = 0.5*BSIM4k1ox;
+      load_T3 = load_Vgs_eff-Vfbeff-Vbseff-load_Vgsteff;
+      if (BSIM4k1ox==0.0) begin
+        dVoxdepinv_dVb = 0.0;
+        dVoxdepinv_dVd = dVoxdepinv_dVb;
+        dVoxdepinv_dVg = dVoxdepinv_dVd;
+        Voxdepinv = dVoxdepinv_dVg;
+      end else if (load_T3<0.0) begin
+        Voxdepinv = -load_T3;
+        dVoxdepinv_dVg = -dVgs_eff_dVg+dVfbeff_dVg+dVgsteff_dVg;
+        dVoxdepinv_dVd = dVgsteff_dVd;
+        dVoxdepinv_dVb = dVfbeff_dVb+1.0+dVgsteff_dVb;
+      end else begin
+        load_T1 = sqrt(load_T0*load_T0+load_T3);
+        load_T2 = load_T0/load_T1;
+        Voxdepinv = BSIM4k1ox*(load_T1-load_T0);
+        dVoxdepinv_dVg = load_T2*(dVgs_eff_dVg-dVfbeff_dVg-dVgsteff_dVg);
+        dVoxdepinv_dVd = -load_T2*dVgsteff_dVd;
+        dVoxdepinv_dVb = -load_T2*(dVfbeff_dVb+1.0+dVgsteff_dVb);
+      end
+      Voxdepinv = Voxdepinv + (load_Vgsteff);
+      dVoxdepinv_dVg = dVoxdepinv_dVg + (dVgsteff_dVg);
+      dVoxdepinv_dVd = dVoxdepinv_dVd + (dVgsteff_dVd);
+      dVoxdepinv_dVb = dVoxdepinv_dVb + (dVgsteff_dVb);
+    end
+    if (BSIM4tempMod<2) begin
+      load_tmp = Vtm;
+    end else begin
+      load_tmp = load_Vtm0;
+    end
+    if (BSIM4igcMod) begin
+      load_T0 = load_tmp*sd_BSIM4nigc;
+      if (BSIM4igcMod==1) begin
+        VxNVt = (load_Vgs_eff-BSIM4type*i_BSIM4vth0)/load_T0;
+        if (VxNVt>34.0) begin
+          Vaux = load_Vgs_eff-BSIM4type*i_BSIM4vth0;
+          dVaux_dVg = dVgs_eff_dVg;
+          dVaux_dVd = 0.0;
+          dVaux_dVb = 0.0;
+        end
+      end else if (BSIM4igcMod==2) begin
+        VxNVt = (load_Vgs_eff-BSIM4von)/load_T0;
+        if (VxNVt>34.0) begin
+          Vaux = load_Vgs_eff-BSIM4von;
+          dVaux_dVg = dVgs_eff_dVg;
+          dVaux_dVd = -dVth_dVd;
+          dVaux_dVb = -dVth_dVb;
+        end
+      end
+      if (VxNVt<-34.0) begin
+        Vaux = load_T0*ln(1.0+1.713908431e-15);
+        dVaux_dVb = 0.0;
+        dVaux_dVd = dVaux_dVb;
+        dVaux_dVg = dVaux_dVd;
+      end else if (VxNVt>=-34.0&&VxNVt<=34.0) begin
+        ExpVxNVt = exp(VxNVt);
+        Vaux = load_T0*ln(1.0+ExpVxNVt);
+        dVaux_dVg = ExpVxNVt/(1.0+ExpVxNVt);
+        if (BSIM4igcMod==1) begin
+          dVaux_dVd = 0.0;
+          dVaux_dVb = 0.0;
+        end else if (BSIM4igcMod==2) begin
+          dVaux_dVd = -dVaux_dVg*dVth_dVd;
+          dVaux_dVb = -dVaux_dVg*dVth_dVb;
+        end
+        dVaux_dVg = dVaux_dVg * (dVgs_eff_dVg);
+      end
+      load_T2 = load_Vgs_eff*Vaux;
+      dT2_dVg = dVgs_eff_dVg*Vaux+load_Vgs_eff*dVaux_dVg;
+      dT2_dVd = load_Vgs_eff*dVaux_dVd;
+      dT2_dVb = load_Vgs_eff*dVaux_dVb;
+      load_T11 = BSIM4Aechvb;
+      T12 = BSIM4Bechvb;
+      load_T3 = sd_BSIM4aigc*sd_BSIM4cigc-sd_BSIM4bigc;
+      load_T4 = sd_BSIM4bigc*sd_BSIM4cigc;
+      load_T5 = T12*(sd_BSIM4aigc+load_T3*Voxdepinv-load_T4*Voxdepinv*Voxdepinv);
+      if (load_T5>34.0) begin
+        load_T6 = 5.834617425e14;
+        dT6_dVb = 0.0;
+        dT6_dVd = dT6_dVb;
+        dT6_dVg = dT6_dVd;
+      end else if (load_T5<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        dT6_dVb = 0.0;
+        dT6_dVd = dT6_dVb;
+        dT6_dVg = dT6_dVd;
+      end else begin
+        load_T6 = exp(load_T5);
+        dT6_dVg = load_T6*T12*(load_T3-2.0*load_T4*Voxdepinv);
+        dT6_dVd = dT6_dVg*dVoxdepinv_dVd;
+        dT6_dVb = dT6_dVg*dVoxdepinv_dVb;
+        dT6_dVg = dT6_dVg * (dVoxdepinv_dVg);
+      end
+      Igc = load_T11*load_T2*load_T6;
+      dIgc_dVg = load_T11*(load_T2*dT6_dVg+load_T6*dT2_dVg);
+      dIgc_dVd = load_T11*(load_T2*dT6_dVd+load_T6*dT2_dVd);
+      dIgc_dVb = load_T11*(load_T2*dT6_dVb+load_T6*dT2_dVb);
+      if ($param_given(pigcd)) begin
+        Pigcd = sd_BSIM4pigcd;
+        dPigcd_dVb = 0.0;
+        dPigcd_dVd = dPigcd_dVb;
+        dPigcd_dVg = dPigcd_dVd;
+      end else begin
+        load_T11 = -BSIM4Bechvb;
+        T12 = load_Vgsteff+1.0e-20;
+        T13 = load_T11/T12/T12;
+        T14 = -T13/T12;
+        Pigcd = T13*(1.0-0.5*Vdseff/T12);
+        dPigcd_dVg = T14*(2.0+0.5*(dVdseff_dVg-3.0*Vdseff/T12));
+        dPigcd_dVd = 0.5*T14*dVdseff_dVd;
+        dPigcd_dVb = 0.5*T14*dVdseff_dVb;
+      end
+      load_T7 = -Pigcd*Vdseff;
+      dT7_dVg = -Vdseff*dPigcd_dVg-Pigcd*dVdseff_dVg;
+      dT7_dVd = -Vdseff*dPigcd_dVd-Pigcd*dVdseff_dVd+dT7_dVg*dVgsteff_dVd;
+      dT7_dVb = -Vdseff*dPigcd_dVb-Pigcd*dVdseff_dVb+dT7_dVg*dVgsteff_dVb;
+      dT7_dVg = dT7_dVg * (dVgsteff_dVg);
+      load_T8 = load_T7*load_T7+2.0e-4;
+      dT8_dVg = 2.0*load_T7;
+      dT8_dVd = dT8_dVg*dT7_dVd;
+      dT8_dVb = dT8_dVg*dT7_dVb;
+      dT8_dVg = dT8_dVg * (dT7_dVg);
+      if (load_T7>34.0) begin
+        load_T9 = 5.834617425e14;
+        dT9_dVb = 0.0;
+        dT9_dVd = dT9_dVb;
+        dT9_dVg = dT9_dVd;
+      end else if (load_T7<-34.0) begin
+        load_T9 = 1.713908431e-15;
+        dT9_dVb = 0.0;
+        dT9_dVd = dT9_dVb;
+        dT9_dVg = dT9_dVd;
+      end else begin
+        load_T9 = exp(load_T7);
+        dT9_dVg = load_T9*dT7_dVg;
+        dT9_dVd = load_T9*dT7_dVd;
+        dT9_dVb = load_T9*dT7_dVb;
+      end
+      load_T0 = load_T8*load_T8;
+      load_T1 = load_T9-1.0+1.0e-4;
+      load_T10 = (load_T1-load_T7)/load_T8;
+      dT10_dVg = (dT9_dVg-dT7_dVg-load_T10*dT8_dVg)/load_T8;
+      dT10_dVd = (dT9_dVd-dT7_dVd-load_T10*dT8_dVd)/load_T8;
+      dT10_dVb = (dT9_dVb-dT7_dVb-load_T10*dT8_dVb)/load_T8;
+      Igcs = Igc*load_T10;
+      dIgcs_dVg = dIgc_dVg*load_T10+Igc*dT10_dVg;
+      dIgcs_dVd = dIgc_dVd*load_T10+Igc*dT10_dVd;
+      dIgcs_dVb = dIgc_dVb*load_T10+Igc*dT10_dVb;
+      load_T1 = load_T9-1.0-1.0e-4;
+      load_T10 = (load_T7*load_T9-load_T1)/load_T8;
+      dT10_dVg = (dT7_dVg*load_T9+(load_T7-1.0)*dT9_dVg-load_T10*dT8_dVg)/load_T8;
+      dT10_dVd = (dT7_dVd*load_T9+(load_T7-1.0)*dT9_dVd-load_T10*dT8_dVd)/load_T8;
+      dT10_dVb = (dT7_dVb*load_T9+(load_T7-1.0)*dT9_dVb-load_T10*dT8_dVb)/load_T8;
+      Igcd = Igc*load_T10;
+      dIgcd_dVg = dIgc_dVg*load_T10+Igc*dT10_dVg;
+      dIgcd_dVd = dIgc_dVd*load_T10+Igc*dT10_dVd;
+      dIgcd_dVb = dIgc_dVb*load_T10+Igc*dT10_dVb;
+      BSIM4Igcs = Igcs;
+      BSIM4gIgcsg = dIgcs_dVg;
+      BSIM4gIgcsd = dIgcs_dVd;
+      BSIM4gIgcsb = dIgcs_dVb*dVbseff_dVb;
+      BSIM4Igcd = Igcd;
+      BSIM4gIgcdg = dIgcd_dVg;
+      BSIM4gIgcdd = dIgcd_dVd;
+      BSIM4gIgcdb = dIgcd_dVb*dVbseff_dVb;
+      load_T0 = load_vgs-(BSIM4vfbsd+sd_BSIM4vfbsdoff);
+      vgs_eff = sqrt(load_T0*load_T0+1.0e-4);
+      dvgs_eff_dvg = load_T0/vgs_eff;
+      load_T2 = load_vgs*vgs_eff;
+      dT2_dVg = load_vgs*dvgs_eff_dvg+vgs_eff;
+      load_T11 = BSIM4AechvbEdgeS;
+      T12 = BSIM4BechvbEdge;
+      load_T3 = sd_BSIM4aigs*sd_BSIM4cigs-sd_BSIM4bigs;
+      load_T4 = sd_BSIM4bigs*sd_BSIM4cigs;
+      load_T5 = T12*(sd_BSIM4aigs+load_T3*vgs_eff-load_T4*vgs_eff*vgs_eff);
+      if (load_T5>34.0) begin
+        load_T6 = 5.834617425e14;
+        dT6_dVg = 0.0;
+      end else if (load_T5<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        dT6_dVg = 0.0;
+      end else begin
+        load_T6 = exp(load_T5);
+        dT6_dVg = load_T6*T12*(load_T3-2.0*load_T4*vgs_eff)*dvgs_eff_dvg;
+      end
+      Igs = load_T11*load_T2*load_T6;
+      dIgs_dVg = load_T11*(load_T2*dT6_dVg+load_T6*dT2_dVg);
+      dIgs_dVs = -dIgs_dVg;
+      load_T0 = vgd-(BSIM4vfbsd+sd_BSIM4vfbsdoff);
+      vgd_eff = sqrt(load_T0*load_T0+1.0e-4);
+      dvgd_eff_dvg = load_T0/vgd_eff;
+      load_T2 = vgd*vgd_eff;
+      dT2_dVg = vgd*dvgd_eff_dvg+vgd_eff;
+      load_T11 = BSIM4AechvbEdgeD;
+      load_T3 = sd_BSIM4aigd*sd_BSIM4cigd-sd_BSIM4bigd;
+      load_T4 = sd_BSIM4bigd*sd_BSIM4cigd;
+      load_T5 = T12*(sd_BSIM4aigd+load_T3*vgd_eff-load_T4*vgd_eff*vgd_eff);
+      if (load_T5>34.0) begin
+        load_T6 = 5.834617425e14;
+        dT6_dVg = 0.0;
+      end else if (load_T5<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        dT6_dVg = 0.0;
+      end else begin
+        load_T6 = exp(load_T5);
+        dT6_dVg = load_T6*T12*(load_T3-2.0*load_T4*vgd_eff)*dvgd_eff_dvg;
+      end
+      Igd = load_T11*load_T2*load_T6;
+      dIgd_dVg = load_T11*(load_T2*dT6_dVg+load_T6*dT2_dVg);
+      dIgd_dVd = -dIgd_dVg;
+      BSIM4Igs = Igs;
+      BSIM4gIgsg = dIgs_dVg;
+      BSIM4gIgss = dIgs_dVs;
+      BSIM4Igd = Igd;
+      BSIM4gIgdg = dIgd_dVg;
+      BSIM4gIgdd = dIgd_dVd;
+    end else begin
+      BSIM4gIgcsb = 0.0;
+      BSIM4gIgcsd = BSIM4gIgcsb;
+      BSIM4gIgcsg = BSIM4gIgcsd;
+      BSIM4Igcs = BSIM4gIgcsg;
+      BSIM4gIgcdb = 0.0;
+      BSIM4gIgcdd = BSIM4gIgcdb;
+      BSIM4gIgcdg = BSIM4gIgcdd;
+      BSIM4Igcd = BSIM4gIgcdg;
+      BSIM4gIgss = 0.0;
+      BSIM4gIgsg = BSIM4gIgss;
+      BSIM4Igs = BSIM4gIgsg;
+      BSIM4gIgdd = 0.0;
+      BSIM4gIgdg = BSIM4gIgdd;
+      BSIM4Igd = BSIM4gIgdg;
+    end
+    if (BSIM4igbMod) begin
+      load_T0 = load_tmp*sd_BSIM4nigbacc;
+      load_T1 = -load_Vgs_eff+Vbseff+Vfb;
+      VxNVt = load_T1/load_T0;
+      if (VxNVt>34.0) begin
+        Vaux = load_T1;
+        dVaux_dVg = -dVgs_eff_dVg;
+        dVaux_dVb = 1.0;
+      end else if (VxNVt<-34.0) begin
+        Vaux = load_T0*ln(1.0+1.713908431e-15);
+        dVaux_dVb = 0.0;
+        dVaux_dVg = dVaux_dVb;
+      end else begin
+        ExpVxNVt = exp(VxNVt);
+        Vaux = load_T0*ln(1.0+ExpVxNVt);
+        dVaux_dVb = ExpVxNVt/(1.0+ExpVxNVt);
+        dVaux_dVg = -dVaux_dVb*dVgs_eff_dVg;
+      end
+      load_T2 = (load_Vgs_eff-Vbseff)*Vaux;
+      dT2_dVg = dVgs_eff_dVg*Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVg;
+      dT2_dVb = -Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVb;
+      load_T11 = 4.97232e-7*BSIM4weff*BSIM4leff*BSIM4ToxRatio;
+      T12 = -7.45669e11*load_toxe;
+      load_T3 = sd_BSIM4aigbacc*sd_BSIM4cigbacc-sd_BSIM4bigbacc;
+      load_T4 = sd_BSIM4bigbacc*sd_BSIM4cigbacc;
+      load_T5 = T12*(sd_BSIM4aigbacc+load_T3*Voxacc-load_T4*Voxacc*Voxacc);
+      if (load_T5>34.0) begin
+        load_T6 = 5.834617425e14;
+        dT6_dVb = 0.0;
+        dT6_dVg = dT6_dVb;
+      end else if (load_T5<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        dT6_dVb = 0.0;
+        dT6_dVg = dT6_dVb;
+      end else begin
+        load_T6 = exp(load_T5);
+        dT6_dVg = load_T6*T12*(load_T3-2.0*load_T4*Voxacc);
+        dT6_dVb = dT6_dVg*dVoxacc_dVb;
+        dT6_dVg = dT6_dVg * (dVoxacc_dVg);
+      end
+      Igbacc = load_T11*load_T2*load_T6;
+      dIgbacc_dVg = load_T11*(load_T2*dT6_dVg+load_T6*dT2_dVg);
+      dIgbacc_dVb = load_T11*(load_T2*dT6_dVb+load_T6*dT2_dVb);
+      load_T0 = load_tmp*sd_BSIM4nigbinv;
+      load_T1 = Voxdepinv-sd_BSIM4eigbinv;
+      VxNVt = load_T1/load_T0;
+      if (VxNVt>34.0) begin
+        Vaux = load_T1;
+        dVaux_dVg = dVoxdepinv_dVg;
+        dVaux_dVd = dVoxdepinv_dVd;
+        dVaux_dVb = dVoxdepinv_dVb;
+      end else if (VxNVt<-34.0) begin
+        Vaux = load_T0*ln(1.0+1.713908431e-15);
+        dVaux_dVb = 0.0;
+        dVaux_dVd = dVaux_dVb;
+        dVaux_dVg = dVaux_dVd;
+      end else begin
+        ExpVxNVt = exp(VxNVt);
+        Vaux = load_T0*ln(1.0+ExpVxNVt);
+        dVaux_dVg = ExpVxNVt/(1.0+ExpVxNVt);
+        dVaux_dVd = dVaux_dVg*dVoxdepinv_dVd;
+        dVaux_dVb = dVaux_dVg*dVoxdepinv_dVb;
+        dVaux_dVg = dVaux_dVg * (dVoxdepinv_dVg);
+      end
+      load_T2 = (load_Vgs_eff-Vbseff)*Vaux;
+      dT2_dVg = dVgs_eff_dVg*Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVg;
+      dT2_dVd = (load_Vgs_eff-Vbseff)*dVaux_dVd;
+      dT2_dVb = -Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVb;
+      load_T11 = load_T11 * (0.75610);
+      T12 = T12 * (1.31724);
+      load_T3 = sd_BSIM4aigbinv*sd_BSIM4cigbinv-sd_BSIM4bigbinv;
+      load_T4 = sd_BSIM4bigbinv*sd_BSIM4cigbinv;
+      load_T5 = T12*(sd_BSIM4aigbinv+load_T3*Voxdepinv-load_T4*Voxdepinv*Voxdepinv);
+      if (load_T5>34.0) begin
+        load_T6 = 5.834617425e14;
+        dT6_dVb = 0.0;
+        dT6_dVd = dT6_dVb;
+        dT6_dVg = dT6_dVd;
+      end else if (load_T5<-34.0) begin
+        load_T6 = 1.713908431e-15;
+        dT6_dVb = 0.0;
+        dT6_dVd = dT6_dVb;
+        dT6_dVg = dT6_dVd;
+      end else begin
+        load_T6 = exp(load_T5);
+        dT6_dVg = load_T6*T12*(load_T3-2.0*load_T4*Voxdepinv);
+        dT6_dVd = dT6_dVg*dVoxdepinv_dVd;
+        dT6_dVb = dT6_dVg*dVoxdepinv_dVb;
+        dT6_dVg = dT6_dVg * (dVoxdepinv_dVg);
+      end
+      Igbinv = load_T11*load_T2*load_T6;
+      dIgbinv_dVg = load_T11*(load_T2*dT6_dVg+load_T6*dT2_dVg);
+      dIgbinv_dVd = load_T11*(load_T2*dT6_dVd+load_T6*dT2_dVd);
+      dIgbinv_dVb = load_T11*(load_T2*dT6_dVb+load_T6*dT2_dVb);
+      BSIM4Igb = Igbinv+Igbacc;
+      BSIM4gIgbg = dIgbinv_dVg+dIgbacc_dVg;
+      BSIM4gIgbd = dIgbinv_dVd;
+      BSIM4gIgbb = (dIgbinv_dVb+dIgbacc_dVb)*dVbseff_dVb;
+    end else begin
+      BSIM4gIgbb = 0.0;
+      BSIM4gIgbs = BSIM4gIgbb;
+      BSIM4gIgbd = BSIM4gIgbs;
+      BSIM4gIgbg = BSIM4gIgbd;
+      BSIM4Igb = BSIM4gIgbg;
+    end
+    if (nf!=1.0) begin
+      cdrain = cdrain * (nf);
+      BSIM4gds = BSIM4gds * (nf);
+      BSIM4gm = BSIM4gm * (nf);
+      BSIM4gmbs = BSIM4gmbs * (nf);
+      BSIM4IdovVds = BSIM4IdovVds * (nf);
+      BSIM4gbbs = BSIM4gbbs * (nf);
+      BSIM4gbgs = BSIM4gbgs * (nf);
+      BSIM4gbds = BSIM4gbds * (nf);
+      BSIM4csub = BSIM4csub * (nf);
+      BSIM4Igidl = BSIM4Igidl * (nf);
+      BSIM4ggidld = BSIM4ggidld * (nf);
+      BSIM4ggidlg = BSIM4ggidlg * (nf);
+      BSIM4ggidlb = BSIM4ggidlb * (nf);
+      BSIM4Igisl = BSIM4Igisl * (nf);
+      BSIM4ggisls = BSIM4ggisls * (nf);
+      BSIM4ggislg = BSIM4ggislg * (nf);
+      BSIM4ggislb = BSIM4ggislb * (nf);
+      BSIM4Igcs = BSIM4Igcs * (nf);
+      BSIM4gIgcsg = BSIM4gIgcsg * (nf);
+      BSIM4gIgcsd = BSIM4gIgcsd * (nf);
+      BSIM4gIgcsb = BSIM4gIgcsb * (nf);
+      BSIM4Igcd = BSIM4Igcd * (nf);
+      BSIM4gIgcdg = BSIM4gIgcdg * (nf);
+      BSIM4gIgcdd = BSIM4gIgcdd * (nf);
+      BSIM4gIgcdb = BSIM4gIgcdb * (nf);
+      BSIM4Igs = BSIM4Igs * (nf);
+      BSIM4gIgsg = BSIM4gIgsg * (nf);
+      BSIM4gIgss = BSIM4gIgss * (nf);
+      BSIM4Igd = BSIM4Igd * (nf);
+      BSIM4gIgdg = BSIM4gIgdg * (nf);
+      BSIM4gIgdd = BSIM4gIgdd * (nf);
+      BSIM4Igb = BSIM4Igb * (nf);
+      BSIM4gIgbg = BSIM4gIgbg * (nf);
+      BSIM4gIgbd = BSIM4gIgbd * (nf);
+      BSIM4gIgbb = BSIM4gIgbb * (nf);
+    end
+    BSIM4ggidls = -(BSIM4ggidld+BSIM4ggidlg+BSIM4ggidlb);
+    BSIM4ggisld = -(BSIM4ggisls+BSIM4ggislg+BSIM4ggislb);
+    BSIM4gIgbs = -(BSIM4gIgbg+BSIM4gIgbd+BSIM4gIgbb);
+    BSIM4gIgcss = -(BSIM4gIgcsg+BSIM4gIgcsd+BSIM4gIgcsb);
+    BSIM4gIgcds = -(BSIM4gIgcdg+BSIM4gIgcdd+BSIM4gIgcdb);
+    BSIM4cd = cdrain;
+    if (BSIM4tnoiMod==0) begin
+      Abulk = Abulk0*BSIM4abulkCVfactor;
+      Vdsat = load_Vgsteff/Abulk;
+      load_T0 = Vdsat-Vds-0.02;
+      load_T1 = sqrt(load_T0*load_T0+4.0*0.02*Vdsat);
+      if (load_T0>=0.0) begin
+        Vdseff = Vdsat-0.5*(load_T0+load_T1);
+      end else begin
+        load_T3 = (0.02+0.02)/(load_T1-load_T0);
+        load_T4 = 1.0-load_T3;
+        load_T5 = Vdsat*load_T3/(load_T1-load_T0);
+        Vdseff = Vdsat*load_T4;
+      end
+      if (Vds==0.0) begin
+        Vdseff = 0.0;
+      end
+      load_T0 = Abulk*Vdseff;
+      load_T1 = 12.0*(load_Vgsteff-0.5*load_T0+1.0e-20);
+      load_T2 = Vdseff/load_T1;
+      load_T3 = load_T0*load_T2;
+      BSIM4qinv = Coxeff*BSIM4weffCV*nf*BSIM4leffCV*(load_Vgsteff-0.5*load_T0+Abulk*load_T3);
+    end else if (BSIM4tnoiMod==2) begin
+      BSIM4noiGd0 = nf*beta*load_Vgsteff/(1.0+gche*Rds);
+    end
+    if (xpart<0||!1) begin
+      qbulk = 0.0;
+      qsrc = qbulk;
+      qdrn = qsrc;
+      qgate = qdrn;
+      BSIM4cgdb = 0.0;
+      BSIM4cgsb = BSIM4cgdb;
+      BSIM4cggb = BSIM4cgsb;
+      BSIM4cddb = 0.0;
+      BSIM4cdsb = BSIM4cddb;
+      BSIM4cdgb = BSIM4cdsb;
+      BSIM4cbdb = 0.0;
+      BSIM4cbsb = BSIM4cbdb;
+      BSIM4cbgb = BSIM4cbsb;
+      BSIM4csdb = 0.0;
+      BSIM4cssb = BSIM4csdb;
+      BSIM4csgb = BSIM4cssb;
+      BSIM4cbbb = 0.0;
+      BSIM4cdbb = BSIM4cbbb;
+      BSIM4csbb = BSIM4cdbb;
+      BSIM4cgbb = BSIM4csbb;
+      BSIM4cqbb = 0.0;
+      BSIM4cqgb = BSIM4cqbb;
+      BSIM4cqsb = BSIM4cqgb;
+      BSIM4cqdb = BSIM4cqsb;
+      BSIM4gtau = 0.0;
+    end else if (BSIM4capMod==0) begin
+      if (Vbseff<0.0) begin
+        VbseffCV = Vbs;
+        dVbseffCV_dVb = 1.0;
+      end else begin
+        VbseffCV = BSIM4phi-Phis;
+        dVbseffCV_dVb = -dPhis_dVb*dVbseff_dVb;
+      end
+      Vfb = sd_BSIM4vfbcv;
+      load_Vth = Vfb+BSIM4phi+BSIM4k1ox*sqrtPhis;
+      Vgst = load_Vgs_eff-load_Vth;
+      dVth_dVb = BSIM4k1ox*dsqrtPhis_dVb*dVbseff_dVb;
+      dVgst_dVb = -dVth_dVb;
+      dVgst_dVg = dVgs_eff_dVg;
+      CoxWL = BSIM4coxe*BSIM4weffCV*BSIM4leffCV*nf;
+      Arg1 = load_Vgs_eff-VbseffCV-Vfb;
+      if (Arg1<=0.0) begin
+        qgate = CoxWL*Arg1;
+        qbulk = -qgate;
+        qdrn = 0.0;
+        BSIM4cggb = CoxWL*dVgs_eff_dVg;
+        BSIM4cgdb = 0.0;
+        BSIM4cgsb = CoxWL*(dVbseffCV_dVb-dVgs_eff_dVg);
+        BSIM4cdgb = 0.0;
+        BSIM4cddb = 0.0;
+        BSIM4cdsb = 0.0;
+        BSIM4cbgb = -CoxWL*dVgs_eff_dVg;
+        BSIM4cbdb = 0.0;
+        BSIM4cbsb = -BSIM4cgsb;
+      end else if (Vgst<=0.0) begin
+        load_T1 = 0.5*BSIM4k1ox;
+        load_T2 = sqrt(load_T1*load_T1+Arg1);
+        qgate = CoxWL*BSIM4k1ox*(load_T2-load_T1);
+        qbulk = -qgate;
+        qdrn = 0.0;
+        load_T0 = CoxWL*load_T1/load_T2;
+        BSIM4cggb = load_T0*dVgs_eff_dVg;
+        BSIM4cgdb = 0.0;
+        BSIM4cgsb = load_T0*(dVbseffCV_dVb-dVgs_eff_dVg);
+        BSIM4cdgb = 0.0;
+        BSIM4cddb = 0.0;
+        BSIM4cdsb = 0.0;
+        BSIM4cbgb = -BSIM4cggb;
+        BSIM4cbdb = 0.0;
+        BSIM4cbsb = -BSIM4cgsb;
+      end else begin
+        One_Third_CoxWL = CoxWL/3.0;
+        Two_Third_CoxWL = 2.0*One_Third_CoxWL;
+        AbulkCV = Abulk0*BSIM4abulkCVfactor;
+        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_dVb*dVbseff_dVb;
+        dVdsat_dVg = 1.0/AbulkCV;
+        Vdsat = Vgst*dVdsat_dVg;
+        dVdsat_dVb = -(Vdsat*dAbulkCV_dVb+dVth_dVb)*dVdsat_dVg;
+        if (xpart>0.5) begin
+          if (Vdsat<=Vds) begin
+            load_T1 = Vdsat/3.0;
+            qgate = CoxWL*(load_Vgs_eff-Vfb-BSIM4phi-load_T1);
+            load_T2 = -Two_Third_CoxWL*Vgst;
+            qbulk = -(qgate+load_T2);
+            qdrn = 0.0;
+            BSIM4cggb = One_Third_CoxWL*(3.0-dVdsat_dVg)*dVgs_eff_dVg;
+            load_T2 = -One_Third_CoxWL*dVdsat_dVb;
+            BSIM4cgsb = -(BSIM4cggb+load_T2);
+            BSIM4cgdb = 0.0;
+            BSIM4cdgb = 0.0;
+            BSIM4cddb = 0.0;
+            BSIM4cdsb = 0.0;
+            BSIM4cbgb = -(BSIM4cggb-Two_Third_CoxWL*dVgs_eff_dVg);
+            load_T3 = -(load_T2+Two_Third_CoxWL*dVth_dVb);
+            BSIM4cbsb = -(BSIM4cbgb+load_T3);
+            BSIM4cbdb = 0.0;
+          end else begin
+            Alphaz = Vgst/Vdsat;
+            load_T1 = 2.0*Vdsat-Vds;
+            load_T2 = Vds/(3.0*load_T1);
+            load_T3 = load_T2*Vds;
+            load_T9 = 0.25*CoxWL;
+            load_T4 = load_T9*Alphaz;
+            load_T7 = 2.0*Vds-load_T1-3.0*load_T3;
+            load_T8 = load_T3-load_T1-2.0*Vds;
+            qgate = CoxWL*(load_Vgs_eff-Vfb-BSIM4phi-0.5*(Vds-load_T3));
+            load_T10 = load_T4*load_T8;
+            qdrn = load_T4*load_T7;
+            qbulk = -(qgate+qdrn+load_T10);
+            load_T5 = load_T3/load_T1;
+            BSIM4cggb = CoxWL*(1.0-load_T5*dVdsat_dVg)*dVgs_eff_dVg;
+            load_T11 = -CoxWL*load_T5*dVdsat_dVb;
+            BSIM4cgdb = CoxWL*(load_T2-0.5+0.5*load_T5);
+            BSIM4cgsb = -(BSIM4cggb+load_T11+BSIM4cgdb);
+            load_T6 = 1.0/Vdsat;
+            dAlphaz_dVg = load_T6*(1.0-Alphaz*dVdsat_dVg);
+            dAlphaz_dVb = -load_T6*(dVth_dVb+Alphaz*dVdsat_dVb);
+            load_T7 = load_T9*load_T7;
+            load_T8 = load_T9*load_T8;
+            load_T9 = 2.0*load_T4*(1.0-3.0*load_T5);
+            BSIM4cdgb = (load_T7*dAlphaz_dVg-load_T9*dVdsat_dVg)*dVgs_eff_dVg;
+            T12 = load_T7*dAlphaz_dVb-load_T9*dVdsat_dVb;
+            BSIM4cddb = load_T4*(3.0-6.0*load_T2-3.0*load_T5);
+            BSIM4cdsb = -(BSIM4cdgb+T12+BSIM4cddb);
+            load_T9 = 2.0*load_T4*(1.0+load_T5);
+            load_T10 = (load_T8*dAlphaz_dVg-load_T9*dVdsat_dVg)*dVgs_eff_dVg;
+            load_T11 = load_T8*dAlphaz_dVb-load_T9*dVdsat_dVb;
+            T12 = load_T4*(2.0*load_T2+load_T5-1.0);
+            load_T0 = -(load_T10+load_T11+T12);
+            BSIM4cbgb = -(BSIM4cggb+BSIM4cdgb+load_T10);
+            BSIM4cbdb = -(BSIM4cgdb+BSIM4cddb+T12);
+            BSIM4cbsb = -(BSIM4cgsb+BSIM4cdsb+load_T0);
+          end
+        end else if (xpart<0.5) begin
+          if (Vds>=Vdsat) begin
+            load_T1 = Vdsat/3.0;
+            qgate = CoxWL*(load_Vgs_eff-Vfb-BSIM4phi-load_T1);
+            load_T2 = -Two_Third_CoxWL*Vgst;
+            qbulk = -(qgate+load_T2);
+            qdrn = 0.4*load_T2;
+            BSIM4cggb = One_Third_CoxWL*(3.0-dVdsat_dVg)*dVgs_eff_dVg;
+            load_T2 = -One_Third_CoxWL*dVdsat_dVb;
+            BSIM4cgsb = -(BSIM4cggb+load_T2);
+            BSIM4cgdb = 0.0;
+            load_T3 = 0.4*Two_Third_CoxWL;
+            BSIM4cdgb = -load_T3*dVgs_eff_dVg;
+            BSIM4cddb = 0.0;
+            load_T4 = load_T3*dVth_dVb;
+            BSIM4cdsb = -(load_T4+BSIM4cdgb);
+            BSIM4cbgb = -(BSIM4cggb-Two_Third_CoxWL*dVgs_eff_dVg);
+            load_T3 = -(load_T2+Two_Third_CoxWL*dVth_dVb);
+            BSIM4cbsb = -(BSIM4cbgb+load_T3);
+            BSIM4cbdb = 0.0;
+          end else begin
+            Alphaz = Vgst/Vdsat;
+            load_T1 = 2.0*Vdsat-Vds;
+            load_T2 = Vds/(3.0*load_T1);
+            load_T3 = load_T2*Vds;
+            load_T9 = 0.25*CoxWL;
+            load_T4 = load_T9*Alphaz;
+            qgate = CoxWL*(load_Vgs_eff-Vfb-BSIM4phi-0.5*(Vds-load_T3));
+            load_T5 = load_T3/load_T1;
+            BSIM4cggb = CoxWL*(1.0-load_T5*dVdsat_dVg)*dVgs_eff_dVg;
+            load_tmp = -CoxWL*load_T5*dVdsat_dVb;
+            BSIM4cgdb = CoxWL*(load_T2-0.5+0.5*load_T5);
+            BSIM4cgsb = -(BSIM4cggb+BSIM4cgdb+load_tmp);
+            load_T6 = 1.0/Vdsat;
+            dAlphaz_dVg = load_T6*(1.0-Alphaz*dVdsat_dVg);
+            dAlphaz_dVb = -load_T6*(dVth_dVb+Alphaz*dVdsat_dVb);
+            load_T6 = 8.0*Vdsat*Vdsat-6.0*Vdsat*Vds+1.2*Vds*Vds;
+            load_T8 = load_T2/load_T1;
+            load_T7 = Vds-load_T1-load_T8*load_T6;
+            qdrn = load_T4*load_T7;
+            load_T7 = load_T7 * (load_T9);
+            load_tmp = load_T8/load_T1;
+            load_tmp1 = load_T4*(2.0-4.0*load_tmp*load_T6+load_T8*(16.0*Vdsat-6.0*Vds));
+            BSIM4cdgb = (load_T7*dAlphaz_dVg-load_tmp1*dVdsat_dVg)*dVgs_eff_dVg;
+            load_T10 = load_T7*dAlphaz_dVb-load_tmp1*dVdsat_dVb;
+            BSIM4cddb = load_T4*(2.0-(1.0/(3.0*load_T1*load_T1)+2.0*load_tmp)*load_T6+load_T8*(6.0*Vdsat-2.4*Vds));
+            BSIM4cdsb = -(BSIM4cdgb+load_T10+BSIM4cddb);
+            load_T7 = 2.0*(load_T1+load_T3);
+            qbulk = -(qgate-load_T4*load_T7);
+            load_T7 = load_T7 * (load_T9);
+            load_T0 = 4.0*load_T4*(1.0-load_T5);
+            T12 = (-load_T7*dAlphaz_dVg-load_T0*dVdsat_dVg)*dVgs_eff_dVg-BSIM4cdgb;
+            load_T11 = -load_T7*dAlphaz_dVb-load_T10-load_T0*dVdsat_dVb;
+            load_T10 = -4.0*load_T4*(load_T2-0.5+0.5*load_T5)-BSIM4cddb;
+            load_tmp = -(load_T10+load_T11+T12);
+            BSIM4cbgb = -(BSIM4cggb+BSIM4cdgb+T12);
+            BSIM4cbdb = -(BSIM4cgdb+BSIM4cddb+load_T10);
+            BSIM4cbsb = -(BSIM4cgsb+BSIM4cdsb+load_tmp);
+          end
+        end else if (Vds>=Vdsat) begin
+          load_T1 = Vdsat/3.0;
+          qgate = CoxWL*(load_Vgs_eff-Vfb-BSIM4phi-load_T1);
+          load_T2 = -Two_Third_CoxWL*Vgst;
+          qbulk = -(qgate+load_T2);
+          qdrn = 0.5*load_T2;
+          BSIM4cggb = One_Third_CoxWL*(3.0-dVdsat_dVg)*dVgs_eff_dVg;
+          load_T2 = -One_Third_CoxWL*dVdsat_dVb;
+          BSIM4cgsb = -(BSIM4cggb+load_T2);
+          BSIM4cgdb = 0.0;
+          BSIM4cdgb = -One_Third_CoxWL*dVgs_eff_dVg;
+          BSIM4cddb = 0.0;
+          load_T4 = One_Third_CoxWL*dVth_dVb;
+          BSIM4cdsb = -(load_T4+BSIM4cdgb);
+          BSIM4cbgb = -(BSIM4cggb-Two_Third_CoxWL*dVgs_eff_dVg);
+          load_T3 = -(load_T2+Two_Third_CoxWL*dVth_dVb);
+          BSIM4cbsb = -(BSIM4cbgb+load_T3);
+          BSIM4cbdb = 0.0;
+        end else begin
+          Alphaz = Vgst/Vdsat;
+          load_T1 = 2.0*Vdsat-Vds;
+          load_T2 = Vds/(3.0*load_T1);
+          load_T3 = load_T2*Vds;
+          load_T9 = 0.25*CoxWL;
+          load_T4 = load_T9*Alphaz;
+          qgate = CoxWL*(load_Vgs_eff-Vfb-BSIM4phi-0.5*(Vds-load_T3));
+          load_T5 = load_T3/load_T1;
+          BSIM4cggb = CoxWL*(1.0-load_T5*dVdsat_dVg)*dVgs_eff_dVg;
+          load_tmp = -CoxWL*load_T5*dVdsat_dVb;
+          BSIM4cgdb = CoxWL*(load_T2-0.5+0.5*load_T5);
+          BSIM4cgsb = -(BSIM4cggb+BSIM4cgdb+load_tmp);
+          load_T6 = 1.0/Vdsat;
+          dAlphaz_dVg = load_T6*(1.0-Alphaz*dVdsat_dVg);
+          dAlphaz_dVb = -load_T6*(dVth_dVb+Alphaz*dVdsat_dVb);
+          load_T7 = load_T1+load_T3;
+          qdrn = -load_T4*load_T7;
+          qbulk = -(qgate+qdrn+qdrn);
+          load_T7 = load_T7 * (load_T9);
+          load_T0 = load_T4*(2.0*load_T5-2.0);
+          BSIM4cdgb = (load_T0*dVdsat_dVg-load_T7*dAlphaz_dVg)*dVgs_eff_dVg;
+          T12 = load_T0*dVdsat_dVb-load_T7*dAlphaz_dVb;
+          BSIM4cddb = load_T4*(1.0-2.0*load_T2-load_T5);
+          BSIM4cdsb = -(BSIM4cdgb+T12+BSIM4cddb);
+          BSIM4cbgb = -(BSIM4cggb+2.0*BSIM4cdgb);
+          BSIM4cbdb = -(BSIM4cgdb+2.0*BSIM4cddb);
+          BSIM4cbsb = -(BSIM4cgsb+2.0*BSIM4cdsb);
+        end
+      end
+    end else begin
+      if (Vbseff<0.0) begin
+        VbseffCV = Vbseff;
+        dVbseffCV_dVb = 1.0;
+      end else begin
+        VbseffCV = BSIM4phi-Phis;
+        dVbseffCV_dVb = -dPhis_dVb;
+      end
+      CoxWL = BSIM4coxe*BSIM4weffCV*BSIM4leffCV*nf;
+      if (cvchargemod==0) begin
+        load_noff = load_n*sd_BSIM4noff;
+        dnoff_dVd = sd_BSIM4noff*dn_dVd;
+        dnoff_dVb = sd_BSIM4noff*dn_dVb;
+        load_T0 = Vtm*load_noff;
+        load_voffcv = sd_BSIM4voffcv;
+        VgstNVt = (Vgst-load_voffcv)/load_T0;
+        if (VgstNVt>34.0) begin
+          load_Vgsteff = Vgst-load_voffcv;
+          dVgsteff_dVg = dVgs_eff_dVg;
+          dVgsteff_dVd = -dVth_dVd;
+          dVgsteff_dVb = -dVth_dVb;
+        end else if (VgstNVt<-34.0) begin
+          load_Vgsteff = load_T0*ln(1.0+1.713908431e-15);
+          dVgsteff_dVg = 0.0;
+          dVgsteff_dVd = load_Vgsteff/load_noff;
+          dVgsteff_dVb = dVgsteff_dVd*dnoff_dVb;
+          dVgsteff_dVd = dVgsteff_dVd * (dnoff_dVd);
+        end else begin
+          ExpVgst = exp(VgstNVt);
+          load_Vgsteff = load_T0*ln(1.0+ExpVgst);
+          dVgsteff_dVg = ExpVgst/(1.0+ExpVgst);
+          dVgsteff_dVd = -dVgsteff_dVg*(dVth_dVd+(Vgst-load_voffcv)/load_noff*dnoff_dVd)+load_Vgsteff/load_noff*dnoff_dVd;
+          dVgsteff_dVb = -dVgsteff_dVg*(dVth_dVb+(Vgst-load_voffcv)/load_noff*dnoff_dVb)+load_Vgsteff/load_noff*dnoff_dVb;
+          dVgsteff_dVg = dVgsteff_dVg * (dVgs_eff_dVg);
+        end
+      end else begin
+        load_T0 = load_n*Vtm;
+        load_T1 = BSIM4mstarcv*Vgst;
+        load_T2 = load_T1/load_T0;
+        if (load_T2>34.0) begin
+          load_T10 = load_T1;
+          dT10_dVg = BSIM4mstarcv*dVgs_eff_dVg;
+          dT10_dVd = -dVth_dVd*BSIM4mstarcv;
+          dT10_dVb = -dVth_dVb*BSIM4mstarcv;
+        end else if (load_T2<-34.0) begin
+          load_T10 = Vtm*ln(1.0+1.713908431e-15);
+          dT10_dVg = 0.0;
+          dT10_dVd = load_T10*dn_dVd;
+          dT10_dVb = load_T10*dn_dVb;
+          load_T10 = load_T10 * (load_n);
+        end else begin
+          ExpVgst = exp(load_T2);
+          load_T3 = Vtm*ln(1.0+ExpVgst);
+          load_T10 = load_n*load_T3;
+          dT10_dVg = BSIM4mstarcv*ExpVgst/(1.0+ExpVgst);
+          dT10_dVb = load_T3*dn_dVb-dT10_dVg*(dVth_dVb+Vgst*dn_dVb/load_n);
+          dT10_dVd = load_T3*dn_dVd-dT10_dVg*(dVth_dVd+Vgst*dn_dVd/load_n);
+          dT10_dVg = dT10_dVg * (dVgs_eff_dVg);
+        end
+        load_T1 = BSIM4voffcbncv-(1.0-BSIM4mstarcv)*Vgst;
+        load_T2 = load_T1/load_T0;
+        if (load_T2<-34.0) begin
+          load_T3 = BSIM4coxe*1.713908431e-15/BSIM4cdep0;
+          load_T9 = BSIM4mstarcv+load_T3*load_n;
+          dT9_dVg = 0.0;
+          dT9_dVd = dn_dVd*load_T3;
+          dT9_dVb = dn_dVb*load_T3;
+        end else if (load_T2>34.0) begin
+          load_T3 = BSIM4coxe*5.834617425e14/BSIM4cdep0;
+          load_T9 = BSIM4mstarcv+load_T3*load_n;
+          dT9_dVg = 0.0;
+          dT9_dVd = dn_dVd*load_T3;
+          dT9_dVb = dn_dVb*load_T3;
+        end else begin
+          ExpVgst = exp(load_T2);
+          load_T3 = BSIM4coxe/BSIM4cdep0;
+          load_T4 = load_T3*ExpVgst;
+          load_T5 = load_T1*load_T4/load_T0;
+          load_T9 = BSIM4mstarcv+load_n*load_T4;
+          dT9_dVg = load_T3*(BSIM4mstarcv-1.0)*ExpVgst/Vtm;
+          dT9_dVb = load_T4*dn_dVb-dT9_dVg*dVth_dVb-load_T5*dn_dVb;
+          dT9_dVd = load_T4*dn_dVd-dT9_dVg*dVth_dVd-load_T5*dn_dVd;
+          dT9_dVg = dT9_dVg * (dVgs_eff_dVg);
+        end
+        load_Vgsteff = load_T10/load_T9;
+        load_T11 = load_T9*load_T9;
+        dVgsteff_dVg = (load_T9*dT10_dVg-load_T10*dT9_dVg)/load_T11;
+        dVgsteff_dVd = (load_T9*dT10_dVd-load_T10*dT9_dVd)/load_T11;
+        dVgsteff_dVb = (load_T9*dT10_dVb-load_T10*dT9_dVb)/load_T11;
+      end
+      if (BSIM4capMod==1) begin
+        Vfb = BSIM4vfbzb;
+        V3 = Vfb-load_Vgs_eff+VbseffCV-0.02;
+        if (Vfb<=0.0) begin
+          load_T0 = sqrt(V3*V3-4.0*0.02*Vfb);
+        end else begin
+          load_T0 = sqrt(V3*V3+4.0*0.02*Vfb);
+        end
+        load_T1 = 0.5*(1.0+V3/load_T0);
+        Vfbeff = Vfb-0.5*(V3+load_T0);
+        dVfbeff_dVg = load_T1*dVgs_eff_dVg;
+        dVfbeff_dVb = -load_T1*dVbseffCV_dVb;
+        Qac0 = CoxWL*(Vfbeff-Vfb);
+        dQac0_dVg = CoxWL*dVfbeff_dVg;
+        dQac0_dVb = CoxWL*dVfbeff_dVb;
+        load_T0 = 0.5*BSIM4k1ox;
+        load_T3 = load_Vgs_eff-Vfbeff-VbseffCV-load_Vgsteff;
+        if (BSIM4k1ox==0.0) begin
+          load_T1 = 0.0;
+          load_T2 = 0.0;
+        end else if (load_T3<0.0) begin
+          load_T1 = load_T0+load_T3/BSIM4k1ox;
+          load_T2 = CoxWL;
+        end else begin
+          load_T1 = sqrt(load_T0*load_T0+load_T3);
+          load_T2 = CoxWL*load_T0/load_T1;
+        end
+        Qsub0 = CoxWL*BSIM4k1ox*(load_T1-load_T0);
+        dQsub0_dVg = load_T2*(dVgs_eff_dVg-dVfbeff_dVg-dVgsteff_dVg);
+        dQsub0_dVd = -load_T2*dVgsteff_dVd;
+        dQsub0_dVb = -load_T2*(dVfbeff_dVb+dVbseffCV_dVb+dVgsteff_dVb);
+        AbulkCV = Abulk0*BSIM4abulkCVfactor;
+        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_dVb;
+        VdsatCV = load_Vgsteff/AbulkCV;
+        load_T0 = VdsatCV-Vds-0.02;
+        dT0_dVg = 1.0/AbulkCV;
+        dT0_dVb = -VdsatCV*dAbulkCV_dVb/AbulkCV;
+        load_T1 = sqrt(load_T0*load_T0+4.0*0.02*VdsatCV);
+        dT1_dVg = (load_T0+0.02+0.02)/load_T1;
+        dT1_dVd = -load_T0/load_T1;
+        dT1_dVb = dT1_dVg*dT0_dVb;
+        dT1_dVg = dT1_dVg * (dT0_dVg);
+        if (load_T0>=0.0) begin
+          VdseffCV = VdsatCV-0.5*(load_T0+load_T1);
+          dVdseffCV_dVg = 0.5*(dT0_dVg-dT1_dVg);
+          dVdseffCV_dVd = 0.5*(1.0-dT1_dVd);
+          dVdseffCV_dVb = 0.5*(dT0_dVb-dT1_dVb);
+        end else begin
+          load_T3 = (0.02+0.02)/(load_T1-load_T0);
+          load_T4 = 1.0-load_T3;
+          load_T5 = VdsatCV*load_T3/(load_T1-load_T0);
+          VdseffCV = VdsatCV*load_T4;
+          dVdseffCV_dVg = dT0_dVg*load_T4+load_T5*(dT1_dVg-dT0_dVg);
+          dVdseffCV_dVd = load_T5*(dT1_dVd+1.0);
+          dVdseffCV_dVb = dT0_dVb*(load_T4-load_T5)+load_T5*dT1_dVb;
+        end
+        if (Vds==0.0) begin
+          VdseffCV = 0.0;
+          dVdseffCV_dVg = 0.0;
+          dVdseffCV_dVb = 0.0;
+        end
+        load_T0 = AbulkCV*VdseffCV;
+        load_T1 = 12.0*(load_Vgsteff-0.5*load_T0+1.0e-20);
+        load_T2 = VdseffCV/load_T1;
+        load_T3 = load_T0*load_T2;
+        load_T4 = 1.0-12.0*load_T2*load_T2*AbulkCV;
+        load_T5 = 6.0*load_T0*(4.0*load_Vgsteff-load_T0)/(load_T1*load_T1)-0.5;
+        load_T6 = 12.0*load_T2*load_T2*load_Vgsteff;
+        qgate = CoxWL*(load_Vgsteff-0.5*VdseffCV+load_T3);
+        Cgg1 = CoxWL*(load_T4+load_T5*dVdseffCV_dVg);
+        Cgd1 = CoxWL*load_T5*dVdseffCV_dVd+Cgg1*dVgsteff_dVd;
+        Cgb1 = CoxWL*(load_T5*dVdseffCV_dVb+load_T6*dAbulkCV_dVb)+Cgg1*dVgsteff_dVb;
+        Cgg1 = Cgg1 * (dVgsteff_dVg);
+        load_T7 = 1.0-AbulkCV;
+        qbulk = CoxWL*load_T7*(0.5*VdseffCV-load_T3);
+        load_T4 = -load_T7*(load_T4-1.0);
+        load_T5 = -load_T7*load_T5;
+        load_T6 = -(load_T7*load_T6+(0.5*VdseffCV-load_T3));
+        Cbg1 = CoxWL*(load_T4+load_T5*dVdseffCV_dVg);
+        Cbd1 = CoxWL*load_T5*dVdseffCV_dVd+Cbg1*dVgsteff_dVd;
+        Cbb1 = CoxWL*(load_T5*dVdseffCV_dVb+load_T6*dAbulkCV_dVb)+Cbg1*dVgsteff_dVb;
+        Cbg1 = Cbg1 * (dVgsteff_dVg);
+        if (xpart>0.5) begin
+          load_T1 = load_T1+load_T1;
+          qsrc = -CoxWL*(0.5*load_Vgsteff+0.25*load_T0-load_T0*load_T0/load_T1);
+          load_T7 = (4.0*load_Vgsteff-load_T0)/(load_T1*load_T1);
+          load_T4 = -(0.5+24.0*load_T0*load_T0/(load_T1*load_T1));
+          load_T5 = -(0.25*AbulkCV-12.0*AbulkCV*load_T0*load_T7);
+          load_T6 = -(0.25*VdseffCV-12.0*load_T0*VdseffCV*load_T7);
+          Csg = CoxWL*(load_T4+load_T5*dVdseffCV_dVg);
+          Csd = CoxWL*load_T5*dVdseffCV_dVd+Csg*dVgsteff_dVd;
+          Csb = CoxWL*(load_T5*dVdseffCV_dVb+load_T6*dAbulkCV_dVb)+Csg*dVgsteff_dVb;
+          Csg = Csg * (dVgsteff_dVg);
+        end else if (xpart<0.5) begin
+          load_T1 = load_T1/12.0;
+          load_T2 = 0.5*CoxWL/(load_T1*load_T1);
+          load_T3 = load_Vgsteff*(2.0*load_T0*load_T0/3.0+load_Vgsteff*(load_Vgsteff-4.0*load_T0/3.0))-2.0*load_T0*load_T0*load_T0/15.0;
+          qsrc = -load_T2*load_T3;
+          load_T7 = 4.0/3.0*load_Vgsteff*(load_Vgsteff-load_T0)+0.4*load_T0*load_T0;
+          load_T4 = -2.0*qsrc/load_T1-load_T2*(load_Vgsteff*(3.0*load_Vgsteff-8.0*load_T0/3.0)+2.0*load_T0*load_T0/3.0);
+          load_T5 = (qsrc/load_T1+load_T2*load_T7)*AbulkCV;
+          load_T6 = qsrc/load_T1*VdseffCV+load_T2*load_T7*VdseffCV;
+          Csg = load_T4+load_T5*dVdseffCV_dVg;
+          Csd = load_T5*dVdseffCV_dVd+Csg*dVgsteff_dVd;
+          Csb = load_T5*dVdseffCV_dVb+load_T6*dAbulkCV_dVb+Csg*dVgsteff_dVb;
+          Csg = Csg * (dVgsteff_dVg);
+        end else begin
+          qsrc = -0.5*(qgate+qbulk);
+          Csg = -0.5*(Cgg1+Cbg1);
+          Csb = -0.5*(Cgb1+Cbb1);
+          Csd = -0.5*(Cgd1+Cbd1);
+        end
+        qgate = qgate + (Qac0+Qsub0);
+        qbulk = qbulk - (Qac0+Qsub0);
+        qdrn = -(qgate+qbulk+qsrc);
+        Cgg = dQac0_dVg+dQsub0_dVg+Cgg1;
+        Cgd = dQsub0_dVd+Cgd1;
+        Cgb = dQac0_dVb+dQsub0_dVb+Cgb1;
+        Cbg = Cbg1-dQac0_dVg-dQsub0_dVg;
+        Cbd = Cbd1-dQsub0_dVd;
+        Cbb = Cbb1-dQac0_dVb-dQsub0_dVb;
+        Cgb = Cgb * (dVbseff_dVb);
+        Cbb = Cbb * (dVbseff_dVb);
+        Csb = Csb * (dVbseff_dVb);
+        BSIM4cggb = Cgg;
+        BSIM4cgsb = -(Cgg+Cgd+Cgb);
+        BSIM4cgdb = Cgd;
+        BSIM4cdgb = -(Cgg+Cbg+Csg);
+        BSIM4cdsb = Cgg+Cgd+Cgb+Cbg+Cbd+Cbb+Csg+Csd+Csb;
+        BSIM4cddb = -(Cgd+Cbd+Csd);
+        BSIM4cbgb = Cbg;
+        BSIM4cbsb = -(Cbg+Cbd+Cbb);
+        BSIM4cbdb = Cbd;
+      end else if (BSIM4capMod==2) begin
+        V3 = BSIM4vfbzb-load_Vgs_eff+VbseffCV-0.02;
+        if (BSIM4vfbzb<=0.0) begin
+          load_T0 = sqrt(V3*V3-4.0*0.02*BSIM4vfbzb);
+        end else begin
+          load_T0 = sqrt(V3*V3+4.0*0.02*BSIM4vfbzb);
+        end
+        load_T1 = 0.5*(1.0+V3/load_T0);
+        Vfbeff = BSIM4vfbzb-0.5*(V3+load_T0);
+        dVfbeff_dVg = load_T1*dVgs_eff_dVg;
+        dVfbeff_dVb = -load_T1*dVbseffCV_dVb;
+        Cox = i_BSIM4coxp;
+        Tox = 1.0e8*i_BSIM4toxp;
+        load_T0 = (load_Vgs_eff-VbseffCV-BSIM4vfbzb)/Tox;
+        dT0_dVg = dVgs_eff_dVg/Tox;
+        dT0_dVb = -dVbseffCV_dVb/Tox;
+        load_tmp = load_T0*sd_BSIM4acde;
+        if (-34.0<load_tmp&&load_tmp<34.0) begin
+          load_Tcen = BSIM4ldeb*exp(load_tmp);
+          dTcen_dVg = sd_BSIM4acde*load_Tcen;
+          dTcen_dVb = dTcen_dVg*dT0_dVb;
+          dTcen_dVg = dTcen_dVg * (dT0_dVg);
+        end else if (load_tmp<=-34.0) begin
+          load_Tcen = BSIM4ldeb*1.713908431e-15;
+          dTcen_dVb = 0.0;
+          dTcen_dVg = dTcen_dVb;
+        end else begin
+          load_Tcen = BSIM4ldeb*5.834617425e14;
+          dTcen_dVb = 0.0;
+          dTcen_dVg = dTcen_dVb;
+        end
+        LINK = 1.0e-3*i_BSIM4toxp;
+        V3 = BSIM4ldeb-load_Tcen-LINK;
+        V4 = sqrt(V3*V3+4.0*LINK*BSIM4ldeb);
+        load_Tcen = BSIM4ldeb-0.5*(V3+V4);
+        load_T1 = 0.5*(1.0+V3/V4);
+        dTcen_dVg = dTcen_dVg * (load_T1);
+        dTcen_dVb = dTcen_dVb * (load_T1);
+        Ccen = load_epssub/load_Tcen;
+        load_T2 = Cox/(Cox+Ccen);
+        Coxeff = load_T2*Ccen;
+        load_T3 = -Ccen/load_Tcen;
+        dCoxeff_dVg = load_T2*load_T2*load_T3;
+        dCoxeff_dVb = dCoxeff_dVg*dTcen_dVb;
+        dCoxeff_dVg = dCoxeff_dVg * (dTcen_dVg);
+        CoxWLcen = CoxWL*Coxeff/BSIM4coxe;
+        Qac0 = CoxWLcen*(Vfbeff-BSIM4vfbzb);
+        QovCox = Qac0/Coxeff;
+        dQac0_dVg = CoxWLcen*dVfbeff_dVg+QovCox*dCoxeff_dVg;
+        dQac0_dVb = CoxWLcen*dVfbeff_dVb+QovCox*dCoxeff_dVb;
+        load_T0 = 0.5*BSIM4k1ox;
+        load_T3 = load_Vgs_eff-Vfbeff-VbseffCV-load_Vgsteff;
+        if (BSIM4k1ox==0.0) begin
+          load_T1 = 0.0;
+          load_T2 = 0.0;
+        end else if (load_T3<0.0) begin
+          load_T1 = load_T0+load_T3/BSIM4k1ox;
+          load_T2 = CoxWLcen;
+        end else begin
+          load_T1 = sqrt(load_T0*load_T0+load_T3);
+          load_T2 = CoxWLcen*load_T0/load_T1;
+        end
+        Qsub0 = CoxWLcen*BSIM4k1ox*(load_T1-load_T0);
+        QovCox = Qsub0/Coxeff;
+        dQsub0_dVg = load_T2*(dVgs_eff_dVg-dVfbeff_dVg-dVgsteff_dVg)+QovCox*dCoxeff_dVg;
+        dQsub0_dVd = -load_T2*dVgsteff_dVd;
+        dQsub0_dVb = -load_T2*(dVfbeff_dVb+dVbseffCV_dVb+dVgsteff_dVb)+QovCox*dCoxeff_dVb;
+        if (BSIM4k1ox<=0.0) begin
+          Denomi = 0.25*sd_BSIM4moin*Vtm;
+          load_T0 = 0.5*BSIM4sqrtPhi;
+        end else begin
+          Denomi = sd_BSIM4moin*Vtm*BSIM4k1ox*BSIM4k1ox;
+          load_T0 = BSIM4k1ox*BSIM4sqrtPhi;
+        end
+        load_T1 = 2.0*load_T0+load_Vgsteff;
+        DeltaPhi = Vtm*ln(1.0+load_T1*load_Vgsteff/Denomi);
+        dDeltaPhi_dVg = 2.0*Vtm*(load_T1-load_T0)/(Denomi+load_T1*load_Vgsteff);
+        load_T0 = load_Vgsteff-DeltaPhi-0.001;
+        dT0_dVg = 1.0-dDeltaPhi_dVg;
+        load_T1 = sqrt(load_T0*load_T0+load_Vgsteff*0.004);
+        VgDP = 0.5*(load_T0+load_T1);
+        dVgDP_dVg = 0.5*(dT0_dVg+(load_T0*dT0_dVg+0.002)/load_T1);
+        Tox = Tox + (Tox);
+        load_T0 = (load_Vgsteff+BSIM4vtfbphi2)/Tox;
+        load_tmp = exp(bdos*0.7*ln(load_T0));
+        load_T1 = 1.0+load_tmp;
+        load_T2 = bdos*0.7*load_tmp/(load_T0*Tox);
+        load_Tcen = ados*1.9e-9/load_T1;
+        dTcen_dVg = -load_Tcen*load_T2/load_T1;
+        dTcen_dVd = dTcen_dVg*dVgsteff_dVd;
+        dTcen_dVb = dTcen_dVg*dVgsteff_dVb;
+        dTcen_dVg = dTcen_dVg * (dVgsteff_dVg);
+        Ccen = load_epssub/load_Tcen;
+        load_T0 = Cox/(Cox+Ccen);
+        Coxeff = load_T0*Ccen;
+        load_T1 = -Ccen/load_Tcen;
+        dCoxeff_dVg = load_T0*load_T0*load_T1;
+        dCoxeff_dVd = dCoxeff_dVg*dTcen_dVd;
+        dCoxeff_dVb = dCoxeff_dVg*dTcen_dVb;
+        dCoxeff_dVg = dCoxeff_dVg * (dTcen_dVg);
+        CoxWLcen = CoxWL*Coxeff/BSIM4coxe;
+        AbulkCV = Abulk0*BSIM4abulkCVfactor;
+        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_dVb;
+        VdsatCV = VgDP/AbulkCV;
+        load_T0 = VdsatCV-Vds-0.02;
+        dT0_dVg = dVgDP_dVg/AbulkCV;
+        dT0_dVb = -VdsatCV*dAbulkCV_dVb/AbulkCV;
+        load_T1 = sqrt(load_T0*load_T0+4.0*0.02*VdsatCV);
+        dT1_dVg = (load_T0+0.02+0.02)/load_T1;
+        dT1_dVd = -load_T0/load_T1;
+        dT1_dVb = dT1_dVg*dT0_dVb;
+        dT1_dVg = dT1_dVg * (dT0_dVg);
+        if (load_T0>=0.0) begin
+          VdseffCV = VdsatCV-0.5*(load_T0+load_T1);
+          dVdseffCV_dVg = 0.5*(dT0_dVg-dT1_dVg);
+          dVdseffCV_dVd = 0.5*(1.0-dT1_dVd);
+          dVdseffCV_dVb = 0.5*(dT0_dVb-dT1_dVb);
+        end else begin
+          load_T3 = (0.02+0.02)/(load_T1-load_T0);
+          load_T4 = 1.0-load_T3;
+          load_T5 = VdsatCV*load_T3/(load_T1-load_T0);
+          VdseffCV = VdsatCV*load_T4;
+          dVdseffCV_dVg = dT0_dVg*load_T4+load_T5*(dT1_dVg-dT0_dVg);
+          dVdseffCV_dVd = load_T5*(dT1_dVd+1.0);
+          dVdseffCV_dVb = dT0_dVb*(load_T4-load_T5)+load_T5*dT1_dVb;
+        end
+        if (Vds==0.0) begin
+          VdseffCV = 0.0;
+          dVdseffCV_dVg = 0.0;
+          dVdseffCV_dVb = 0.0;
+        end
+        load_T0 = AbulkCV*VdseffCV;
+        load_T1 = VgDP;
+        load_T2 = 12.0*(load_T1-0.5*load_T0+1.0e-20);
+        load_T3 = load_T0/load_T2;
+        load_T4 = 1.0-12.0*load_T3*load_T3;
+        load_T5 = AbulkCV*(6.0*load_T0*(4.0*load_T1-load_T0)/(load_T2*load_T2)-0.5);
+        load_T6 = load_T5*VdseffCV/AbulkCV;
+        qgate = CoxWLcen*(load_T1-load_T0*(0.5-load_T3));
+        QovCox = qgate/Coxeff;
+        Cgg1 = CoxWLcen*(load_T4*dVgDP_dVg+load_T5*dVdseffCV_dVg);
+        Cgd1 = CoxWLcen*load_T5*dVdseffCV_dVd+Cgg1*dVgsteff_dVd+QovCox*dCoxeff_dVd;
+        Cgb1 = CoxWLcen*(load_T5*dVdseffCV_dVb+load_T6*dAbulkCV_dVb)+Cgg1*dVgsteff_dVb+QovCox*dCoxeff_dVb;
+        Cgg1 = Cgg1*dVgsteff_dVg+QovCox*dCoxeff_dVg;
+        load_T7 = 1.0-AbulkCV;
+        load_T8 = load_T2*load_T2;
+        load_T9 = 12.0*load_T7*load_T0*load_T0/(load_T8*AbulkCV);
+        load_T10 = load_T9*dVgDP_dVg;
+        load_T11 = -load_T7*load_T5/AbulkCV;
+        T12 = -(load_T9*load_T1/AbulkCV+VdseffCV*(0.5-load_T0/load_T2));
+        qbulk = CoxWLcen*load_T7*(0.5*VdseffCV-load_T0*VdseffCV/load_T2);
+        QovCox = qbulk/Coxeff;
+        Cbg1 = CoxWLcen*(load_T10+load_T11*dVdseffCV_dVg);
+        Cbd1 = CoxWLcen*load_T11*dVdseffCV_dVd+Cbg1*dVgsteff_dVd+QovCox*dCoxeff_dVd;
+        Cbb1 = CoxWLcen*(load_T11*dVdseffCV_dVb+T12*dAbulkCV_dVb)+Cbg1*dVgsteff_dVb+QovCox*dCoxeff_dVb;
+        Cbg1 = Cbg1*dVgsteff_dVg+QovCox*dCoxeff_dVg;
+        if (xpart>0.5) begin
+          qsrc = -CoxWLcen*(load_T1/2.0+load_T0/4.0-0.5*load_T0*load_T0/load_T2);
+          QovCox = qsrc/Coxeff;
+          load_T2 = load_T2 + (load_T2);
+          load_T3 = load_T2*load_T2;
+          load_T7 = -(0.25-12.0*load_T0*(4.0*load_T1-load_T0)/load_T3);
+          load_T4 = -(0.5+24.0*load_T0*load_T0/load_T3)*dVgDP_dVg;
+          load_T5 = load_T7*AbulkCV;
+          load_T6 = load_T7*VdseffCV;
+          Csg = CoxWLcen*(load_T4+load_T5*dVdseffCV_dVg);
+          Csd = CoxWLcen*load_T5*dVdseffCV_dVd+Csg*dVgsteff_dVd+QovCox*dCoxeff_dVd;
+          Csb = CoxWLcen*(load_T5*dVdseffCV_dVb+load_T6*dAbulkCV_dVb)+Csg*dVgsteff_dVb+QovCox*dCoxeff_dVb;
+          Csg = Csg*dVgsteff_dVg+QovCox*dCoxeff_dVg;
+        end else if (xpart<0.5) begin
+          load_T2 = load_T2/12.0;
+          load_T3 = 0.5*CoxWLcen/(load_T2*load_T2);
+          load_T4 = load_T1*(2.0*load_T0*load_T0/3.0+load_T1*(load_T1-4.0*load_T0/3.0))-2.0*load_T0*load_T0*load_T0/15.0;
+          qsrc = -load_T3*load_T4;
+          QovCox = qsrc/Coxeff;
+          load_T8 = 4.0/3.0*load_T1*(load_T1-load_T0)+0.4*load_T0*load_T0;
+          load_T5 = -2.0*qsrc/load_T2-load_T3*(load_T1*(3.0*load_T1-8.0*load_T0/3.0)+2.0*load_T0*load_T0/3.0);
+          load_T6 = AbulkCV*(qsrc/load_T2+load_T3*load_T8);
+          load_T7 = load_T6*VdseffCV/AbulkCV;
+          Csg = load_T5*dVgDP_dVg+load_T6*dVdseffCV_dVg;
+          Csd = Csg*dVgsteff_dVd+load_T6*dVdseffCV_dVd+QovCox*dCoxeff_dVd;
+          Csb = Csg*dVgsteff_dVb+load_T6*dVdseffCV_dVb+load_T7*dAbulkCV_dVb+QovCox*dCoxeff_dVb;
+          Csg = Csg*dVgsteff_dVg+QovCox*dCoxeff_dVg;
+        end else begin
+          qsrc = -0.5*qgate;
+          Csg = -0.5*Cgg1;
+          Csd = -0.5*Cgd1;
+          Csb = -0.5*Cgb1;
+        end
+        qgate = qgate + (Qac0+Qsub0-qbulk);
+        qbulk = qbulk - (Qac0+Qsub0);
+        qdrn = -(qgate+qbulk+qsrc);
+        Cbg = Cbg1-dQac0_dVg-dQsub0_dVg;
+        Cbd = Cbd1-dQsub0_dVd;
+        Cbb = Cbb1-dQac0_dVb-dQsub0_dVb;
+        Cgg = Cgg1-Cbg;
+        Cgd = Cgd1-Cbd;
+        Cgb = Cgb1-Cbb;
+        Cgb = Cgb * (dVbseff_dVb);
+        Cbb = Cbb * (dVbseff_dVb);
+        Csb = Csb * (dVbseff_dVb);
+        BSIM4cggb = Cgg;
+        BSIM4cgsb = -(Cgg+Cgd+Cgb);
+        BSIM4cgdb = Cgd;
+        BSIM4cdgb = -(Cgg+Cbg+Csg);
+        BSIM4cdsb = Cgg+Cgd+Cgb+Cbg+Cbd+Cbb+Csg+Csd+Csb;
+        BSIM4cddb = -(Cgd+Cbd+Csd);
+        BSIM4cbgb = Cbg;
+        BSIM4cbsb = -(Cbg+Cbd+Cbb);
+        BSIM4cbdb = Cbd;
+      end
+    end
+    BSIM4csgb = -BSIM4cggb-BSIM4cdgb-BSIM4cbgb;
+    BSIM4csdb = -BSIM4cgdb-BSIM4cddb-BSIM4cbdb;
+    BSIM4cssb = -BSIM4cgsb-BSIM4cdsb-BSIM4cbsb;
+    BSIM4cgbb = -BSIM4cgdb-BSIM4cggb-BSIM4cgsb;
+    BSIM4cdbb = -BSIM4cddb-BSIM4cdgb-BSIM4cdsb;
+    BSIM4cbbb = -BSIM4cbgb-BSIM4cbdb-BSIM4cbsb;
+    BSIM4csbb = -BSIM4cgbb-BSIM4cdbb-BSIM4cbbb;
+    BSIM4qgate = qgate;
+    BSIM4qbulk = qbulk;
+    BSIM4qdrn = qdrn;
+    BSIM4qsrc = -(qgate+qbulk+qdrn);
+    if (i_BSIM4trnqsMod||i_BSIM4acnqsMod) begin
+      qcheq = -(qbulk+qgate);
+      BSIM4qchqs = qcheq;
+      BSIM4cqgb = -(BSIM4cggb+BSIM4cbgb);
+      BSIM4cqdb = -(BSIM4cgdb+BSIM4cbdb);
+      BSIM4cqsb = -(BSIM4cgsb+BSIM4cbsb);
+      BSIM4cqbb = -(BSIM4cqgb+BSIM4cqdb+BSIM4cqsb);
+      CoxWL = BSIM4coxe*BSIM4weffCV*nf*BSIM4leffCV;
+      load_T1 = BSIM4gcrg/CoxWL;
+      BSIM4gtau = load_T1*ScalingFactor;
+      if (i_BSIM4acnqsMod) begin
+        BSIM4taunet = 1.0/load_T1;
+      end
+      BSIM4qcheq = qcheq;
+      if (i_BSIM4trnqsMod) begin
+        geq = 0;
+        BSIM4cqcheq = ddt(BSIM4qcheq);
+        ceq = BSIM4cqcheq;
+      end
+    end
+    czbd = BSIM4DunitAreaTempJctCap*BSIM4Adeff;
+    czbs = BSIM4SunitAreaTempJctCap*BSIM4Aseff;
+    czbdsw = BSIM4DunitLengthSidewallTempJctCap*BSIM4Pdeff;
+    czbdswg = BSIM4DunitLengthGateSidewallTempJctCap*BSIM4weffCJ*nf;
+    czbssw = BSIM4SunitLengthSidewallTempJctCap*BSIM4Pseff;
+    czbsswg = BSIM4SunitLengthGateSidewallTempJctCap*BSIM4weffCJ*nf;
+    MJS = mjs;
+    MJSWS = mjsws;
+    MJSWGS = BSIM4SbulkJctGateSideGradingCoeff;
+    MJD = BSIM4DbulkJctBotGradingCoeff;
+    MJSWD = BSIM4DbulkJctSideGradingCoeff;
+    MJSWGD = BSIM4DbulkJctGateSideGradingCoeff;
+    if (vbs_jct==0.0) begin
+      BSIM4qbs = 0.0;
+      BSIM4capbs = czbs+czbssw+czbsswg;
+    end else if (vbs_jct<0.0) begin
+      if (czbs>0.0) begin
+        arg = 1.0-vbs_jct/BSIM4PhiBS;
+        if (MJS==0.5) begin
+          sarg = 1.0/sqrt(arg);
+        end else begin
+          sarg = exp(-MJS*ln(arg));
+        end
+        BSIM4qbs = BSIM4PhiBS*czbs*(1.0-arg*sarg)/(1.0-MJS);
+        BSIM4capbs = czbs*sarg;
+      end else begin
+        BSIM4qbs = 0.0;
+        BSIM4capbs = 0.0;
+      end
+      if (czbssw>0.0) begin
+        arg = 1.0-vbs_jct/BSIM4PhiBSWS;
+        if (MJSWS==0.5) begin
+          sarg = 1.0/sqrt(arg);
+        end else begin
+          sarg = exp(-MJSWS*ln(arg));
+        end
+        BSIM4qbs = BSIM4qbs + (BSIM4PhiBSWS*czbssw*(1.0-arg*sarg)/(1.0-MJSWS));
+        BSIM4capbs = BSIM4capbs + (czbssw*sarg);
+      end
+      if (czbsswg>0.0) begin
+        arg = 1.0-vbs_jct/BSIM4PhiBSWGS;
+        if (MJSWGS==0.5) begin
+          sarg = 1.0/sqrt(arg);
+        end else begin
+          sarg = exp(-MJSWGS*ln(arg));
+        end
+        BSIM4qbs = BSIM4qbs + (BSIM4PhiBSWGS*czbsswg*(1.0-arg*sarg)/(1.0-MJSWGS));
+        BSIM4capbs = BSIM4capbs + (czbsswg*sarg);
+      end
+    end else begin
+      load_T0 = czbs+czbssw+czbsswg;
+      load_T1 = vbs_jct*(czbs*MJS/BSIM4PhiBS+czbssw*MJSWS/BSIM4PhiBSWS+czbsswg*MJSWGS/BSIM4PhiBSWGS);
+      BSIM4qbs = vbs_jct*(load_T0+0.5*load_T1);
+      BSIM4capbs = load_T0+load_T1;
+    end
+    if (vbd_jct==0.0) begin
+      BSIM4qbd = 0.0;
+      BSIM4capbd = czbd+czbdsw+czbdswg;
+    end else if (vbd_jct<0.0) begin
+      if (czbd>0.0) begin
+        arg = 1.0-vbd_jct/BSIM4PhiBD;
+        if (MJD==0.5) begin
+          sarg = 1.0/sqrt(arg);
+        end else begin
+          sarg = exp(-MJD*ln(arg));
+        end
+        BSIM4qbd = BSIM4PhiBD*czbd*(1.0-arg*sarg)/(1.0-MJD);
+        BSIM4capbd = czbd*sarg;
+      end else begin
+        BSIM4qbd = 0.0;
+        BSIM4capbd = 0.0;
+      end
+      if (czbdsw>0.0) begin
+        arg = 1.0-vbd_jct/BSIM4PhiBSWD;
+        if (MJSWD==0.5) begin
+          sarg = 1.0/sqrt(arg);
+        end else begin
+          sarg = exp(-MJSWD*ln(arg));
+        end
+        BSIM4qbd = BSIM4qbd + (BSIM4PhiBSWD*czbdsw*(1.0-arg*sarg)/(1.0-MJSWD));
+        BSIM4capbd = BSIM4capbd + (czbdsw*sarg);
+      end
+      if (czbdswg>0.0) begin
+        arg = 1.0-vbd_jct/BSIM4PhiBSWGD;
+        if (MJSWGD==0.5) begin
+          sarg = 1.0/sqrt(arg);
+        end else begin
+          sarg = exp(-MJSWGD*ln(arg));
+        end
+        BSIM4qbd = BSIM4qbd + (BSIM4PhiBSWGD*czbdswg*(1.0-arg*sarg)/(1.0-MJSWGD));
+        BSIM4capbd = BSIM4capbd + (czbdswg*sarg);
+      end
+    end else begin
+      load_T0 = czbd+czbdsw+czbdswg;
+      load_T1 = vbd_jct*(czbd*MJD/BSIM4PhiBD+czbdsw*MJSWD/BSIM4PhiBSWD+czbdswg*MJSWGD/BSIM4PhiBSWGD);
+      BSIM4qbd = vbd_jct*(load_T0+0.5*load_T1);
+      BSIM4capbd = load_T0+load_T1;
+    end
+    BSIM4vds = load_vds;
+    BSIM4vgs = load_vgs;
+    BSIM4vbs = load_vbs;
+    BSIM4vbd = vbd;
+    BSIM4vges = vges;
+    BSIM4vgms = vgms;
+    BSIM4vdbs = vdbs;
+    BSIM4vdbd = vdbd;
+    BSIM4vsbs = vsbs;
+    BSIM4vses = vses;
+    BSIM4vdes = vdes;
+    BSIM4qdef = load_qdef;
+    if (i_BSIM4rgateMod==3) begin
+      vgdx = vgmd;
+      vgsx = vgms;
+    end else begin
+      vgdx = vgd;
+      vgsx = load_vgs;
+    end
+    if (BSIM4capMod==0) begin
+      load_cgdo = sd_BSIM4cgdo;
+      qgdo = sd_BSIM4cgdo*vgdx;
+      load_cgso = sd_BSIM4cgso;
+      qgso = sd_BSIM4cgso*vgsx;
+    end else begin
+      load_T0 = vgdx+0.02;
+      load_T1 = sqrt(load_T0*load_T0+4.0*0.02);
+      load_T2 = 0.5*(load_T0-load_T1);
+      load_T3 = BSIM4weffCV*sd_BSIM4cgdl;
+      load_T4 = sqrt(1.0-4.0*load_T2/sd_BSIM4ckappad);
+      load_cgdo = sd_BSIM4cgdo+load_T3-load_T3*(1.0-1.0/load_T4)*(0.5-0.5*load_T0/load_T1);
+      qgdo = (sd_BSIM4cgdo+load_T3)*vgdx-load_T3*(load_T2+0.5*sd_BSIM4ckappad*(load_T4-1.0));
+      load_T0 = vgsx+0.02;
+      load_T1 = sqrt(load_T0*load_T0+4.0*0.02);
+      load_T2 = 0.5*(load_T0-load_T1);
+      load_T3 = BSIM4weffCV*sd_BSIM4cgsl;
+      load_T4 = sqrt(1.0-4.0*load_T2/sd_BSIM4ckappas);
+      load_cgso = sd_BSIM4cgso+load_T3-load_T3*(1.0-1.0/load_T4)*(0.5-0.5*load_T0/load_T1);
+      qgso = (sd_BSIM4cgso+load_T3)*vgsx-load_T3*(load_T2+0.5*sd_BSIM4ckappas*(load_T4-1.0));
+    end
+    if (nf!=1.0) begin
+      load_cgdo = load_cgdo * (nf);
+      load_cgso = load_cgso * (nf);
+      qgdo = qgdo * (nf);
+      qgso = qgso * (nf);
+    end
+    i_BSIM4cgdo = load_cgdo;
+    BSIM4qgdo = qgdo;
+    i_BSIM4cgso = load_cgso;
+    BSIM4qgso = qgso;
+    if (BSIM4mode>0) begin
+      if (i_BSIM4trnqsMod==0) begin
+        qdrn = qdrn - (qgdo);
+        if (i_BSIM4rgateMod==3) begin
+          gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
+          gcgmdb = -load_cgdo*ag0;
+          gcgmsb = -load_cgso*ag0;
+          gcgmbb = -sd_BSIM4cgbo*ag0;
+          gcdgmb = gcgmdb;
+          gcsgmb = gcgmsb;
+          gcbgmb = gcgmbb;
+          gcgbb = -(0+0+0);
+          qgmb = sd_BSIM4cgbo*vgmb;
+          qgmid = qgdo+qgso+qgmb;
+          qbulk = qbulk - (qgmb);
+          qsrc = -(qgate+qgmid+qbulk+qdrn);
+        end else begin
+          gcgbb = -(0+0+0);
+          gcbgmb = 0.0;
+          gcsgmb = gcbgmb;
+          gcdgmb = gcsgmb;
+          qgb = sd_BSIM4cgbo*vgb;
+          qgate = qgate + (qgdo+qgso+qgb);
+          qbulk = qbulk - (qgb);
+          qsrc = -(qgate+qbulk+qdrn);
+        end
+        if (!i_BSIM4rbodyMod) begin
+          gcdbb = -(0+0+0+gcdgmb);
+          gcsbb = -(0+0+0+gcsgmb);
+          gcdbdb = 0.0;
+          gcsbsb = 0.0;
+        end else begin
+          gcdbb = -(BSIM4cddb+BSIM4cdgb+BSIM4cdsb)*ag0;
+          gcsbb = -(0+0+0+gcsgmb)+BSIM4capbs*ag0;
+          gcdbdb = -BSIM4capbd*ag0;
+          gcsbsb = -BSIM4capbs*ag0;
+        end
+        gcbbb = -(0+0+0+gcbgmb);
+        ggts = 0.0;
+        ggtb = ggts;
+        ggtd = ggtb;
+        ggtg = ggtd;
+        sxpart = 0.6;
+        dxpart = 0.4;
+        ddxpart_dVs = 0.0;
+        ddxpart_dVb = ddxpart_dVs;
+        ddxpart_dVg = ddxpart_dVb;
+        ddxpart_dVd = ddxpart_dVg;
+        dsxpart_dVs = 0.0;
+        dsxpart_dVb = dsxpart_dVs;
+        dsxpart_dVg = dsxpart_dVb;
+        dsxpart_dVd = dsxpart_dVg;
+      end else begin
+        qcheq = BSIM4qchqs;
+        CoxWL = BSIM4coxe*BSIM4weffCV*nf*BSIM4leffCV;
+        load_T0 = load_qdef*ScalingFactor/CoxWL;
+        BSIM4gtg = load_T0*BSIM4gcrgg;
+        ggtg = BSIM4gtg;
+        BSIM4gtd = load_T0*BSIM4gcrgd;
+        ggtd = BSIM4gtd;
+        BSIM4gts = load_T0*BSIM4gcrgs;
+        ggts = BSIM4gts;
+        BSIM4gtb = load_T0*BSIM4gcrgb;
+        ggtb = BSIM4gtb;
+        if (abs(qcheq)<=1.0e-5*CoxWL) begin
+          if (xpart<0.5) begin
+            dxpart = 0.4;
+          end else if (xpart>0.5) begin
+            dxpart = 0.0;
+          end else begin
+            dxpart = 0.5;
+          end
+          ddxpart_dVs = 0.0;
+          ddxpart_dVb = ddxpart_dVs;
+          ddxpart_dVg = ddxpart_dVb;
+          ddxpart_dVd = ddxpart_dVg;
+        end else begin
+          dxpart = qdrn/qcheq;
+          Cdd = BSIM4cddb;
+          Csd = -(BSIM4cgdb+BSIM4cddb+BSIM4cbdb);
+          ddxpart_dVd = (Cdd-dxpart*(Cdd+Csd))/qcheq;
+          Cdg = BSIM4cdgb;
+          Csg = -(BSIM4cggb+BSIM4cdgb+BSIM4cbgb);
+          ddxpart_dVg = (Cdg-dxpart*(Cdg+Csg))/qcheq;
+          Cds = BSIM4cdsb;
+          Css = -(BSIM4cgsb+BSIM4cdsb+BSIM4cbsb);
+          ddxpart_dVs = (Cds-dxpart*(Cds+Css))/qcheq;
+          ddxpart_dVb = -(ddxpart_dVd+ddxpart_dVg+ddxpart_dVs);
+        end
+        sxpart = 1.0-dxpart;
+        dsxpart_dVd = -ddxpart_dVd;
+        dsxpart_dVg = -ddxpart_dVg;
+        dsxpart_dVs = -ddxpart_dVs;
+        dsxpart_dVb = -(dsxpart_dVd+dsxpart_dVg+dsxpart_dVs);
+        if (i_BSIM4rgateMod==3) begin
+          gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
+          gcgmdb = -load_cgdo*ag0;
+          gcgmsb = -load_cgso*ag0;
+          gcgmbb = -sd_BSIM4cgbo*ag0;
+          gcdgmb = gcgmdb;
+          gcsgmb = gcgmsb;
+          gcbgmb = gcgmbb;
+          gcgbb = 0.0;
+          qgmb = sd_BSIM4cgbo*vgmb;
+          qgmid = qgdo+qgso+qgmb;
+          qgate = 0.0;
+          qbulk = -qgmb;
+          qdrn = -qgdo;
+          qsrc = -(qgmid+qbulk+qdrn);
+        end else begin
+          gcgbb = -sd_BSIM4cgbo*ag0;
+          gcbgmb = 0.0;
+          gcsgmb = gcbgmb;
+          gcdgmb = gcsgmb;
+          qgb = sd_BSIM4cgbo*vgb;
+          qgate = qgdo+qgso+qgb;
+          qbulk = -qgb;
+          qdrn = -qgdo;
+          qsrc = -(qgate+qbulk+qdrn);
+        end
+        if (!i_BSIM4rbodyMod) begin
+          gcdbb = -(0+0+gcdgmb);
+          gcsbb = -(0+0+gcsgmb);
+          gcdbdb = 0.0;
+          gcsbsb = 0.0;
+        end else begin
+          gcsbb = 0;
+          gcdbb = gcsbb;
+          gcdbdb = -BSIM4capbd*ag0;
+          gcsbsb = -BSIM4capbs*ag0;
+        end
+        gcbbb = -(0+0+0+gcbgmb);
+      end
+    end else if (i_BSIM4trnqsMod==0) begin
+      qsrc = qdrn-qgso;
+      if (i_BSIM4rgateMod==3) begin
+        gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
+        gcgmdb = -load_cgdo*ag0;
+        gcgmsb = -load_cgso*ag0;
+        gcgmbb = -sd_BSIM4cgbo*ag0;
+        gcdgmb = gcgmdb;
+        gcsgmb = gcgmsb;
+        gcbgmb = gcgmbb;
+        gcgbb = -(0+0+0);
+        qgmb = sd_BSIM4cgbo*vgmb;
+        qgmid = qgdo+qgso+qgmb;
+        qbulk = qbulk - (qgmb);
+        qdrn = -(qgate+qgmid+qbulk+qsrc);
+      end else begin
+        gcgbb = -(0+0+0);
+        gcbgmb = 0.0;
+        gcsgmb = gcbgmb;
+        gcdgmb = gcsgmb;
+        qgb = sd_BSIM4cgbo*vgb;
+        qgate = qgate + (qgdo+qgso+qgb);
+        qbulk = qbulk - (qgb);
+        qdrn = -(qgate+qbulk+qsrc);
+      end
+      if (!i_BSIM4rbodyMod) begin
+        gcdbb = -(0+0+0+gcdgmb);
+        gcsbb = -(0+0+0+gcsgmb);
+        gcdbdb = 0.0;
+        gcsbsb = 0.0;
+      end else begin
+        gcdbb = -(0+0+0+gcdgmb)+BSIM4capbd*ag0;
+        gcsbb = -(BSIM4cddb+BSIM4cdgb+BSIM4cdsb)*ag0;
+        gcdbdb = -BSIM4capbd*ag0;
+        gcsbsb = -BSIM4capbs*ag0;
+      end
+      gcbbb = -(0+0+0+gcbgmb);
+      ggts = 0.0;
+      ggtb = ggts;
+      ggtd = ggtb;
+      ggtg = ggtd;
+      sxpart = 0.4;
+      dxpart = 0.6;
+      ddxpart_dVs = 0.0;
+      ddxpart_dVb = ddxpart_dVs;
+      ddxpart_dVg = ddxpart_dVb;
+      ddxpart_dVd = ddxpart_dVg;
+      dsxpart_dVs = 0.0;
+      dsxpart_dVb = dsxpart_dVs;
+      dsxpart_dVg = dsxpart_dVb;
+      dsxpart_dVd = dsxpart_dVg;
+    end else begin
+      qcheq = BSIM4qchqs;
+      CoxWL = BSIM4coxe*BSIM4weffCV*nf*BSIM4leffCV;
+      load_T0 = load_qdef*ScalingFactor/CoxWL;
+      BSIM4gtg = load_T0*BSIM4gcrgg;
+      ggtg = BSIM4gtg;
+      BSIM4gts = load_T0*BSIM4gcrgd;
+      ggts = BSIM4gts;
+      BSIM4gtd = load_T0*BSIM4gcrgs;
+      ggtd = BSIM4gtd;
+      BSIM4gtb = load_T0*BSIM4gcrgb;
+      ggtb = BSIM4gtb;
+      if (abs(qcheq)<=1.0e-5*CoxWL) begin
+        if (xpart<0.5) begin
+          sxpart = 0.4;
+        end else if (xpart>0.5) begin
+          sxpart = 0.0;
+        end else begin
+          sxpart = 0.5;
+        end
+        dsxpart_dVs = 0.0;
+        dsxpart_dVb = dsxpart_dVs;
+        dsxpart_dVg = dsxpart_dVb;
+        dsxpart_dVd = dsxpart_dVg;
+      end else begin
+        sxpart = qdrn/qcheq;
+        Css = BSIM4cddb;
+        Cds = -(BSIM4cgdb+BSIM4cddb+BSIM4cbdb);
+        dsxpart_dVs = (Css-sxpart*(Css+Cds))/qcheq;
+        Csg = BSIM4cdgb;
+        Cdg = -(BSIM4cggb+BSIM4cdgb+BSIM4cbgb);
+        dsxpart_dVg = (Csg-sxpart*(Csg+Cdg))/qcheq;
+        Csd = BSIM4cdsb;
+        Cdd = -(BSIM4cgsb+BSIM4cdsb+BSIM4cbsb);
+        dsxpart_dVd = (Csd-sxpart*(Csd+Cdd))/qcheq;
+        dsxpart_dVb = -(dsxpart_dVd+dsxpart_dVg+dsxpart_dVs);
+      end
+      dxpart = 1.0-sxpart;
+      ddxpart_dVd = -dsxpart_dVd;
+      ddxpart_dVg = -dsxpart_dVg;
+      ddxpart_dVs = -dsxpart_dVs;
+      ddxpart_dVb = -(ddxpart_dVd+ddxpart_dVg+ddxpart_dVs);
+      if (i_BSIM4rgateMod==3) begin
+        gcgmgmb = (load_cgdo+load_cgso+sd_BSIM4cgbo)*ag0;
+        gcgmdb = -load_cgdo*ag0;
+        gcgmsb = -load_cgso*ag0;
+        gcgmbb = -sd_BSIM4cgbo*ag0;
+        gcdgmb = gcgmdb;
+        gcsgmb = gcgmsb;
+        gcbgmb = gcgmbb;
+        gcgbb = 0.0;
+        qgmb = sd_BSIM4cgbo*vgmb;
+        qgmid = qgdo+qgso+qgmb;
+        qgate = 0.0;
+        qbulk = -qgmb;
+        qdrn = -qgdo;
+        qsrc = -qgso;
+      end else begin
+        gcgbb = -sd_BSIM4cgbo*ag0;
+        gcbgmb = 0.0;
+        gcsgmb = gcbgmb;
+        gcdgmb = gcsgmb;
+        qgb = sd_BSIM4cgbo*vgb;
+        qgate = qgdo+qgso+qgb;
+        qbulk = -qgb;
+        qdrn = -qgdo;
+        qsrc = -qgso;
+      end
+      if (!i_BSIM4rbodyMod) begin
+        gcdbb = -(0+0+gcdgmb);
+        gcsbb = -(0+0+gcsgmb);
+        gcdbdb = 0.0;
+        gcsbsb = 0.0;
+      end else begin
+        gcsbb = 0;
+        gcdbb = gcsbb;
+        gcdbdb = -BSIM4capbd*ag0;
+        gcsbsb = -BSIM4capbs*ag0;
+      end
+      gcbbb = -(0+0+0+gcbgmb);
+    end
+    if (i_BSIM4trnqsMod) begin
+      BSIM4qcdump = load_qdef*ScalingFactor;
+      geq = 0;
+      BSIM4cqcdump = ddt(BSIM4qcdump);
+      ceq = BSIM4cqcdump;
+    end
+    BSIM4qg = qgate;
+    BSIM4qd = qdrn-BSIM4qbd;
+    BSIM4qs = qsrc-BSIM4qbs;
+    if (i_BSIM4rgateMod==3) begin
+      BSIM4qgmid = qgmid;
+    end
+    if (!i_BSIM4rbodyMod) begin
+      BSIM4qb = qbulk+BSIM4qbd+BSIM4qbs;
+    end else begin
+      BSIM4qb = qbulk;
+    end
+    geq = 0;
+    BSIM4cqb = ddt(BSIM4qb);
+    ceq = BSIM4cqb;
+    geq = 0;
+    BSIM4cqg = ddt(BSIM4qg);
+    ceq = BSIM4cqg;
+    geq = 0;
+    BSIM4cqd = ddt(BSIM4qd);
+    ceq = BSIM4cqd;
+    if (i_BSIM4rgateMod==3) begin
+      geq = 0;
+      BSIM4cqgmid = ddt(BSIM4qgmid);
+      ceq = BSIM4cqgmid;
+    end
+    if (i_BSIM4rbodyMod) begin
+      geq = 0;
+      BSIM4cqbs = ddt(BSIM4qbs);
+      ceq = BSIM4cqbs;
+      geq = 0;
+      BSIM4cqbd = ddt(BSIM4qbd);
+      ceq = BSIM4cqbd;
+    end
+    cqgate = BSIM4cqg;
+    cqbody = BSIM4cqb;
+    cqdrn = BSIM4cqd;
+    ceqqg = cqgate-0*vgb+0*vbd+0*load_vbs;
+    ceqqd = cqdrn;
+    ceqqb = cqbody;
+    if (i_BSIM4rgateMod==3) begin
+      ceqqgmid = BSIM4cqgmid;
+    end else begin
+      ceqqgmid = 0.0;
+    end
+    if (i_BSIM4rbodyMod) begin
+      ceqqjs = BSIM4cqbs;
+      ceqqjd = BSIM4cqbd;
+    end
+    if (i_BSIM4trnqsMod) begin
+      load_T0 = 0;
+      ceqqg = ceqqg + (load_T0);
+      load_T1 = 0;
+      ceqqd = ceqqd - (dxpart*load_T0);
+      cqdef = BSIM4cqcdump-0*load_qdef;
+      cqcheq = BSIM4cqcheq-(0*vgb-0*vbd-0*load_vbs)+load_T0;
+    end
+    if (BSIM4mode>=0) begin
+      Gm = BSIM4gm;
+      Gmbs = BSIM4gmbs;
+      FwdSum = Gm+Gmbs;
+      RevSum = 0.0;
+      ceqdrn = BSIM4type*cdrain;
+      ceqbd = BSIM4type*(BSIM4csub+BSIM4Igidl-(BSIM4gbds+BSIM4ggidld)*load_vds-BSIM4ggidlg*load_vgs-BSIM4ggidlb*load_vbs);
+      ceqbs = BSIM4type*(BSIM4Igisl+BSIM4ggisls*load_vds-BSIM4ggislg*vgd-BSIM4ggislb*vbd);
+      gbbdp = -BSIM4gbds;
+      gbbsp = BSIM4gbds+BSIM4gbgs+BSIM4gbbs;
+      gbdpg = BSIM4gbgs;
+      gbdpdp = BSIM4gbds;
+      gbdpb = BSIM4gbbs;
+      gbdpsp = -(gbdpg+gbdpdp+gbdpb);
+      gbspg = 0.0;
+      gbspdp = 0.0;
+      gbspb = 0.0;
+      gbspsp = 0.0;
+      if (BSIM4igcMod) begin
+        gIstotg = BSIM4gIgsg+BSIM4gIgcsg;
+        gIstotd = BSIM4gIgcsd;
+        gIstots = BSIM4gIgss+BSIM4gIgcss;
+        gIstotb = BSIM4gIgcsb;
+        Istoteq = BSIM4type*(BSIM4Igs+BSIM4Igcs-BSIM4gIgcsd*load_vds-BSIM4gIgcsb*load_vbs);
+        gIdtotg = BSIM4gIgdg+BSIM4gIgcdg;
+        gIdtotd = BSIM4gIgdd+BSIM4gIgcdd;
+        gIdtots = BSIM4gIgcds;
+        gIdtotb = BSIM4gIgcdb;
+        Idtoteq = BSIM4type*(BSIM4Igd+BSIM4Igcd-BSIM4gIgdg*vgd-BSIM4gIgcdg*load_vgs-BSIM4gIgcdd*load_vds-BSIM4gIgcdb*load_vbs);
+      end else begin
+        Istoteq = 0.0;
+        gIstotb = Istoteq;
+        gIstots = gIstotb;
+        gIstotd = gIstots;
+        gIstotg = gIstotd;
+        Idtoteq = 0.0;
+        gIdtotb = Idtoteq;
+        gIdtots = gIdtotb;
+        gIdtotd = gIdtots;
+        gIdtotg = gIdtotd;
+      end
+      if (BSIM4igbMod) begin
+        gIbtotg = BSIM4gIgbg;
+        gIbtotd = BSIM4gIgbd;
+        gIbtots = BSIM4gIgbs;
+        gIbtotb = BSIM4gIgbb;
+        Ibtoteq = BSIM4type*(BSIM4Igb-BSIM4gIgbg*load_vgs-BSIM4gIgbd*load_vds-BSIM4gIgbb*load_vbs);
+      end else begin
+        Ibtoteq = 0.0;
+        gIbtotb = Ibtoteq;
+        gIbtots = gIbtotb;
+        gIbtotd = gIbtots;
+        gIbtotg = gIbtotd;
+      end
+      if (BSIM4igcMod!=0||BSIM4igbMod!=0) begin
+        gIgtotg = gIstotg+gIdtotg+gIbtotg;
+        gIgtotd = gIstotd+gIdtotd+gIbtotd;
+        gIgtots = gIstots+gIdtots+gIbtots;
+        gIgtotb = gIstotb+gIdtotb+gIbtotb;
+        Igtoteq = Istoteq+Idtoteq+Ibtoteq;
+      end else begin
+        Igtoteq = 0.0;
+        gIgtotb = Igtoteq;
+        gIgtots = gIgtotb;
+        gIgtotd = gIgtots;
+        gIgtotg = gIgtotd;
+      end
+      if (i_BSIM4rgateMod==2) begin
+        load_T0 = vges-load_vgs;
+      end else if (i_BSIM4rgateMod==3) begin
+        load_T0 = vgms-load_vgs;
+      end
+      if (i_BSIM4rgateMod>1) begin
+        gcrgd = BSIM4gcrgd*load_T0;
+        gcrgg = BSIM4gcrgg*load_T0;
+        gcrgs = BSIM4gcrgs*load_T0;
+        gcrgb = BSIM4gcrgb*load_T0;
+        ceqgcrg = 0;
+        gcrgg = gcrgg - (BSIM4gcrg);
+        load_gcrg = BSIM4gcrg;
+      end else begin
+        gcrgb = 0.0;
+        gcrgs = gcrgb;
+        gcrgg = gcrgs;
+        gcrgd = gcrgg;
+        load_gcrg = gcrgd;
+        ceqgcrg = 0;
+      end
+    end else begin
+      Gm = -BSIM4gm;
+      Gmbs = -BSIM4gmbs;
+      FwdSum = 0.0;
+      RevSum = -(Gm+Gmbs);
+      ceqdrn = -BSIM4type*cdrain;
+      ceqbs = BSIM4type*(BSIM4csub+BSIM4Igisl+(BSIM4gbds+BSIM4ggisls)*load_vds-BSIM4ggislg*vgd-BSIM4ggislb*vbd);
+      ceqbd = BSIM4type*(BSIM4Igidl-BSIM4ggidld*load_vds-BSIM4ggidlg*load_vgs-BSIM4ggidlb*load_vbs);
+      gbbsp = -BSIM4gbds;
+      gbbdp = BSIM4gbds+BSIM4gbgs+BSIM4gbbs;
+      gbdpg = 0.0;
+      gbdpsp = 0.0;
+      gbdpb = 0.0;
+      gbdpdp = 0.0;
+      gbspg = BSIM4gbgs;
+      gbspsp = BSIM4gbds;
+      gbspb = BSIM4gbbs;
+      gbspdp = -(gbspg+gbspsp+gbspb);
+      if (BSIM4igcMod) begin
+        gIstotg = BSIM4gIgsg+BSIM4gIgcdg;
+        gIstotd = BSIM4gIgcds;
+        gIstots = BSIM4gIgss+BSIM4gIgcdd;
+        gIstotb = BSIM4gIgcdb;
+        Istoteq = BSIM4type*(BSIM4Igs+BSIM4Igcd-BSIM4gIgsg*load_vgs-BSIM4gIgcdg*vgd+BSIM4gIgcdd*load_vds-BSIM4gIgcdb*vbd);
+        gIdtotg = BSIM4gIgdg+BSIM4gIgcsg;
+        gIdtotd = BSIM4gIgdd+BSIM4gIgcss;
+        gIdtots = BSIM4gIgcsd;
+        gIdtotb = BSIM4gIgcsb;
+        Idtoteq = BSIM4type*(BSIM4Igd+BSIM4Igcs-(BSIM4gIgdg+BSIM4gIgcsg)*vgd+BSIM4gIgcsd*load_vds-BSIM4gIgcsb*vbd);
+      end else begin
+        Istoteq = 0.0;
+        gIstotb = Istoteq;
+        gIstots = gIstotb;
+        gIstotd = gIstots;
+        gIstotg = gIstotd;
+        Idtoteq = 0.0;
+        gIdtotb = Idtoteq;
+        gIdtots = gIdtotb;
+        gIdtotd = gIdtots;
+        gIdtotg = gIdtotd;
+      end
+      if (BSIM4igbMod) begin
+        gIbtotg = BSIM4gIgbg;
+        gIbtotd = BSIM4gIgbs;
+        gIbtots = BSIM4gIgbd;
+        gIbtotb = BSIM4gIgbb;
+        Ibtoteq = BSIM4type*(BSIM4Igb-BSIM4gIgbg*vgd+BSIM4gIgbd*load_vds-BSIM4gIgbb*vbd);
+      end else begin
+        Ibtoteq = 0.0;
+        gIbtotb = Ibtoteq;
+        gIbtots = gIbtotb;
+        gIbtotd = gIbtots;
+        gIbtotg = gIbtotd;
+      end
+      if (BSIM4igcMod!=0||BSIM4igbMod!=0) begin
+        gIgtotg = gIstotg+gIdtotg+gIbtotg;
+        gIgtotd = gIstotd+gIdtotd+gIbtotd;
+        gIgtots = gIstots+gIdtots+gIbtots;
+        gIgtotb = gIstotb+gIdtotb+gIbtotb;
+        Igtoteq = Istoteq+Idtoteq+Ibtoteq;
+      end else begin
+        Igtoteq = 0.0;
+        gIgtotb = Igtoteq;
+        gIgtots = gIgtotb;
+        gIgtotd = gIgtots;
+        gIgtotg = gIgtotd;
+      end
+      if (i_BSIM4rgateMod==2) begin
+        load_T0 = vges-load_vgs;
+      end else if (i_BSIM4rgateMod==3) begin
+        load_T0 = vgms-load_vgs;
+      end
+      if (i_BSIM4rgateMod>1) begin
+        gcrgd = BSIM4gcrgs*load_T0;
+        gcrgg = BSIM4gcrgg*load_T0;
+        gcrgs = BSIM4gcrgd*load_T0;
+        gcrgb = BSIM4gcrgb*load_T0;
+        ceqgcrg = 0;
+        gcrgg = gcrgg - (BSIM4gcrg);
+        load_gcrg = BSIM4gcrg;
+      end else begin
+        gcrgb = 0.0;
+        gcrgs = gcrgb;
+        gcrgg = gcrgs;
+        gcrgd = gcrgg;
+        load_gcrg = gcrgd;
+        ceqgcrg = 0;
+      end
+    end
+    if (BSIM4rdsMod==1) begin
+      ceqgstot = BSIM4type*(BSIM4gstotd*load_vds+BSIM4gstotg*load_vgs+BSIM4gstotb*load_vbs);
+      gstot = BSIM4gstot;
+      gstotd = BSIM4gstotd;
+      gstotg = BSIM4gstotg;
+      gstots = BSIM4gstots-gstot;
+      gstotb = BSIM4gstotb;
+      ceqgdtot = -BSIM4type*(BSIM4gdtotd*load_vds+BSIM4gdtotg*load_vgs+BSIM4gdtotb*load_vbs);
+      gdtot = BSIM4gdtot;
+      gdtotd = BSIM4gdtotd-gdtot;
+      gdtotg = BSIM4gdtotg;
+      gdtots = BSIM4gdtots;
+      gdtotb = BSIM4gdtotb;
+    end else begin
+      ceqgstot = 0.0;
+      gstotb = ceqgstot;
+      gstots = gstotb;
+      gstotg = gstots;
+      gstotd = gstotg;
+      gstot = gstotd;
+      ceqgdtot = 0.0;
+      gdtotb = ceqgdtot;
+      gdtots = gdtotb;
+      gdtotg = gdtots;
+      gdtotd = gdtotg;
+      gdtot = gdtotd;
+    end
+    if (BSIM4type>0) begin
+      ceqjs = BSIM4cbs;
+      ceqjd = BSIM4cbd;
+    end else begin
+      ceqjs = -BSIM4cbs;
+      ceqjd = -BSIM4cbd;
+      ceqqg = -ceqqg;
+      ceqqd = -ceqqd;
+      ceqqb = -ceqqb;
+      ceqgcrg = -ceqgcrg;
+      if (i_BSIM4trnqsMod) begin
+        cqdef = -cqdef;
+        cqcheq = -cqcheq;
+      end
+      if (i_BSIM4rbodyMod) begin
+        ceqqjs = -ceqqjs;
+        ceqqjd = -ceqqjd;
+      end
+      if (i_BSIM4rgateMod==3) begin
+        ceqqgmid = -ceqqgmid;
+      end
+    end
+    if (!(i_BSIM4rgateMod==2)) begin
+      if (i_BSIM4rgateMod==3) begin
+
+      end
+    end
+    if (!!i_BSIM4rbodyMod) begin
+
+    end
+    if (BSIM4rdsMod) begin
+
+    end
+    if (i_BSIM4trnqsMod) begin
+
+    end
+    if (!i_BSIM4rbodyMod) begin
+      gjbd = BSIM4gbd;
+      gjbs = BSIM4gbs;
+    end else begin
+      gjbs = 0.0;
+      gjbd = gjbs;
+    end
+    if (!BSIM4rdsMod) begin
+      gdpr = BSIM4drainConductance;
+      gspr = BSIM4sourceConductance;
+    end else begin
+      gspr = 0.0;
+      gdpr = gspr;
+    end
+    geltd = BSIM4grgeltd;
+    load_T1 = 0;
+    if (!(i_BSIM4rgateMod==1)) begin
+      if (!(i_BSIM4rgateMod==2)) begin
+        if (!(i_BSIM4rgateMod==3)) begin
+
+        end
+      end
+    end
+    if (BSIM4rdsMod) begin
+
+    end
+    ggidld = BSIM4ggidld;
+    ggidlg = BSIM4ggidlg;
+    ggidlb = BSIM4ggidlb;
+    ggislg = BSIM4ggislg;
+    ggisls = BSIM4ggisls;
+    ggislb = BSIM4ggislb;
+    if (i_BSIM4rbodyMod) begin
+
+    end
+    if (i_BSIM4trnqsMod) begin
+
+    end
+    
+    // Residuals
+    I(d) <+ gdpr*V(d, d_int)+gdtot*V(d)+gdtotb*V(b_int)+gdtotd*V(d_int)+gdtotg*V(g_int)+gdtots*V(s_int)+ceqgdtot;
+    I(g) <+ geltd*V(g, gmid_int)+geltd*V(g, g_int)+ceqgcrg;
+    I(s) <+ gspr*V(s, s_int)+gstot*V(s)+gstotb*V(b_int)+gstotd*V(d_int)+gstotg*V(g_int)+gstots*V(s_int)+-ceqgstot;
+    I(b) <+ BSIM4grbdb*V(b, db_int)+BSIM4grbpb*V(b, b_int)+BSIM4grbsb*V(b, sb_int);
+    I(d_int) <+ gIdtotb*-V(b_int)+gIdtotd*-V(d_int)+gIdtotg*-V(g_int)+gIdtots*-V(s_int)+gcdbb*V(b_int)+gdpr*V(d_int, d)+gdtot*-V(d)+gdtotb*-V(b_int)+gdtotd*-V(d_int)+gdtotg*-V(g_int)+gdtots*-V(s_int)+ggidlb*V(b_int, s_int)+ggidld*V(d_int, s_int)+ggidlg*V(g_int, s_int)+gjbd*-V(b_int)+-(ceqjd-ceqbd+ceqgdtot-ceqdrn-ceqqd+Idtoteq);
+    I(s_int) <+ gIstotb*-V(b_int)+gIstotd*-V(d_int)+gIstots*-V(s_int)+gcsbb*V(b_int)+gcsgmb*V(gmid_int)+ggislb*V(b_int, d_int)+ggislg*V(g_int, d_int)+ggisls*V(s_int, d_int)+gjbs*-V(b_int)+gspr*V(s_int, s)+gstot*-V(s)+gstotb*-V(b_int)+gstotd*-V(d_int)+gstotg*-V(g_int)+gstots*-V(s_int)+(-(ceqdrn-ceqbs+ceqjs+ceqqg+ceqqb+ceqqd+ceqqgmid-ceqgstot+Istoteq)+-(ceqdrn-ceqbs+ceqjs+ceqqd+ceqqg+ceqqb+ceqqjd+ceqqjs+ceqqgmid-ceqgstot+Istoteq));
+    I(g_int) <+ gIgtotb*(4*V(b_int))+gIgtotd*(4*V(d_int))+gIgtotg*(4*V(g_int))+gIgtots*(4*V(s_int))+gcgbb*(4*V(b_int))+geltd*V(g_int, g)+(ceqqg-ceqgcrg+Igtoteq);
+    I(gmid_int) <+ gcgmbb*V(b_int)+geltd*V(gmid_int, g)+(ceqqgmid+ceqgcrg);
+    I(db_int) <+ BSIM4grbdb*V(db_int, b)+BSIM4grbpd*V(db_int, b_int)+(ceqjd+ceqqjd);
+    I(b_int) <+ BSIM4grbpb*V(b_int, b)+BSIM4grbpd*V(b_int, db_int)+BSIM4grbps*V(b_int, sb_int)+gIbtotb*-V(b_int)+gIbtotd*-V(d_int)+gIbtotg*-V(g_int)+gIbtots*-V(s_int)+gcbbb*V(b_int)+ggidlb*V(s_int, b_int)+ggidld*V(s_int, d_int)+ggidlg*V(s_int, g_int)+ggislb*V(d_int, b_int)+ggislg*V(d_int, g_int)+ggisls*V(d_int, s_int)+gjbd*V(b_int, d_int)+gjbs*V(b_int, s_int)+(-(ceqbd+ceqbs-ceqjd-ceqjs-ceqqb+Ibtoteq)+-(ceqbd+ceqbs-ceqqb+Ibtoteq));
+    I(sb_int) <+ BSIM4grbps*V(sb_int, b_int)+BSIM4grbsb*V(sb_int, b)+(ceqjs+ceqqjs);
+    I(q_int) <+ -(cqcheq-cqdef);
 
     // Instance opvar computation
     gmbs = BSIM4gmbs;

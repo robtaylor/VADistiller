@@ -398,21 +398,44 @@ appropriate for simulating circuits with many transistors.
 [#state,BSIM4vses#] = [#mod,BSIM4type#] * $limit(V(s, s_int), DEVlimitOldGet);
 [#state,BSIM4vdes#] = [#mod,BSIM4type#] * $limit(V(d, s_int), DEVlimitOldGet);
 
-[#inst,BSIM3von#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] - [#b4sd,BSIM3k1#] * [#b4sd,BSIM3sqrtPhi#];
+/* Previous values copmputed from stored previous values */
+[#load,0,vgdo#] = [#state,BSIM4vgs#] - [#state,BSIM4vds#];
+[#load,0,vgedo#] = [#state,BSIM4vges#] - [#state,BSIM4vds#];
+[#load,0,vgmdo#] = [#state,BSIM4vgms#] - [#state,BSIM4vds#];
+
+/* Current unlimited values computed from values obtain from RHS */
+[#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
+[#load,0,vdbd#] = [#load,0,vdbs#] - [#load,0,vds#];
+[#load,0,vgd#] = [#load,0,vgs#] - [#load,0,vds#];
+[#load,0,vged#] = [#load,0,vges#] - [#load,0,vds#];
+[#load,0,vgmd#] = [#load,0,vgms#] - [#load,0,vds#];
+
+[#inst,BSIM4von#] = [#mod,BSIM4type#] * [#inst,BSIM4vth0#];
         """, 
         # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
-    [#load,0,vbs#] = 0;
-    [#load,0,vgs#] = [#mod,BSIM3type#] * [#inst,BSIM3vth0#] + 0.1;
     [#load,0,vds#] = 0.1;
-    [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
+    [#load,0,vdes#] = 0.11;
+    [#load,0,vses#] = -0.01;
+    [#load,0,vgs#] = [#mod,BSIM4type#] * [#inst,BSIM4vth0#] + 0.1;
+    [#load,0,vges#] = [#mod,BSIM4type#] * [#inst,BSIM4vth0#] + 0.1;
+    [#load,0,vgms#] = [#mod,BSIM4type#] * [#inst,BSIM4vth0#] + 0.1;
+    [#load,0,vbs#] = 0;
+    [#load,0,vdbs#] = 0;
+    [#load,0,vsbs#] = 0;
 end
-[#load,0,vgs#] = [#mod,BSIM3type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vds#] = [#mod,BSIM3type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vds#], [#load,0,limited#]);
-[#load,0,vbs#] = [#mod,BSIM3type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vbs#], [#load,0,limited#]);
-[#load,0,vbd#] = [#mod,BSIM3type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,BSIM3type#] * [#load,0,vbd#], [#load,0,limited#]);
+
+[#load,0,vgs#] = [#mod,BSIM4type#] * $limit(V(g_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,BSIM4type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vbs#] = [#mod,BSIM4type#] * $limit(V(b_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vbs#], [#load,0,limited#]);
+[#load,0,vges#] = [#mod,BSIM4type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vges#], [#load,0,limited#]);
+[#load,0,vgms#] = [#mod,BSIM4type#] * $limit(V(gmid_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vgms#], [#load,0,limited#]);
+[#load,0,vdbs#] = [#mod,BSIM4type#] * $limit(V(db_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vdbs#], [#load,0,limited#]);
+[#load,0,vsbs#] = [#mod,BSIM4type#] * $limit(V(sb_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vsbs#], [#load,0,limited#]);
+[#load,0,vses#] = [#mod,BSIM4type#] * $limit(V(s_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vses#], [#load,0,limited#]);
+[#load,0,vdes#] = [#mod,BSIM4type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vdes#], [#load,0,limited#]);
         """, 
     }, 
     # Output code segments (ast_tag, function_name)
