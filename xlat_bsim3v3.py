@@ -1163,9 +1163,7 @@ def customize(dstl, config):
             node.name in names
         ):
             p.replace(c_ast.Constant("double", "0"))
-    # TODO: must remove acnqs because it is not used 
-    #       AC delay -(j tau omega) can only be implemented with absdelay()
-
+    
     # In noise function we have 
     #  Swi = T10 / T11 * here->BSIM3cd * here->BSIM3cd;
     #  T1 = Swi + Ssi;
