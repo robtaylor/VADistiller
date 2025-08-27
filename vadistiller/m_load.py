@@ -1192,6 +1192,12 @@ class LoadMixin:
         
         # Translate output
         self._process_messages(load_func)
+
+        # Compact so that goto handling will stand a better chance
+        transform.compact(load_func)
+
+        # print(compiler.dump_c(load_func))
+        # 1/0
         
         # Check if labels are reachable
         self._check_label_reachability(load_func)

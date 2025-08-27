@@ -210,6 +210,9 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             # For BSIM4trnqsMod or BSIM4acnqsMod the NIintegrate() is called conditionally
             # Make it unconditional
             # Handle initialization of BSIM4qcheq because ddt() is always applied
+            # if (ByPass) goto finished1; is a kludge that forces the pycparser to 
+            # keep label finished1 (labels without gotos to them are dropped). 
+            # Later due to false constant condition (ByPass=0) the if will be dropped. 
             (
 """
             if ((here->BSIM4trnqsMod) || (here->BSIM4acnqsMod))
@@ -255,7 +258,10 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
                 if (ckt->CKTmode & MODEINITTRAN)
                     *(ckt->CKTstate1 + here->BSIM4qcheq) = *(ckt->CKTstate0 + here->BSIM4qcheq);
                 
-            } else {
+            } 
+            if (ByPass) goto finished1;
+            finished1:
+            if (!here->BSIM4trnqsMod) {
                 *(ckt->CKTstate0 + here->BSIM4qcheq) = 0;
             }
 
@@ -1422,14 +1428,22 @@ def customize(dstl, config):
     # A jump to line850 happens only on bypass. 
     # Immediately before line850 there is a jump to line860. 
     # Therefore this code is dead. 
-    # Remove jump to line860 (this is now the next line after goto). 
     transform.remove_between_labels(lfunc, "line850", "line860")
+    # Remove jump to line860 (this is now the next line after goto). 
     transform.remove_gotos(lfunc, "line860")
 
-    # Jump to finished jumps from if block to end of if-else if-else chain. 
-    # Remove it because it has no effect. 
-    transform.remove_gotos(lfunc, "finished")
-
+    # Do not remove "goto finished" because it skips a part of code 
+    # when xpart<0 (undocumented in bsim_4.8.2 manual)
+    # We are going to retarget it a few lines earlier to finished1 
+    # so that ddt() will remain unconditional. 
+    
+    # Retarget goto finished to new target label finished1
+    pat = compiler.ccblk("goto finished;")
+    for n, p, _ in astlib.Hierarchy(lfunc).matches(
+        node=pat
+    ):
+        n.name = "finished1"
+    
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
 

@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-67-gefa39ba29
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-08-27 11:02:21 UTC
+// Date         : 2025-08-27 12:31:28 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -2345,6 +2345,8 @@ module sp_bsim4v8(d, g, s, b);
   real load_epssub;
   real load_toxe;
   real load_epsrox;
+  integer finished1 = 0;
+  integer goto_destination = -1;
 
   // Device noise locals
 
@@ -7972,6 +7974,7 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4cqsb = BSIM4cqgb;
       BSIM4cqdb = BSIM4cqsb;
       BSIM4gtau = 0.0;
+      goto_destination = finished1;
     end else if (BSIM4capMod==0) begin
       if (Vbseff<0.0) begin
         VbseffCV = Vbs;
@@ -8622,32 +8625,36 @@ module sp_bsim4v8(d, g, s, b);
         BSIM4cbdb = Cbd;
       end
     end
-    BSIM4csgb = -BSIM4cggb-BSIM4cdgb-BSIM4cbgb;
-    BSIM4csdb = -BSIM4cgdb-BSIM4cddb-BSIM4cbdb;
-    BSIM4cssb = -BSIM4cgsb-BSIM4cdsb-BSIM4cbsb;
-    BSIM4cgbb = -BSIM4cgdb-BSIM4cggb-BSIM4cgsb;
-    BSIM4cdbb = -BSIM4cddb-BSIM4cdgb-BSIM4cdsb;
-    BSIM4cbbb = -BSIM4cbgb-BSIM4cbdb-BSIM4cbsb;
-    BSIM4csbb = -BSIM4cgbb-BSIM4cdbb-BSIM4cbbb;
-    BSIM4qgate = qgate;
-    BSIM4qbulk = qbulk;
-    BSIM4qdrn = qdrn;
-    BSIM4qsrc = -(qgate+qbulk+qdrn);
-    if (i_BSIM4trnqsMod||i_BSIM4acnqsMod) begin
-      qcheq = -(qbulk+qgate);
-      BSIM4qchqs = qcheq;
-      BSIM4cqgb = -(BSIM4cggb+BSIM4cbgb);
-      BSIM4cqdb = -(BSIM4cgdb+BSIM4cbdb);
-      BSIM4cqsb = -(BSIM4cgsb+BSIM4cbsb);
-      BSIM4cqbb = -(BSIM4cqgb+BSIM4cqdb+BSIM4cqsb);
-      CoxWL = BSIM4coxe*BSIM4weffCV*nf*BSIM4leffCV;
-      load_T1 = BSIM4gcrg/CoxWL;
-      BSIM4gtau = load_T1*ScalingFactor;
-      if (i_BSIM4acnqsMod) begin
-        BSIM4taunet = 1.0/load_T1;
+    if (goto_destination<0) begin
+      BSIM4csgb = -BSIM4cggb-BSIM4cdgb-BSIM4cbgb;
+      BSIM4csdb = -BSIM4cgdb-BSIM4cddb-BSIM4cbdb;
+      BSIM4cssb = -BSIM4cgsb-BSIM4cdsb-BSIM4cbsb;
+      BSIM4cgbb = -BSIM4cgdb-BSIM4cggb-BSIM4cgsb;
+      BSIM4cdbb = -BSIM4cddb-BSIM4cdgb-BSIM4cdsb;
+      BSIM4cbbb = -BSIM4cbgb-BSIM4cbdb-BSIM4cbsb;
+      BSIM4csbb = -BSIM4cgbb-BSIM4cdbb-BSIM4cbbb;
+      BSIM4qgate = qgate;
+      BSIM4qbulk = qbulk;
+      BSIM4qdrn = qdrn;
+      BSIM4qsrc = -(qgate+qbulk+qdrn);
+      if (i_BSIM4trnqsMod||i_BSIM4acnqsMod) begin
+        qcheq = -(qbulk+qgate);
+        BSIM4qchqs = qcheq;
+        BSIM4cqgb = -(BSIM4cggb+BSIM4cbgb);
+        BSIM4cqdb = -(BSIM4cgdb+BSIM4cbdb);
+        BSIM4cqsb = -(BSIM4cgsb+BSIM4cbsb);
+        BSIM4cqbb = -(BSIM4cqgb+BSIM4cqdb+BSIM4cqsb);
+        CoxWL = BSIM4coxe*BSIM4weffCV*nf*BSIM4leffCV;
+        load_T1 = BSIM4gcrg/CoxWL;
+        BSIM4gtau = load_T1*ScalingFactor;
+        if (i_BSIM4acnqsMod) begin
+          BSIM4taunet = 1.0/load_T1;
+        end
+        BSIM4qcheq = qcheq;
       end
-      BSIM4qcheq = qcheq;
-    end else begin
+    end
+    goto_destination = -1;
+    if (!i_BSIM4trnqsMod) begin
       BSIM4qcheq = 0;
     end
     geq = 0;
