@@ -596,11 +596,11 @@ end
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
         ( "load", "BSIM3load" ): """
-if ([#inst,BSIM3nqsMod#]) begin
-    I(q_int) <+ [#inst,BSIM3gtau#] * V(q_int);
-    I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM3gtau#] * V(q_int);
-    I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM3gtau#] * V(q_int);
-    I(g) <+ - [#inst,BSIM3gtau#] * V(q_int);
+if ([#inst,BSIM4trnqsMod#]) begin
+    I(q_int) <+ [#inst,BSIM4gtau#] * V(q_int);
+    I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+    I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+    I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
 end
 """, 
     }, 
@@ -620,10 +620,10 @@ end
     "linear_jacobian_terms": [
         ("inst", "BSIM4sourceConductance"), 
         ("inst", "BSIM4drainConductance"), 
-        # ("inst", "BSIM3gbs"), 
-        # ("inst", "BSIM3gbd"), 
+        # ("inst", "BSIM4gbs"), 
+        # ("inst", "BSIM4gbd"), 
 
-        #("inst", "BSIM3gtau"), 
+        #("inst", "BSIM4gtau"), 
 
         #("load", "FwdSum", 0), 
         #("load", "RevSum", 0), 
@@ -659,42 +659,41 @@ end
     # linear and some as nonlinear. These terms will be reclassified as 
     # nonlinear regardless of how they were classified by the converter. 
     "nonlinear_jacobian_terms": [
-        # ("inst", "BSIM4gtau"), 
-        # 
-        # ("inst", "BSIM4gbs"), 
-        # ("inst", "BSIM4gbd"), 
-        # 
-        # ("load", "FwdSum", 0), 
-        # ("load", "RevSum", 0), 
-# 
-        # # Not sure, better treat them as linear
-        # ("load", "ggtd", 0), 
-        # ("load", "ggtg", 0), 
-        # ("load", "ggts", 0), 
-        # ("load", "ggtb", 0), 
-        # 
+        ("inst", "BSIM4gtau"), 
+        
+        ("inst", "BSIM4gbs"), 
+        ("inst", "BSIM4gbd"), 
+        
+        ("load", "FwdSum", 0), 
+        ("load", "RevSum", 0), 
+
+        ("load", "ggtd", 0), 
+        ("load", "ggtg", 0), 
+        ("load", "ggts", 0), 
+        ("load", "ggtb", 0), 
+        
         # # Definitely nonlinear, T1*term, where T1 is qdef*... 
         # # and qdef is the NQS charge node voltage 
-        # ("load", "ddxpart_dVb", 0), 
-        # ("load", "ddxpart_dVd", 0), 
-        # ("load", "ddxpart_dVs", 0), 
-        # ("load", "ddxpart_dVg", 0), 
-# 
-        # ("load", "dsxpart_dVb", 0), 
-        # ("load", "dsxpart_dVd", 0), 
-        # ("load", "dsxpart_dVg", 0), 
-        # ("load", "dsxpart_dVs", 0), 
-# 
-        # ("load", "gbbdp", 0), 
-        # ("load", "gbbsp", 0), 
-        # ("load", "gbdpb", 0), 
-        # ("load", "gbdpdp", 0), 
-        # ("load", "gbdpg", 0), 
-        # ("load", "gbdpsp", 0), 
-        # ("load", "gbspb", 0), 
-        # ("load", "gbspdp", 0), 
-        # ("load", "gbspg", 0), 
-        # ("load", "gbspsp", 0), 
+        ("load", "ddxpart_dVb", 0), 
+        ("load", "ddxpart_dVd", 0), 
+        ("load", "ddxpart_dVs", 0), 
+        ("load", "ddxpart_dVg", 0), 
+
+        ("load", "dsxpart_dVb", 0), 
+        ("load", "dsxpart_dVd", 0), 
+        ("load", "dsxpart_dVg", 0), 
+        ("load", "dsxpart_dVs", 0), 
+
+        ("load", "gbbdp", 0), 
+        ("load", "gbbsp", 0), 
+        ("load", "gbdpb", 0), 
+        ("load", "gbdpdp", 0), 
+        ("load", "gbdpg", 0), 
+        ("load", "gbdpsp", 0), 
+        ("load", "gbspb", 0), 
+        ("load", "gbspdp", 0), 
+        ("load", "gbspg", 0), 
+        ("load", "gbspsp", 0), 
         
     ], 
     # Assignments to these variables should not be processed for nonlinear Jacobian term removal
