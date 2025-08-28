@@ -1214,7 +1214,8 @@ class LoadMixin:
         self._cleanup_statements(load_func)
 
         # Add residual contributions block at the end
-        load_func.body.block_items.extend(resblk)
+        if not self.cfg.get("skip_residuals", False):
+            load_func.body.block_items.extend(resblk)
         
         if self.cfg.get("output_preprocessed_code", False):
             print(compiler.dump_c(load_func))

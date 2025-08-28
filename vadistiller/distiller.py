@@ -194,6 +194,8 @@ class VADistiller(
       A list of tuples holding
       * AST tag given at file load
       * function name
+    * skip_residuals .. do not dump residuals. The user must specify residuals
+      manually in the va_code section. 
     * va_code .. custom Verilog-A code dumped after sections of converted C code
       Keys are tuples of the form (AST tag, function name) matching those in 
       code_segments. 
