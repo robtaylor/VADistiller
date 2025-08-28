@@ -160,6 +160,8 @@ config = {
 	"off_parameter": "off", 
 	# Multiplier instance parameter name
     "multiplier_parameter": "m", 
+    # Dump residuals
+    "skip_residuals": False, 
 }
 
 # Validation configuration

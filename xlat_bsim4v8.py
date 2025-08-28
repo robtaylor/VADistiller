@@ -593,15 +593,87 @@ end
         ( "load", "BSIM4load" ), 
         # ( "noise", "BSIM4noise" ), 
     ], 
+    # Do not dump automatically generated residuals (contributions)
+    "skip_residuals": True, 
     # Custom Verilog-A code to dump after converted segments
     "va_code": {
-        ( "load", "BSIM3load" ): """
+        # Add contributions manually... the C source is a hard-to-sort-out mess
+        ( "load", "BSIM4load" ): """
+I(d_int) <+ -( [#load,0,ceqjd#] - [#load,0,ceqbd#] + [#load,0,ceqgdtot#] - [#load,0,ceqdrn#] - [#load,0,ceqqd#] + [#load,0,Idtoteq#]);
+I(g_int) <+ [#load,0,ceqqg#] - [#load,0,ceqgcrg#] + [#load,0,Igtoteq#];
+
+if ([#inst,BSIM4rgateMod#]==2) begin
+    // Add Rii contribution to I(g)
+    I(g) <+ [#load,0,ceqgcrg#];
+end else begin
+    // Rgeltd + Rii contribution to I(gmid_int)
+    I(gmid_int) <+ [#load,0,ceqqgmid#] + [#load,0,ceqgcrg#];
+end
+
+// Subtrate resistance network
+if (![#inst,BSIM4rbodyMod#]) begin
+    // Disabled 
+    I(b_int) <+ -( [#load,0,ceqbd#] + [#load,0,ceqbs#] -[#load,0,ceqjd#] - [#load,0,ceqjs#] - [#load,0,ceqqb#] + [#load,0,Ibtoteq#] );
+    I(s_int) <+ -( 
+          [#load,0,ceqdrn#] - [#load,0,ceqbs#] + [#load,0,ceqjs#] + [#load,0,ceqqg#] + [#load,0,ceqqb#] 
+        + [#load,0,ceqqd#] + [#load,0,ceqqgmid#] - [#load,0,ceqgstot#] + [#load,0,Istoteq#] 
+    );
+end else begin
+    // Enabled 
+    I(db_int) <+ [#load,0,ceqjd#] + [#load,0,ceqqjd#];
+    I(b_int) <+ -( [#load,0,ceqbd#] + [#load,0,ceqbs#] - [#load,0,ceqqb#] + [#load,0,Ibtoteq#] );
+    I(sb_int) <+ [#load,0,ceqjs#] + [#load,0,ceqqjs#];
+    I(s_int) <+ -( 
+          [#load,0,ceqdrn#] - [#load,0,ceqbs#] + [#load,0,ceqjs#] + [#load,0,ceqqd#]
+        + [#load,0,ceqqg#] + [#load,0,ceqqb#] + [#load,0,ceqqjd#] + [#load,0,ceqqjs#] 
+        + [#load,0,ceqqgmid#] - [#load,0,ceqgstot#] + [#load,0,Istoteq#]
+    );
+    // Linear substrate resistance network
+    if ([#inst,BSIM4rbodyMod#]) begin
+        I(b, db_int) <+ [#inst,BSIM4grbdb#] * V(b, db_int);
+        I(b, b_int) <+ [#inst,BSIM4grbpb#] * V(b, b_int);
+        I(b_int, db_int) <+ [#inst,BSIM4grbpd#] * V(b_int, db_int);
+        I(b_int, sb_int) <+ [#inst,BSIM4grbps#] * V(b_int, db_int);
+        I(b, sb_int) <+ [#inst,BSIM4grbsb#] * V(b, sb_int);
+    end
+end
+
+// External Rds model
+if ([#mod,BSIM4rdsMod#]) begin
+    I(d) <+ [#load,0,ceqgdtot#];
+    I(s) <+ - [#load,0,ceqgstot#];
+end
+
+// NQS model
 if ([#inst,BSIM4trnqsMod#]) begin
+    // Internal charge node
     I(q_int) <+ [#inst,BSIM4gtau#] * V(q_int);
+    // Contributions to d_int, g_int, and s_int
     I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
     I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
     I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
 end
+
+// Gate series resistance 
+// It was eliminated during nonlinear term processing. 
+if ([#inst,BSIM4rgateMod#]==1) begin
+    // geltd is the conductance of Rgeltd
+    I(g, g_int) <+ [#load,0,geltd#] * V(g, g_int);
+end else if ([#inst,BSIM4rgateMod#]==2) begin
+    // BSIM4gcrg is the conductance of Rgeltd and Rii in series
+    I(g, g_int) <+ [#inst,BSIM4gcrg#] * V(g, g_int);
+end else if ([#inst,BSIM4rgateMod#]==3) begin
+    // geltd is the conductance of Rgeltd
+    I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
+    // BSIM4gcrg is the conductance of Rii
+    I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
+end
+
+// Linear conductances (series resistance of d and s)
+// Drain series resistance
+I(d, d_int) <+ [#load,0,gdpr#] * V(d, d_int);
+// Source series resistance
+I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
 """, 
     }, 
     # Members of ckt structure that will be stored in constants
@@ -620,40 +692,10 @@ end
     "linear_jacobian_terms": [
         ("inst", "BSIM4sourceConductance"), 
         ("inst", "BSIM4drainConductance"), 
-        # ("inst", "BSIM4gbs"), 
-        # ("inst", "BSIM4gbd"), 
-
-        #("inst", "BSIM4gtau"), 
-
-        #("load", "FwdSum", 0), 
-        #("load", "RevSum", 0), 
-
-        # Unsure about these
-        #("load", "ggtb", 0), 
-        #("load", "ggtd", 0), 
-        #("load", "ggtg", 0), 
-        #("load", "ggts", 0), 
-
-        # ("load", "ddxpart_dVb", 0), 
-        # ("load", "ddxpart_dVd", 0), 
-        # ("load", "ddxpart_dVs", 0), 
-        # ("load", "ddxpart_dVg", 0), 
-
-        # ("load", "dsxpart_dVb", 0), 
-        # ("load", "dsxpart_dVd", 0), 
-        # ("load", "dsxpart_dVg", 0), 
-        # ("load", "dsxpart_dVs", 0), 
-
-        # ("load", "gbbdp", 0), 
-        # ("load", "gbbsp", 0), 
-        # ("load", "gbdpb", 0), 
-        # ("load", "gbdpdp", 0), 
-        # ("load", "gbdpg", 0), 
-        # ("load", "gbdpsp", 0), 
-        # ("load", "gbspb", 0), 
-        # ("load", "gbspdp", 0), 
-        # ("load", "gbspg", 0), 
-        # ("load", "gbspsp", 0), 
+        
+        ("load", "gcrgd", 0), 
+        ("load", "gcrgg", 0), 
+        ("load", "gcrgb", 0), 
     ], 
     # After Jacobian term classification is done some terms are marked as 
     # linear and some as nonlinear. These terms will be reclassified as 
@@ -667,11 +709,6 @@ end
         ("load", "FwdSum", 0), 
         ("load", "RevSum", 0), 
 
-        ("load", "ggtd", 0), 
-        ("load", "ggtg", 0), 
-        ("load", "ggts", 0), 
-        ("load", "ggtb", 0), 
-        
         # # Definitely nonlinear, T1*term, where T1 is qdef*... 
         # # and qdef is the NQS charge node voltage 
         ("load", "ddxpart_dVb", 0), 
@@ -694,7 +731,40 @@ end
         ("load", "gbspdp", 0), 
         ("load", "gbspg", 0), 
         ("load", "gbspsp", 0), 
-        
+
+        ("load", "gIbtotb", 0), 
+        ("load", "gIbtotd", 0), 
+        ("load", "gIbtotg", 0), 
+        ("load", "gIbtots", 0), 
+        ("load", "gIdtotb", 0), 
+        ("load", "gIdtotd", 0), 
+        ("load", "gIdtotg", 0), 
+        ("load", "gIdtots", 0), 
+        ("load", "gIgtotb", 0), 
+        ("load", "gIgtotd", 0), 
+        ("load", "gIgtotg", 0), 
+        ("load", "gIgtots", 0), 
+        ("load", "gIstotb", 0), 
+        ("load", "gIstotd", 0), 
+        ("load", "gIstots", 0), 
+        ("load", "gdtot", 0), 
+        ("load", "gdtotb", 0), 
+        ("load", "gdtotd", 0), 
+        ("load", "gdtotg", 0), 
+        ("load", "gdtots", 0), 
+        ("load", "ggidlb", 0), 
+        ("load", "ggidld", 0), 
+        ("load", "ggidlg", 0), 
+        ("load", "ggislb", 0), 
+        ("load", "ggislg", 0), 
+        ("load", "ggisls", 0), 
+        ("load", "gjbd", 0), 
+        ("load", "gjbs", 0), 
+        ("load", "gstot", 0), 
+        ("load", "gstotb", 0), 
+        ("load", "gstotd", 0), 
+        ("load", "gstotg", 0), 
+        ("load", "gstots", 0), 
     ], 
     # Assignments to these variables should not be processed for nonlinear Jacobian term removal
     "exclude_assignments" : [
@@ -712,165 +782,199 @@ validation = {
     "forceplot": False, 
     "files": {
         "models.inc": """
-            // model = bsim3v3
-            // Berkeley Spice Compatibility 
-            // Lmin= .35 Lmax= 20 Wmin= .6 Wmax= 20
+            // NMOS model, BSIM4 4.8.2
+            .model n1 nmos level=54 version=4.8.2 
+            + binunit=(1) paramchk=(1) mobmod=(0) 
+            + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
+            + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
+            + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
+            + toxref=(1.85e-9) xl=(-30e-9) vth0=(0.423) k1=(0.4) k2=(0.01) k3=(0) 
+            + k3b=(0) w0=(2.5e-006) dvt0=(1) dvt1=(2) dvt2=(-0.032) dvt0w=(0) 
+            + dvt1w=(0) dvt2w=(0) dsub=(0.1) minv=(0.05) voffl=(0) 
+            + dvtp0=(1.0e-009) dvtp1=(0.1) lpe0=(0) lpeb=(0) xj=(1.96e-008) 
+            + ngate=(2e+020) ndep=(2.54e+018) nsd=(2e+020) phin=(0) cdsc=(0.000) 
+            + cdscb=(0) cdscd=(0) cit=(0) voff=(-0.13) nfactor=(1.9) eta0=(0.0058) 
+            + etab=(0) vfb=(-0.55) u0=(0.0491) ua=(6e-010) ub=(1.2e-018) uc=(0) 
+            + vsat=(124340) a0=(1.0) ags=(1e-020) a1=(0) a2=(1.0) b0=(0) b1=(0) 
+            + keta=(0.04) dwg=(0) dwb=(0) pclm=(0.04) pdiblc1=(0.001) 
+            + pdiblc2=(0.001) pdiblcb=(-0.005) drout=(0.5) pvag=(1e-020) 
+            + delta=(0.01) pscbe1=(8.14e+008) pscbe2=(1e-007) fprout=(0.2) 
+            + pdits=(0.08) pditsd=(0.23) pditsl=(2.3e+006) rsh=(5) rdsw=(165) 
+            + rsw=(85) rdw=(85) rdswmin=(0) rdwmin=(0) rswmin=(0) prwg=(0) 
+            + prwb=(6.8e-011) wr=(1) alpha0=(0.074) alpha1=(0.005) beta0=(30) 
+            + agidl=(0.0002) bgidl=(2.1e+009) cgidl=(0.0002) egidl=(0.8) 
+            + aigbacc=(0.012) bigbacc=(0.0028) cigbacc=(0.002) nigbacc=(1) 
+            + aigbinv=(0.014) bigbinv=(0.004) cigbinv=(0.004) eigbinv=(1.1) 
+            + nigbinv=(3) aigc=(0.012) bigc=(0.0028) cigc=(0.002) aigsd=(0.012) 
+            + bigsd=(0.0028) cigsd=(0.002) nigc=(1) poxedge=(1) pigcd=(1) ntox=(1) 
+            + xrcrg1=(12) xrcrg2=(5) cgso=(1.5e-010) cgdo=(1.5e-010) 
+            + cgbo=(2.56e-011) cgdl=(2.653e-10) cgsl=(2.653e-10) ckappas=(0.03) 
+            + ckappad=(0.03) acde=(1) moin=(15) noff=(0.9) voffcv=(0.02) 
+            + kt1=(-0.11) kt1l=(0) kt2=(0.022) ute=(-1.5) ua1=(4.31e-009) 
+            + ub1=(7.61e-018) uc1=(-5.6e-011) prt=(0) at=(33000) fnoimod=(1) 
+            + tnoimod=(0) jss=(0.0001) jsws=(1e-011) jswgs=(1e-010) njs=(1) 
+            + ijthsfwd=(0.01) ijthsrev=(0.001) bvs=(10) xjbvs=(1) jsd=(0.0001) 
+            + jswd=(1e-011) jswgd=(1e-010) njd=(1) ijthdfwd=(0.01) ijthdrev=(0.001) 
+            + bvd=(10) xjbvd=(1) pbs=(1) cjs=(0.0005) mjs=(0.5) pbsws=(1) 
+            + cjsws=(5e-010) mjsws=(0.33) pbswgs=(1) cjswgs=(3e-010) mjswgs=(0.33) 
+            + pbd=(1) cjd=(0.0005) mjd=(0.5) pbswd=(1) cjswd=(5e-010) mjswd=(0.33) 
+            + pbswgd=(1) cjswgd=(5e-010) mjswgd=(0.33) tpb=(0.005) tcj=(0.001) 
+            + tpbsw=(0.005) tcjsw=(0.001) tpbswg=(0.005) tcjswg=(0.001) xtis=(3) 
+            + xtid=(3) dmcg=(0e-006) dmci=(0e-006) dmdg=(0e-006) dmcgt=(0e-007) 
+            + dwj=(0.0e-008) xgw=(0e-007) xgl=(0e-008) rshg=(0.4) gbmin=(1e-010) 
+            + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
 
-            .model n1 nmos level=49 version=3.3.0
-            + tnom=27.0
-            + nqsmod=1 acnqsmod=0 elm=3
-            + capmod=3 
-            + nch= 2.498e+17  tox=9e-09 xj=1.00000e-07
-            + lint=9.36e-8 wint=1.47e-7
-            + lintnoi=1e-9
-            + vth0= 0.6322    k1= 0.756  k2= -3.83e-2  k3= -2.612 
-            + dvt0= 2.812  dvt1= 0.462  dvt2=-9.17e-2 
-            + nlx= 3.52291e-08  w0= 1.163e-6 
-            + k3b= 2.233 
-            + vsat= 86301.58  ua= 6.47e-9  ub= 4.23e-18  uc=-4.706281e-11 
-            + rdsw= 650  u0= 388.3203 wr=1
-            + a0= 0.3496967 ags=0.1    b0=0.546    b1= 1   
-            + dwg = -6.0e-09 dwb = -3.56e-09 prwb = -0.213
-            + keta=-3.605872e-02  a1= 2.778747e-02  a2= 0.9 
-            + voff=-6.735529e-02  nfactor= 1.139926  cit= 1.622527e-04 
-            + cdsc=-2.147181e-05   
-            + cdscb= 0  dvt0w =  0 dvt1w =  0 dvt2w =  0 
-            + cdscd =  0 prwg =  0 
-            + eta0= 1.0281729e-02  etab=-5.042203e-03 
-            + dsub= 0.31871233 
-            + pclm= 1.114846  pdiblc1= 2.45357e-03  pdiblc2= 6.406289e-03 
-            + drout= 0.31871233  pscbe1= 5000000  pscbe2= 5e-09 pdiblcb = -0.234
-            + pvag= 0 delta=0.01
-            + wl =  0 ww = -1.420242e-09 wwl =  0 
-            + wln =  0 wwn =  0.2613948 ll =  1.300902e-10 
-            + lw =  0 lwl =  0 lln =  0.316394 
-            + lwn =  0
-            + kt1=-0.3  kt2=-0.051 
-            + at= 22400 
-            + ute=-1.48 
-            + ua1= 3.31e-10  ub1= 2.61e-19 uc1= -3.42e-10 
-            + kt1l=0  prt=764.3
-            + kf=0.032f af=1 
-            + rsh=7
-            
-            .model p1 pmos level=49 version=3.3.0
-            + tnom=27.0
-            + nqsmod=1 acnqsmod=0 elm=3
-            + nch= 3.533024e+17  tox=9e-09 xj=1.00000e-07
-            + lint=6.23e-8 wint=1.22e-7
-            + lintnoi=1e-9
-            + vth0=-.6732829 k1= .8362093  k2=-8.606622e-02  k3= 1.82 
-            + dvt0= 1.903801  dvt1= .5333922  dvt2=-.1862677 
-            + nlx= 1.28e-8  w0= 2.1e-6 
-            + k3b= -0.24 prwg=-0.001 prwb=-0.323 
-            + vsat= 103503.2  ua= 1.39995e-09  ub= 1.e-19  uc=-2.73e-11 
-            + rdsw= 460  u0= 138.7609 
-            + a0= .4716551 ags=0.12 
-            + keta=-1.871516e-03  a1= .3417965  a2= 0.83 
-            + voff=-.074182  nfactor= 1.54389  cit=-1.015667e-03 
-            + cdsc= 8.937517e-04 
-            + cdscb= 1.45e-4  cdscd=1.04e-4
-            + dvt0w=0.232 dvt1w=4.5e6 dvt2w=-0.0023
-            + eta0= 6.024776e-02  etab=-4.64593e-03 
-            + dsub= .23222404 
-            + pclm= .989  pdiblc1= 2.07418e-02  pdiblc2= 1.33813e-3 
-            + drout= .3222404  pscbe1= 118000  pscbe2= 1e-09 
-            + pvag= 0 
-            + kt1= -0.25  kt2= -0.032 prt=64.5 
-            + at= 33000 
-            + ute= -1.5 
-            + ua1= 4.312e-9 ub1= 6.65e-19  uc1= 0 
-            + kt1l=0
-            + kf=0.032f af=1 
-            + rsh=7
+            // PMOS model, BSIM4 4.8.2
+            .model p1 sp_bsim4v8 level=54 version=4.8.2 
+            + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
+            + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
+            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
+            + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
+            + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
+            + toxref=(1.95e-009) xl=(-30e-9) vth0=(-0.365) k1=(0.4) k2=(-0.01) 
+            + k3=(0) k3b=(0) w0=(2.5e-006) dvt0=(1) dvt1=(2) dvt2=(-0.032) 
+            + dvt0w=(0) dvt1w=(0) dvt2w=(0) dsub=(0.1) minv=(0.05) voffl=(0) 
+            + dvtp0=(1e-009) dvtp1=(0.05) lpe0=(0) lpeb=(0) xj=(1.96e-008) 
+            + ngate=(2e+020) ndep=(1.87e+018) nsd=(2e+020) phin=(0) cdsc=(0.000) 
+            + cdscb=(0) cdscd=(0) cit=(0) voff=(-0.126) nfactor=(1.9) 
+            + eta0=(0.0058) etab=(0) vfb=(0.55) u0=(0.00574) ua=(2.0e-009) 
+            + ub=(0.5e-018) uc=(0) vsat=(70000) a0=(1.0) ags=(1e-020) a1=(0) 
+            + a2=(1) b0=(-1e-020) b1=(0) keta=(-0.047) dwg=(0) dwb=(0) 
+            + pclm=(0.12) pdiblc1=(0.001) pdiblc2=(0.001) pdiblcb=(3.4e-008) 
+            + drout=(0.56) pvag=(1e-020) delta=(0.01) pscbe1=(8.14e+008) 
+            + pscbe2=(9.58e-007) fprout=(0.2) pdits=(0.08) pditsd=(0.23) 
+            + pditsl=(2.3e+006) rsh=(5) rdsw=(165) rsw=(85) rdw=(85) rdswmin=(0) 
+            + rdwmin=(0) rswmin=(0) prwg=(3.22e-008) prwb=(6.8e-011) wr=(1) 
+            + alpha0=(0.074) alpha1=(0.005) beta0=(30) agidl=(0.0002) 
+            + bgidl=(2.1e+009) cgidl=(0.0002) egidl=(0.8) aigbacc=(0.012) 
+            + bigbacc=(0.0028) cigbacc=(0.002) nigbacc=(1) aigbinv=(0.014) 
+            + bigbinv=(0.004) cigbinv=(0.004) eigbinv=(1.1) nigbinv=(3) aigc=(0.69) 
+            + bigc=(0.0012) cigc=(0.0008) aigsd=(0.0087) bigsd=(0.0012) 
+            + cigsd=(0.0008) nigc=(1) poxedge=(1) pigcd=(1) ntox=(1) xrcrg1=(12) 
+            + xrcrg2=(5) cgso=(1.5e-010) cgdo=(1.5e-010) cgbo=(2.56e-011) 
+            + cgdl=(2.653e-10) cgsl=(2.653e-10) ckappas=(0.03) ckappad=(0.03) 
+            + acde=(1) moin=(15) noff=(0.9) voffcv=(0.02) kt1=(-0.11) kt1l=(0) 
+            + kt2=(0.022) ute=(-1.5) ua1=(4.31e-009) ub1=(7.61e-018) uc1=(-5.6e-011) 
+            + prt=(0) at=(33000) fnoimod=(1) tnoimod=(0) jss=(0.0001) jsws=(1e-011) 
+            + jswgs=(1e-010) njs=(1) ijthsfwd=(0.01) ijthsrev=(0.001) bvs=(10) 
+            + xjbvs=(1) jsd=(0.0001) jswd=(1e-011) jswgd=(1e-010) njd=(1) 
+            + ijthdfwd=(0.01) ijthdrev=(0.001) bvd=(10) xjbvd=(1) pbs=(1) 
+            + cjs=(0.0005) mjs=(0.5) pbsws=(1) cjsws=(5e-010) mjsws=(0.33) 
+            + pbswgs=(1) cjswgs=(3e-010) mjswgs=(0.33) pbd=(1) cjd=(0.0005) 
+            + mjd=(0.5) pbswd=(1) cjswd=(5e-010) mjswd=(0.33) pbswgd=(1) 
+            + cjswgd=(5e-010) mjswgd=(0.33) tpb=(0.005) tcj=(0.001) tpbsw=(0.005) 
+            + tcjsw=(0.001) tpbswg=(0.005) tcjswg=(0.001) xtis=(3) xtid=(3) 
+            + dmcg=(0e-006) dmci=(0e-006) dmdg=(0e-006) dmcgt=(0e-007) 
+            + dwj=(0.0e-008) xgw=(0e-007) xgl=(0e-008) rshg=(0.4) gbmin=(1e-010) 
+            + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
         """, 
         "modelsva.inc": """
-            // model = bsim3v3
-            // Berkeley Spice Compatibility 
-            // Lmin= .35 Lmax= 20 Wmin= .6 Wmax= 20
+            // NMOS model, BSIM4 4.8.2
+            .model n1 sp_bsim4v8 type=1 version=4.8.2
+            + binunit=(1) paramchk=(1) mobmod=(0) 
+            + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
+            + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
+            + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
+            + toxref=(1.85e-9) xl=(-30e-9) vth0=(0.423) k1=(0.4) k2=(0.01) k3=(0) 
+            + k3b=(0) w0=(2.5e-006) dvt0=(1) dvt1=(2) dvt2=(-0.032) dvt0w=(0) 
+            + dvt1w=(0) dvt2w=(0) dsub=(0.1) minv=(0.05) voffl=(0) 
+            + dvtp0=(1.0e-009) dvtp1=(0.1) lpe0=(0) lpeb=(0) xj=(1.96e-008) 
+            + ngate=(2e+020) ndep=(2.54e+018) nsd=(2e+020) phin=(0) cdsc=(0.000) 
+            + cdscb=(0) cdscd=(0) cit=(0) voff=(-0.13) nfactor=(1.9) eta0=(0.0058) 
+            + etab=(0) vfb=(-0.55) u0=(0.0491) ua=(6e-010) ub=(1.2e-018) uc=(0) 
+            + vsat=(124340) a0=(1.0) ags=(1e-020) a1=(0) a2=(1.0) b0=(0) b1=(0) 
+            + keta=(0.04) dwg=(0) dwb=(0) pclm=(0.04) pdiblc1=(0.001) 
+            + pdiblc2=(0.001) pdiblcb=(-0.005) drout=(0.5) pvag=(1e-020) 
+            + delta=(0.01) pscbe1=(8.14e+008) pscbe2=(1e-007) fprout=(0.2) 
+            + pdits=(0.08) pditsd=(0.23) pditsl=(2.3e+006) rsh=(5) rdsw=(165) 
+            + rsw=(85) rdw=(85) rdswmin=(0) rdwmin=(0) rswmin=(0) prwg=(0) 
+            + prwb=(6.8e-011) wr=(1) alpha0=(0.074) alpha1=(0.005) beta0=(30) 
+            + agidl=(0.0002) bgidl=(2.1e+009) cgidl=(0.0002) egidl=(0.8) 
+            + aigbacc=(0.012) bigbacc=(0.0028) cigbacc=(0.002) nigbacc=(1) 
+            + aigbinv=(0.014) bigbinv=(0.004) cigbinv=(0.004) eigbinv=(1.1) 
+            + nigbinv=(3) aigc=(0.012) bigc=(0.0028) cigc=(0.002) aigsd=(0.012) 
+            + bigsd=(0.0028) cigsd=(0.002) nigc=(1) poxedge=(1) pigcd=(1) ntox=(1) 
+            + xrcrg1=(12) xrcrg2=(5) cgso=(1.5e-010) cgdo=(1.5e-010) 
+            + cgbo=(2.56e-011) cgdl=(2.653e-10) cgsl=(2.653e-10) ckappas=(0.03) 
+            + ckappad=(0.03) acde=(1) moin=(15) noff=(0.9) voffcv=(0.02) 
+            + kt1=(-0.11) kt1l=(0) kt2=(0.022) ute=(-1.5) ua1=(4.31e-009) 
+            + ub1=(7.61e-018) uc1=(-5.6e-011) prt=(0) at=(33000) fnoimod=(1) 
+            + tnoimod=(0) jss=(0.0001) jsws=(1e-011) jswgs=(1e-010) njs=(1) 
+            + ijthsfwd=(0.01) ijthsrev=(0.001) bvs=(10) xjbvs=(1) jsd=(0.0001) 
+            + jswd=(1e-011) jswgd=(1e-010) njd=(1) ijthdfwd=(0.01) ijthdrev=(0.001) 
+            + bvd=(10) xjbvd=(1) pbs=(1) cjs=(0.0005) mjs=(0.5) pbsws=(1) 
+            + cjsws=(5e-010) mjsws=(0.33) pbswgs=(1) cjswgs=(3e-010) mjswgs=(0.33) 
+            + pbd=(1) cjd=(0.0005) mjd=(0.5) pbswd=(1) cjswd=(5e-010) mjswd=(0.33) 
+            + pbswgd=(1) cjswgd=(5e-010) mjswgd=(0.33) tpb=(0.005) tcj=(0.001) 
+            + tpbsw=(0.005) tcjsw=(0.001) tpbswg=(0.005) tcjswg=(0.001) xtis=(3) 
+            + xtid=(3) dmcg=(0e-006) dmci=(0e-006) dmdg=(0e-006) dmcgt=(0e-007) 
+            + dwj=(0.0e-008) xgw=(0e-007) xgl=(0e-008) rshg=(0.4) gbmin=(1e-010) 
+            + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
 
-            .model n1 sp_bsim3v30 type=1
-            + tnom=27.0
-            + nqsmod=1 acnqsmod=0 elm=3
-            + capmod=3 
-            + nch= 2.498e+17  tox=9e-09 xj=1.00000e-07
-            + lint=9.36e-8 wint=1.47e-7
-            + lintnoi=1e-9
-            + vth0= 0.6322    k1= 0.756  k2= -3.83e-2  k3= -2.612 
-            + dvt0= 2.812  dvt1= 0.462  dvt2=-9.17e-2 
-            + nlx= 3.52291e-08  w0= 1.163e-6 
-            + k3b= 2.233 
-            + vsat= 86301.58  ua= 6.47e-9  ub= 4.23e-18  uc=-4.706281e-11 
-            + rdsw= 650  u0= 388.3203 wr=1
-            + a0= 0.3496967 ags=0.1    b0=0.546    b1= 1   
-            + dwg = -6.0e-09 dwb = -3.56e-09 prwb = -0.213
-            + keta=-3.605872e-02  a1= 2.778747e-02  a2= 0.9 
-            + voff=-6.735529e-02  nfactor= 1.139926  cit= 1.622527e-04 
-            + cdsc=-2.147181e-05   
-            + cdscb= 0  dvt0w =  0 dvt1w =  0 dvt2w =  0 
-            + cdscd =  0 prwg =  0 
-            + eta0= 1.0281729e-02  etab=-5.042203e-03 
-            + dsub= 0.31871233 
-            + pclm= 1.114846  pdiblc1= 2.45357e-03  pdiblc2= 6.406289e-03 
-            + drout= 0.31871233  pscbe1= 5000000  pscbe2= 5e-09 pdiblcb = -0.234
-            + pvag= 0 delta=0.01
-            + wl =  0 ww = -1.420242e-09 wwl =  0 
-            + wln =  0 wwn =  0.2613948 ll =  1.300902e-10 
-            + lw =  0 lwl =  0 lln =  0.316394 
-            + lwn =  0
-            + kt1=-0.3  kt2=-0.051 
-            + at= 22400 
-            + ute=-1.48 
-            + ua1= 3.31e-10  ub1= 2.61e-19 uc1= -3.42e-10 
-            + kt1l=0  prt=764.3
-            + kf=0.032f af=1 
-            + rsh=7
-            
-            .model p1 sp_bsim3v30 type=-1
-            + tnom=27.0
-            + nqsmod=1 acnqsmod=0 elm=3
-            + nch= 3.533024e+17  tox=9e-09 xj=1.00000e-07
-            + lint=6.23e-8 wint=1.22e-7
-            + lintnoi=1e-9
-            + vth0=-.6732829 k1= .8362093  k2=-8.606622e-02  k3= 1.82 
-            + dvt0= 1.903801  dvt1= .5333922  dvt2=-.1862677 
-            + nlx= 1.28e-8  w0= 2.1e-6 
-            + k3b= -0.24 prwg=-0.001 prwb=-0.323 
-            + vsat= 103503.2  ua= 1.39995e-09  ub= 1.e-19  uc=-2.73e-11 
-            + rdsw= 460  u0= 138.7609 
-            + a0= .4716551 ags=0.12 
-            + keta=-1.871516e-03  a1= .3417965  a2= 0.83 
-            + voff=-.074182  nfactor= 1.54389  cit=-1.015667e-03 
-            + cdsc= 8.937517e-04 
-            + cdscb= 1.45e-4  cdscd=1.04e-4
-            + dvt0w=0.232 dvt1w=4.5e6 dvt2w=-0.0023
-            + eta0= 6.024776e-02  etab=-4.64593e-03 
-            + dsub= .23222404 
-            + pclm= .989  pdiblc1= 2.07418e-02  pdiblc2= 1.33813e-3 
-            + drout= .3222404  pscbe1= 118000  pscbe2= 1e-09 
-            + pvag= 0 
-            + kt1= -0.25  kt2= -0.032 prt=64.5 
-            + at= 33000 
-            + ute= -1.5 
-            + ua1= 4.312e-9 ub1= 6.65e-19  uc1= 0 
-            + kt1l=0
-            + kf=0.032f af=1 
-            + rsh=7
+            // PMOS model, BSIM4 4.8.2
+            .model p1 sp_bsim4v8 type=-1 version=4.8.2
+            + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
+            + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
+            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
+            + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
+            + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
+            + toxref=(1.95e-009) xl=(-30e-9) vth0=(-0.365) k1=(0.4) k2=(-0.01) 
+            + k3=(0) k3b=(0) w0=(2.5e-006) dvt0=(1) dvt1=(2) dvt2=(-0.032) 
+            + dvt0w=(0) dvt1w=(0) dvt2w=(0) dsub=(0.1) minv=(0.05) voffl=(0) 
+            + dvtp0=(1e-009) dvtp1=(0.05) lpe0=(0) lpeb=(0) xj=(1.96e-008) 
+            + ngate=(2e+020) ndep=(1.87e+018) nsd=(2e+020) phin=(0) cdsc=(0.000) 
+            + cdscb=(0) cdscd=(0) cit=(0) voff=(-0.126) nfactor=(1.9) 
+            + eta0=(0.0058) etab=(0) vfb=(0.55) u0=(0.00574) ua=(2.0e-009) 
+            + ub=(0.5e-018) uc=(0) vsat=(70000) a0=(1.0) ags=(1e-020) a1=(0) 
+            + a2=(1) b0=(-1e-020) b1=(0) keta=(-0.047) dwg=(0) dwb=(0) 
+            + pclm=(0.12) pdiblc1=(0.001) pdiblc2=(0.001) pdiblcb=(3.4e-008) 
+            + drout=(0.56) pvag=(1e-020) delta=(0.01) pscbe1=(8.14e+008) 
+            + pscbe2=(9.58e-007) fprout=(0.2) pdits=(0.08) pditsd=(0.23) 
+            + pditsl=(2.3e+006) rsh=(5) rdsw=(165) rsw=(85) rdw=(85) rdswmin=(0) 
+            + rdwmin=(0) rswmin=(0) prwg=(3.22e-008) prwb=(6.8e-011) wr=(1) 
+            + alpha0=(0.074) alpha1=(0.005) beta0=(30) agidl=(0.0002) 
+            + bgidl=(2.1e+009) cgidl=(0.0002) egidl=(0.8) aigbacc=(0.012) 
+            + bigbacc=(0.0028) cigbacc=(0.002) nigbacc=(1) aigbinv=(0.014) 
+            + bigbinv=(0.004) cigbinv=(0.004) eigbinv=(1.1) nigbinv=(3) aigc=(0.69) 
+            + bigc=(0.0012) cigc=(0.0008) aigsd=(0.0087) bigsd=(0.0012) 
+            + cigsd=(0.0008) nigc=(1) poxedge=(1) pigcd=(1) ntox=(1) xrcrg1=(12) 
+            + xrcrg2=(5) cgso=(1.5e-010) cgdo=(1.5e-010) cgbo=(2.56e-011) 
+            + cgdl=(2.653e-10) cgsl=(2.653e-10) ckappas=(0.03) ckappad=(0.03) 
+            + acde=(1) moin=(15) noff=(0.9) voffcv=(0.02) kt1=(-0.11) kt1l=(0) 
+            + kt2=(0.022) ute=(-1.5) ua1=(4.31e-009) ub1=(7.61e-018) uc1=(-5.6e-011) 
+            + prt=(0) at=(33000) fnoimod=(1) tnoimod=(0) jss=(0.0001) jsws=(1e-011) 
+            + jswgs=(1e-010) njs=(1) ijthsfwd=(0.01) ijthsrev=(0.001) bvs=(10) 
+            + xjbvs=(1) jsd=(0.0001) jswd=(1e-011) jswgd=(1e-010) njd=(1) 
+            + ijthdfwd=(0.01) ijthdrev=(0.001) bvd=(10) xjbvd=(1) pbs=(1) 
+            + cjs=(0.0005) mjs=(0.5) pbsws=(1) cjsws=(5e-010) mjsws=(0.33) 
+            + pbswgs=(1) cjswgs=(3e-010) mjswgs=(0.33) pbd=(1) cjd=(0.0005) 
+            + mjd=(0.5) pbswd=(1) cjswd=(5e-010) mjswd=(0.33) pbswgd=(1) 
+            + cjswgd=(5e-010) mjswgd=(0.33) tpb=(0.005) tcj=(0.001) tpbsw=(0.005) 
+            + tcjsw=(0.001) tpbswg=(0.005) tcjswg=(0.001) xtis=(3) xtid=(3) 
+            + dmcg=(0e-006) dmci=(0e-006) dmdg=(0e-006) dmcgt=(0e-007) 
+            + dwj=(0.0e-008) xgw=(0e-007) xgl=(0e-008) rshg=(0.4) gbmin=(1e-010) 
+            + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
         """, 
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b n1 w=10u l=0.35u m=1 nrs=1 nrd=1
+            m1 d g 0 b n1 w=10u l=0.06u m=1
+            *  nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
             vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vds -0.5 3.5 0.1 vgs 0 3.5 0.5 
-                *dc vds 3.5 3.5 0.1 vgs 1 1 0.5 
+                dc vds -0.5 1.2 0.1 vgs 0 1.2 0.1
                 write dcn.raw
-                dc vgs 0 3.5 0.05 vbs 0.0 -3 -0.5
+                dc vgs 0 1.2 0.05 vbs 0.0 -1.2 -0.1
                 write dcgbn.raw
                 *rusage all
             .endc
@@ -879,18 +983,18 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.35u _mfactor=1 nrs=1 nrd=1
+            n1 d g 0 b n1 w=10u l=0.06u _mfactor=1 
+            * nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
             vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
-                pre_osdi bsim3v30.osdi
+                pre_osdi bsim4v8.osdi
                 set filetype=binary
-                dc vds -0.5 3.5 0.1 vgs 0 3.5 0.5 
-                *dc vds 3.5 3.5 0.1 vgs 1 1 0.5 
+                dc vds -0.5 1.2 0.1 vgs 0 1.2 0.1
                 write dcnva.raw
-                dc vgs 0 3.5 0.05 vbs 0.0 -3 -0.5
+                dc vgs 0 1.2 0.05 vbs 0.0 -1.2 -0.1
                 write dcgbnva.raw
                 *rusage all
             .endc
@@ -1097,16 +1201,16 @@ validation = {
     "run": [
         ["$(NGSPICE)", "-b", "testn.cir"], 
         ["$(NGSPICE)", "-b", "testnva.cir"], 
-        ["$(NGSPICE)", "-b", "testp.cir"], 
-        ["$(NGSPICE)", "-b", "testpva.cir"], 
-        ["$(NGSPICE)", "-b", "testnamp.cir"], 
-        ["$(NGSPICE)", "-b", "testnampva.cir"], 
-        ["$(NGSPICE)", "-b", "testpamp.cir"], 
-        ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        ["$(NGSPICE)", "-b", "testinv.cir"], 
-        ["$(NGSPICE)", "-b", "testinvva.cir"], 
-        ["$(NGSPICE)", "-b", "testnqs.cir"], 
-        ["$(NGSPICE)", "-b", "testnqsva.cir"], 
+        # ["$(NGSPICE)", "-b", "testp.cir"], 
+        # ["$(NGSPICE)", "-b", "testpva.cir"], 
+        # ["$(NGSPICE)", "-b", "testnamp.cir"], 
+        # ["$(NGSPICE)", "-b", "testnampva.cir"], 
+        # ["$(NGSPICE)", "-b", "testpamp.cir"], 
+        # ["$(NGSPICE)", "-b", "testpampva.cir"], 
+        # ["$(NGSPICE)", "-b", "testinv.cir"], 
+        # ["$(NGSPICE)", "-b", "testinvva.cir"], 
+        # ["$(NGSPICE)", "-b", "testnqs.cir"], 
+        # ["$(NGSPICE)", "-b", "testnqsva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -1128,106 +1232,106 @@ validation = {
                 ("i(vds)", "i(vds)", 1e-12), 
             ]
         }, 
-        {	
-            "file1": ("dcp.raw", 0), 
-            "file2": ("dcpva.raw", 0), 
-            "vectors": [ 
-                ("i(vds)", "i(vds)", 1e-12), 
-            ]
-        }, 
-        {	
-            # file, plot index, optional scale
-            "file1": ("dcgbp.raw", 0), 
-            "file2": ("dcgbpva.raw", 0), 
-            "vectors": [ 
-                # (vector in file1, vector in file2, abstol)
-                ("i(vds)", "i(vds)", 1e-12), 
-            ]
-        }, 
-        {	
-            "file1": ("trann.raw", 0, "time"), 
-            "file2": ("trannva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
-                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-            ]
-        },
-        {	
-            "file1": ("acn.raw", 0), 
-            "file2": ("acnva.raw", 0), 
-            "vectors": [ 
-                ("v(3)", "v(3)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisen.raw", 0), 
-            "file2": ("noisenva.raw", 0), 
-            "vectors": [ 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise.m1", "onoise_n1", 1e-60), 
-                ("onoise.m1.rd", "onoise_n1_rd", 1e-60), 
-                ("onoise.m1.rs", "onoise_n1_rs", 1e-60), 
-                ("onoise.m1.id", "onoise_n1_id", 1e-60), 
-                ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
-            ]
-        },
-        {	
-            "file1": ("tranp.raw", 0, "time"), 
-            "file2": ("tranpva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
-                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-            ]
-        },
-        {	
-            "file1": ("acp.raw", 0), 
-            "file2": ("acpva.raw", 0), 
-            "vectors": [ 
-                ("v(3)", "v(3)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisep.raw", 0), 
-            "file2": ("noisepva.raw", 0), 
-            "vectors": [ 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise.m1", "onoise_n1", 1e-60), 
-                ("onoise.m1.rd", "onoise_n1_rd", 1e-60), 
-                ("onoise.m1.rs", "onoise_n1_rs", 1e-60), 
-                ("onoise.m1.id", "onoise_n1_id", 1e-60), 
-                ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
-            ]
-        },
-        {	
-            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-            # Uses global reference for reltol. 
-            "file1": ("traninv.raw", 0, "time"), 
-            "file2": ("traninvva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(out)", "v(out)", 1e-6, {"tolref": "global"}), 
-                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-            ]
-        },
-        {	
-            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-            # Uses global reference for reltol. 
-            "file1": ("trannqs.raw", 0, "time"), 
-            "file2": ("trannqsva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("i(vg1)", "i(vg1)", 1e-15, {"tolref": "global"}), 
-                ("i(vg2)", "i(vg2)", 5e-15, {"tolref": "global"}), 
-            ]
-        },
+        # {	
+        #     "file1": ("dcp.raw", 0), 
+        #     "file2": ("dcpva.raw", 0), 
+        #     "vectors": [ 
+        #         ("i(vds)", "i(vds)", 1e-12), 
+        #     ]
+        # }, 
+        # {	
+        #     # file, plot index, optional scale
+        #     "file1": ("dcgbp.raw", 0), 
+        #     "file2": ("dcgbpva.raw", 0), 
+        #     "vectors": [ 
+        #         # (vector in file1, vector in file2, abstol)
+        #         ("i(vds)", "i(vds)", 1e-12), 
+        #     ]
+        # }, 
+        # {	
+        #     "file1": ("trann.raw", 0, "time"), 
+        #     "file2": ("trannva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
+        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("acn.raw", 0), 
+        #     "file2": ("acnva.raw", 0), 
+        #     "vectors": [ 
+        #         ("v(3)", "v(3)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("noisen.raw", 0), 
+        #     "file2": ("noisenva.raw", 0), 
+        #     "vectors": [ 
+        #         ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+        #         ("onoise.m1", "onoise_n1", 1e-60), 
+        #         ("onoise.m1.rd", "onoise_n1_rd", 1e-60), 
+        #         ("onoise.m1.rs", "onoise_n1_rs", 1e-60), 
+        #         ("onoise.m1.id", "onoise_n1_id", 1e-60), 
+        #         ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("tranp.raw", 0, "time"), 
+        #     "file2": ("tranpva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
+        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("acp.raw", 0), 
+        #     "file2": ("acpva.raw", 0), 
+        #     "vectors": [ 
+        #         ("v(3)", "v(3)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("noisep.raw", 0), 
+        #     "file2": ("noisepva.raw", 0), 
+        #     "vectors": [ 
+        #         ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+        #         ("onoise.m1", "onoise_n1", 1e-60), 
+        #         ("onoise.m1.rd", "onoise_n1_rd", 1e-60), 
+        #         ("onoise.m1.rs", "onoise_n1_rs", 1e-60), 
+        #         ("onoise.m1.id", "onoise_n1_id", 1e-60), 
+        #         ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
+        #     ]
+        # },
+        # {	
+        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+        #     # Uses global reference for reltol. 
+        #     "file1": ("traninv.raw", 0, "time"), 
+        #     "file2": ("traninvva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(out)", "v(out)", 1e-6, {"tolref": "global"}), 
+        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+        #     ]
+        # },
+        # {	
+        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+        #     # Uses global reference for reltol. 
+        #     "file1": ("trannqs.raw", 0, "time"), 
+        #     "file2": ("trannqsva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("i(vg1)", "i(vg1)", 1e-15, {"tolref": "global"}), 
+        #         ("i(vg2)", "i(vg2)", 5e-15, {"tolref": "global"}), 
+        #     ]
+        # },
     ]
 }
 
