@@ -576,6 +576,12 @@ class LoadMixin:
         else:
             jac_force_nonlin = {}
 
+        # Make a set of VA name from forced_removal_nonlinear_terms
+        if "forced_removal_nonlinear_terms" in self.cfg:
+            forced_removal_nonlinear_terms = { self._resolve_to_va(*k) for k in self.cfg["forced_removal_nonlinear_terms"] } 
+        else:
+            forced_removal_nonlinear_terms = {}
+
         # Counters
         jacobian_term_seen = {}
         jacobian_term_removed = {}
@@ -881,17 +887,20 @@ class LoadMixin:
                 # processing as they may correspond to linear or nonlinear 
                 # residual contributions. Add them to new_scan_vars. 
                 replaced = False
+                if node.lvalue.name=="ceqbd":
+                    a=1
                 for t, tp, _ in Hierarchy(Placement(node, "rvalue")).matches(
                     lambda node: isinstance(node, c_ast.ID)
                 ):
                     # Jacobian terms found in residuals are assumed to be nonlinear
                     # with the exception of terms listed in linear_jacobian_terms
-                    if t.name in jac_terms:
+                    if t.name in jac_terms or t.name in forced_removal_nonlinear_terms:
                         # Increase term seen counter
                         jacobian_term_seen[t.name] = jacobian_term_seen.get(t.name, 0) + 1
                         # Is it not a forced linear term
                         if t.name not in jac_force_lin:
-                            jac_terms_nl.add(t.name)
+                            if t.name in jac_terms:
+                                jac_terms_nl.add(t.name)
                             tp.replace(c_ast.Constant("int", "0"))
                             replaced = True
                             # Increase term removed counter

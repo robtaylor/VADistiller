@@ -242,6 +242,9 @@ class VADistiller(
       These terms are removed from the residuals and from all their dependencies. 
       This results in smaller numerical error. But if incorrect terms are labelled 
       as nonlinear, the residuals are mathematically incorrect. 
+    * forced_removal_nonlinear_terms .. these terms will be removed from equivalent 
+      currents, i.e. treated as nonlinear conductances. They are removed despite 
+      not being detected as nonlinear Jacobian terms. 
     * merge_noise .. dictionary with noise source name as key and noise source type
       for value. For each listed noise source name all contributions with that name 
       will be merged into a single one. All contributions with the same name must 
