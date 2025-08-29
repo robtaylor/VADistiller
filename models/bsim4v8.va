@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-44-67-gefa39ba29
+// Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-08-28 13:07:55 UTC
+// Date         : 2025-08-29 14:11:23 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -5990,7 +5990,7 @@ module sp_bsim4v8(d, g, s, b);
     end
     if (load_SourceSatCurrent<=0.0) begin
       BSIM4gbs = lc_gmin;
-      BSIM4cbs = 0;
+      BSIM4cbs = BSIM4gbs*vbs_jct;
     end else begin
       case (BSIM4dioMod)
         0: begin
@@ -6063,7 +6063,7 @@ module sp_bsim4v8(d, g, s, b);
     end
     if (load_DrainSatCurrent<=0.0) begin
       BSIM4gbd = lc_gmin;
-      BSIM4cbd = 0;
+      BSIM4cbd = BSIM4gbd*vbd_jct;
     end else begin
       case (BSIM4dioMod)
         0: begin
@@ -7773,17 +7773,17 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4gIgcsb = 0.0;
       BSIM4gIgcsd = BSIM4gIgcsb;
       BSIM4gIgcsg = BSIM4gIgcsd;
-      BSIM4Igcs = BSIM4gIgcsg;
+      BSIM4Igcs = 0;
       BSIM4gIgcdb = 0.0;
       BSIM4gIgcdd = BSIM4gIgcdb;
       BSIM4gIgcdg = BSIM4gIgcdd;
-      BSIM4Igcd = BSIM4gIgcdg;
+      BSIM4Igcd = 0;
       BSIM4gIgss = 0.0;
       BSIM4gIgsg = BSIM4gIgss;
-      BSIM4Igs = BSIM4gIgsg;
+      BSIM4Igs = 0;
       BSIM4gIgdd = 0.0;
       BSIM4gIgdg = BSIM4gIgdd;
-      BSIM4Igd = BSIM4gIgdg;
+      BSIM4Igd = 0;
     end
     if (BSIM4igbMod) begin
       load_T0 = load_tmp*sd_BSIM4nigbacc;
@@ -7888,7 +7888,7 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4gIgbs = BSIM4gIgbb;
       BSIM4gIgbd = BSIM4gIgbs;
       BSIM4gIgbg = BSIM4gIgbd;
-      BSIM4Igb = BSIM4gIgbg;
+      BSIM4Igb = 0;
     end
     if (nf!=1.0) begin
       cdrain = cdrain * (nf);
@@ -9070,8 +9070,8 @@ module sp_bsim4v8(d, g, s, b);
       FwdSum = Gm+Gmbs;
       RevSum = 0.0;
       ceqdrn = BSIM4type*cdrain;
-      ceqbd = BSIM4type*(BSIM4csub+BSIM4Igidl-(BSIM4gbds+BSIM4ggidld)*load_vds-BSIM4ggidlg*load_vgs-BSIM4ggidlb*load_vbs);
-      ceqbs = BSIM4type*(BSIM4Igisl+BSIM4ggisls*load_vds-BSIM4ggislg*vgd-BSIM4ggislb*vbd);
+      ceqbd = BSIM4type*(BSIM4csub+BSIM4Igidl);
+      ceqbs = BSIM4type*BSIM4Igisl;
       gbbdp = -BSIM4gbds;
       gbbsp = BSIM4gbds+BSIM4gbgs+BSIM4gbbs;
       gbdpg = BSIM4gbgs;
@@ -9087,12 +9087,12 @@ module sp_bsim4v8(d, g, s, b);
         gIstotd = BSIM4gIgcsd;
         gIstots = BSIM4gIgss+BSIM4gIgcss;
         gIstotb = BSIM4gIgcsb;
-        Istoteq = BSIM4type*(BSIM4Igs+BSIM4Igcs-BSIM4gIgcsd*load_vds-BSIM4gIgcsb*load_vbs);
+        Istoteq = BSIM4type*(BSIM4Igs+BSIM4Igcs);
         gIdtotg = BSIM4gIgdg+BSIM4gIgcdg;
         gIdtotd = BSIM4gIgdd+BSIM4gIgcdd;
         gIdtots = BSIM4gIgcds;
         gIdtotb = BSIM4gIgcdb;
-        Idtoteq = BSIM4type*(BSIM4Igd+BSIM4Igcd-BSIM4gIgdg*vgd-BSIM4gIgcdg*load_vgs-BSIM4gIgcdd*load_vds-BSIM4gIgcdb*load_vbs);
+        Idtoteq = BSIM4type*(BSIM4Igd+BSIM4Igcd);
       end else begin
         Istoteq = 0.0;
         gIstotb = Istoteq;
@@ -9110,7 +9110,7 @@ module sp_bsim4v8(d, g, s, b);
         gIbtotd = BSIM4gIgbd;
         gIbtots = BSIM4gIgbs;
         gIbtotb = BSIM4gIgbb;
-        Ibtoteq = BSIM4type*(BSIM4Igb-BSIM4gIgbg*load_vgs-BSIM4gIgbd*load_vds-BSIM4gIgbb*load_vbs);
+        Ibtoteq = BSIM4type*BSIM4Igb;
       end else begin
         Ibtoteq = 0.0;
         gIbtotb = Ibtoteq;
@@ -9158,8 +9158,8 @@ module sp_bsim4v8(d, g, s, b);
       FwdSum = 0.0;
       RevSum = -(Gm+Gmbs);
       ceqdrn = -BSIM4type*cdrain;
-      ceqbs = BSIM4type*(BSIM4csub+BSIM4Igisl+(BSIM4gbds+BSIM4ggisls)*load_vds-BSIM4ggislg*vgd-BSIM4ggislb*vbd);
-      ceqbd = BSIM4type*(BSIM4Igidl-BSIM4ggidld*load_vds-BSIM4ggidlg*load_vgs-BSIM4ggidlb*load_vbs);
+      ceqbs = BSIM4type*(BSIM4csub+BSIM4Igisl);
+      ceqbd = BSIM4type*BSIM4Igidl;
       gbbsp = -BSIM4gbds;
       gbbdp = BSIM4gbds+BSIM4gbgs+BSIM4gbbs;
       gbdpg = 0.0;
@@ -9175,12 +9175,12 @@ module sp_bsim4v8(d, g, s, b);
         gIstotd = BSIM4gIgcds;
         gIstots = BSIM4gIgss+BSIM4gIgcdd;
         gIstotb = BSIM4gIgcdb;
-        Istoteq = BSIM4type*(BSIM4Igs+BSIM4Igcd-BSIM4gIgsg*load_vgs-BSIM4gIgcdg*vgd+BSIM4gIgcdd*load_vds-BSIM4gIgcdb*vbd);
+        Istoteq = BSIM4type*(BSIM4Igs+BSIM4Igcd);
         gIdtotg = BSIM4gIgdg+BSIM4gIgcsg;
         gIdtotd = BSIM4gIgdd+BSIM4gIgcss;
         gIdtots = BSIM4gIgcsd;
         gIdtotb = BSIM4gIgcsb;
-        Idtoteq = BSIM4type*(BSIM4Igd+BSIM4Igcs-(BSIM4gIgdg+BSIM4gIgcsg)*vgd+BSIM4gIgcsd*load_vds-BSIM4gIgcsb*vbd);
+        Idtoteq = BSIM4type*(BSIM4Igd+BSIM4Igcs);
       end else begin
         Istoteq = 0.0;
         gIstotb = Istoteq;
@@ -9198,7 +9198,7 @@ module sp_bsim4v8(d, g, s, b);
         gIbtotd = BSIM4gIgbs;
         gIbtots = BSIM4gIgbd;
         gIbtotb = BSIM4gIgbb;
-        Ibtoteq = BSIM4type*(BSIM4Igb-BSIM4gIgbg*vgd+BSIM4gIgbd*load_vds-BSIM4gIgbb*vbd);
+        Ibtoteq = BSIM4type*BSIM4Igb;
       end else begin
         Ibtoteq = 0.0;
         gIbtotb = Ibtoteq;
@@ -9342,81 +9342,118 @@ module sp_bsim4v8(d, g, s, b);
     if (i_BSIM4trnqsMod) begin
 
     end
-    I(d_int) <+ -( ceqjd - ceqbd + ceqgdtot - ceqdrn - ceqqd + Idtoteq);
-    I(g_int) <+ ceqqg - ceqgcrg + Igtoteq;
+    I(d_int) <+ -( 
+          ceqjd 
+        - ceqbd 
+        // + ceqgdtot // drain resistance, rdsmod=1
+        - ceqdrn 
+        - ceqqd
+        + Idtoteq
+    );
+    I(g_int) <+ (
+          ceqqg 
+        - ceqgcrg // rgatemod>1
+        + Igtoteq
+    );
     
-    if (i_BSIM4rgateMod==2) begin
-        // Add Rii contribution to I(g)
-        I(g) <+ ceqgcrg;
-    end else begin
-        // Rgeltd + Rii contribution to I(gmid_int)
-        I(gmid_int) <+ ceqqgmid + ceqgcrg;
-    end
-    
-    // Subtrate resistance network
+    // Substrate resistance network
     if (!i_BSIM4rbodyMod) begin
-        // Disabled 
-        I(b_int) <+ -( ceqbd + ceqbs -ceqjd - ceqjs - ceqqb + Ibtoteq );
+        // Disabled substrate resistance network
+        I(b_int) <+ -( 
+              ceqbd 
+            + ceqbs 
+            - ceqjd 
+            - ceqjs 
+            - ceqqb 
+            + Ibtoteq 
+        );
         I(s_int) <+ -( 
-              ceqdrn - ceqbs + ceqjs + ceqqg + ceqqb 
-            + ceqqd + ceqqgmid - ceqgstot + Istoteq 
+              ceqdrn 
+            - ceqbs 
+            + ceqjs 
+            + ceqqg 
+            + ceqqb 
+            + ceqqd
+            + ceqqgmid 
+            // - ceqgstot // source resistance, rdsmod=1
+            + Istoteq 
         );
     end else begin
-        // Enabled 
+        // Enabled substrate resistance network
+        // Nonlinear/capacitive part
         I(db_int) <+ ceqjd + ceqqjd;
         I(b_int) <+ -( ceqbd + ceqbs - ceqqb + Ibtoteq );
         I(sb_int) <+ ceqjs + ceqqjs;
         I(s_int) <+ -( 
-              ceqdrn - ceqbs + ceqjs + ceqqd
-            + ceqqg + ceqqb + ceqqjd + ceqqjs 
-            + ceqqgmid - ceqgstot + Istoteq
+              ceqdrn 
+            - ceqbs 
+            + ceqjs 
+            + ceqqg 
+            + ceqqb 
+            + ceqqd 
+            + ceqqgmid 
+            // - ceqgstot // source resistance, rdsmod=1 
+            + Istoteq
+            + ceqqjd 
+            + ceqqjs 
         );
-        // Linear substrate resistance network
-        if (i_BSIM4rbodyMod) begin
-            I(b, db_int) <+ BSIM4grbdb * V(b, db_int);
-            I(b, b_int) <+ BSIM4grbpb * V(b, b_int);
-            I(b_int, db_int) <+ BSIM4grbpd * V(b_int, db_int);
-            I(b_int, sb_int) <+ BSIM4grbps * V(b_int, db_int);
-            I(b, sb_int) <+ BSIM4grbsb * V(b, sb_int);
-        end
+        // Linear resistive part
+        I(b, db_int) <+ BSIM4grbdb * V(b, db_int);
+        I(b, b_int) <+ BSIM4grbpb * V(b, b_int);
+        I(b_int, db_int) <+ BSIM4grbpd * V(b_int, db_int);
+        I(b_int, sb_int) <+ BSIM4grbps * V(b_int, db_int);
+        I(b, sb_int) <+ BSIM4grbsb * V(b, sb_int);
     end
     
-    // External Rds model
-    if (BSIM4rdsMod) begin
-        I(d) <+ ceqgdtot;
-        I(s) <+ - ceqgstot;
-    end
+    // if (i_BSIM4rgateMod==2) begin
+    //     // Add Rii contribution to I(g)
+    //     I(g) <+ ceqgcrg;
+    // end else begin
+    //     // Rgeltd + Rii contribution to I(gmid_int)
+    //     I(gmid_int) <+ ceqqgmid + ceqgcrg;
+    // end
     
-    // NQS model
-    if (i_BSIM4trnqsMod) begin
-        // Internal charge node
-        I(q_int) <+ BSIM4gtau * V(q_int);
-        // Contributions to d_int, g_int, and s_int
-        I(d_int) <+ dxpart * BSIM4gtau * V(q_int);
-        I(s_int) <+ sxpart * BSIM4gtau * V(q_int);
-        I(g_int) <+ - BSIM4gtau * V(q_int);
-    end
+    // // Gate series resistance 
+    // // It was eliminated during nonlinear term processing. 
+    // if (i_BSIM4rgateMod==1) begin
+    //     // geltd is the conductance of Rgeltd
+    //     I(g, g_int) <+ geltd * V(g, g_int);
+    // end else if (i_BSIM4rgateMod==2) begin
+    //     // BSIM4gcrg is the conductance of Rgeltd and Rii in series
+    //     I(g, g_int) <+ BSIM4gcrg * V(g, g_int);
+    // end else if (i_BSIM4rgateMod==3) begin
+    //     // geltd is the conductance of Rgeltd
+    //     I(g, gmid_int) <+ geltd * V(g, gmid_int);
+    //     // BSIM4gcrg is the conductance of Rii
+    //     I(gmid_int, g_int) <+ BSIM4gcrg * V(gmid_int, g_int);
+    // end
     
-    // Gate series resistance 
-    // It was eliminated during nonlinear term processing. 
-    if (i_BSIM4rgateMod==1) begin
-        // geltd is the conductance of Rgeltd
-        I(g, g_int) <+ geltd * V(g, g_int);
-    end else if (i_BSIM4rgateMod==2) begin
-        // BSIM4gcrg is the conductance of Rgeltd and Rii in series
-        I(g, g_int) <+ BSIM4gcrg * V(g, g_int);
-    end else if (i_BSIM4rgateMod==3) begin
-        // geltd is the conductance of Rgeltd
-        I(g, gmid_int) <+ geltd * V(g, gmid_int);
-        // BSIM4gcrg is the conductance of Rii
-        I(gmid_int, g_int) <+ BSIM4gcrg * V(gmid_int, g_int);
-    end
+    // // Series resistance of D/S
+    // if (!BSIM4rdsMod) begin
+    //     // Internal Rds model (rdsmod=0)
+    //     // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
+    //     // Drain series resistance Rddiff
+    //     I(d, d_int) <+ gdpr * V(d, d_int);
+    //     // Source series resistance Rsdiff
+    //     I(s, s_int) <+ gspr * V(s, s_int);
+    // end else begin
+    //     // External Rd/Rs model (included in series resistances of D/S)
+    //     // Rd and Rs are voltage dependent 
+    //     // Drain series resistance: Rddiff + Rd(V)
+    //     // Source series resistance: Rsdiff + Rs(V)
+    //     I(d, d_int) <+ BSIM4gdtot * V(d, d_int);
+    //     I(s, s_int) <+ BSIM4gstot * V(s, s_int);
+    // end
     
-    // Linear conductances (series resistance of d and s)
-    // Drain series resistance
-    I(d, d_int) <+ gdpr * V(d, d_int);
-    // Source series resistance
-    I(s, s_int) <+ gspr * V(s, s_int);
+    // // NQS model
+    // if (i_BSIM4trnqsMod) begin
+    //     // Internal charge node
+    //     I(q_int) <+ BSIM4gtau * V(q_int);
+    //     // Contributions to d_int, g_int, and s_int
+    //     I(d_int) <+ dxpart * BSIM4gtau * V(q_int);
+    //     I(s_int) <+ sxpart * BSIM4gtau * V(q_int);
+    //     I(g_int) <+ - BSIM4gtau * V(q_int);
+    // end
 
     // Instance opvar computation
     gmbs = BSIM4gmbs;

@@ -297,7 +297,7 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             if (error)
                 return(error);
 """
-            ),
+            ), 
 		], 
 		"noise": []
 	}, 
@@ -599,81 +599,118 @@ end
     "va_code": {
         # Add contributions manually... the C source is a hard-to-sort-out mess
         ( "load", "BSIM4load" ): """
-I(d_int) <+ -( [#load,0,ceqjd#] - [#load,0,ceqbd#] + [#load,0,ceqgdtot#] - [#load,0,ceqdrn#] - [#load,0,ceqqd#] + [#load,0,Idtoteq#]);
-I(g_int) <+ [#load,0,ceqqg#] - [#load,0,ceqgcrg#] + [#load,0,Igtoteq#];
+I(d_int) <+ -( 
+      [#load,0,ceqjd#] 
+    - [#load,0,ceqbd#] 
+    // + [#load,0,ceqgdtot#] // drain resistance, rdsmod=1
+    - [#load,0,ceqdrn#] 
+    - [#load,0,ceqqd#]
+    + [#load,0,Idtoteq#]
+);
+I(g_int) <+ (
+      [#load,0,ceqqg#] 
+    - [#load,0,ceqgcrg#] // rgatemod>1
+    + [#load,0,Igtoteq#]
+);
 
-if ([#inst,BSIM4rgateMod#]==2) begin
-    // Add Rii contribution to I(g)
-    I(g) <+ [#load,0,ceqgcrg#];
-end else begin
-    // Rgeltd + Rii contribution to I(gmid_int)
-    I(gmid_int) <+ [#load,0,ceqqgmid#] + [#load,0,ceqgcrg#];
-end
-
-// Subtrate resistance network
+// Substrate resistance network
 if (![#inst,BSIM4rbodyMod#]) begin
-    // Disabled 
-    I(b_int) <+ -( [#load,0,ceqbd#] + [#load,0,ceqbs#] -[#load,0,ceqjd#] - [#load,0,ceqjs#] - [#load,0,ceqqb#] + [#load,0,Ibtoteq#] );
+    // Disabled substrate resistance network
+    I(b_int) <+ -( 
+          [#load,0,ceqbd#] 
+        + [#load,0,ceqbs#] 
+        - [#load,0,ceqjd#] 
+        - [#load,0,ceqjs#] 
+        - [#load,0,ceqqb#] 
+        + [#load,0,Ibtoteq#] 
+    );
     I(s_int) <+ -( 
-          [#load,0,ceqdrn#] - [#load,0,ceqbs#] + [#load,0,ceqjs#] + [#load,0,ceqqg#] + [#load,0,ceqqb#] 
-        + [#load,0,ceqqd#] + [#load,0,ceqqgmid#] - [#load,0,ceqgstot#] + [#load,0,Istoteq#] 
+          [#load,0,ceqdrn#] 
+        - [#load,0,ceqbs#] 
+        + [#load,0,ceqjs#] 
+        + [#load,0,ceqqg#] 
+        + [#load,0,ceqqb#] 
+        + [#load,0,ceqqd#]
+        + [#load,0,ceqqgmid#] 
+        // - [#load,0,ceqgstot#] // source resistance, rdsmod=1
+        + [#load,0,Istoteq#] 
     );
 end else begin
-    // Enabled 
+    // Enabled substrate resistance network
+    // Nonlinear/capacitive part
     I(db_int) <+ [#load,0,ceqjd#] + [#load,0,ceqqjd#];
     I(b_int) <+ -( [#load,0,ceqbd#] + [#load,0,ceqbs#] - [#load,0,ceqqb#] + [#load,0,Ibtoteq#] );
     I(sb_int) <+ [#load,0,ceqjs#] + [#load,0,ceqqjs#];
     I(s_int) <+ -( 
-          [#load,0,ceqdrn#] - [#load,0,ceqbs#] + [#load,0,ceqjs#] + [#load,0,ceqqd#]
-        + [#load,0,ceqqg#] + [#load,0,ceqqb#] + [#load,0,ceqqjd#] + [#load,0,ceqqjs#] 
-        + [#load,0,ceqqgmid#] - [#load,0,ceqgstot#] + [#load,0,Istoteq#]
+          [#load,0,ceqdrn#] 
+        - [#load,0,ceqbs#] 
+        + [#load,0,ceqjs#] 
+        + [#load,0,ceqqg#] 
+        + [#load,0,ceqqb#] 
+        + [#load,0,ceqqd#] 
+        + [#load,0,ceqqgmid#] 
+        // - [#load,0,ceqgstot#] // source resistance, rdsmod=1 
+        + [#load,0,Istoteq#]
+        + [#load,0,ceqqjd#] 
+        + [#load,0,ceqqjs#] 
     );
-    // Linear substrate resistance network
-    if ([#inst,BSIM4rbodyMod#]) begin
-        I(b, db_int) <+ [#inst,BSIM4grbdb#] * V(b, db_int);
-        I(b, b_int) <+ [#inst,BSIM4grbpb#] * V(b, b_int);
-        I(b_int, db_int) <+ [#inst,BSIM4grbpd#] * V(b_int, db_int);
-        I(b_int, sb_int) <+ [#inst,BSIM4grbps#] * V(b_int, db_int);
-        I(b, sb_int) <+ [#inst,BSIM4grbsb#] * V(b, sb_int);
-    end
+    // Linear resistive part
+    I(b, db_int) <+ [#inst,BSIM4grbdb#] * V(b, db_int);
+    I(b, b_int) <+ [#inst,BSIM4grbpb#] * V(b, b_int);
+    I(b_int, db_int) <+ [#inst,BSIM4grbpd#] * V(b_int, db_int);
+    I(b_int, sb_int) <+ [#inst,BSIM4grbps#] * V(b_int, db_int);
+    I(b, sb_int) <+ [#inst,BSIM4grbsb#] * V(b, sb_int);
 end
 
-// External Rds model
-if ([#mod,BSIM4rdsMod#]) begin
-    I(d) <+ [#load,0,ceqgdtot#];
-    I(s) <+ - [#load,0,ceqgstot#];
-end
+// if ([#inst,BSIM4rgateMod#]==2) begin
+//     // Add Rii contribution to I(g)
+//     I(g) <+ [#load,0,ceqgcrg#];
+// end else begin
+//     // Rgeltd + Rii contribution to I(gmid_int)
+//     I(gmid_int) <+ [#load,0,ceqqgmid#] + [#load,0,ceqgcrg#];
+// end
 
-// NQS model
-if ([#inst,BSIM4trnqsMod#]) begin
-    // Internal charge node
-    I(q_int) <+ [#inst,BSIM4gtau#] * V(q_int);
-    // Contributions to d_int, g_int, and s_int
-    I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
-    I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
-    I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
-end
+// // Gate series resistance 
+// // It was eliminated during nonlinear term processing. 
+// if ([#inst,BSIM4rgateMod#]==1) begin
+//     // geltd is the conductance of Rgeltd
+//     I(g, g_int) <+ [#load,0,geltd#] * V(g, g_int);
+// end else if ([#inst,BSIM4rgateMod#]==2) begin
+//     // BSIM4gcrg is the conductance of Rgeltd and Rii in series
+//     I(g, g_int) <+ [#inst,BSIM4gcrg#] * V(g, g_int);
+// end else if ([#inst,BSIM4rgateMod#]==3) begin
+//     // geltd is the conductance of Rgeltd
+//     I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
+//     // BSIM4gcrg is the conductance of Rii
+//     I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
+// end
 
-// Gate series resistance 
-// It was eliminated during nonlinear term processing. 
-if ([#inst,BSIM4rgateMod#]==1) begin
-    // geltd is the conductance of Rgeltd
-    I(g, g_int) <+ [#load,0,geltd#] * V(g, g_int);
-end else if ([#inst,BSIM4rgateMod#]==2) begin
-    // BSIM4gcrg is the conductance of Rgeltd and Rii in series
-    I(g, g_int) <+ [#inst,BSIM4gcrg#] * V(g, g_int);
-end else if ([#inst,BSIM4rgateMod#]==3) begin
-    // geltd is the conductance of Rgeltd
-    I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
-    // BSIM4gcrg is the conductance of Rii
-    I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
-end
+// // Series resistance of D/S
+// if (![#mod,BSIM4rdsMod#]) begin
+//     // Internal Rds model (rdsmod=0)
+//     // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
+//     // Drain series resistance Rddiff
+//     I(d, d_int) <+ [#load,0,gdpr#] * V(d, d_int);
+//     // Source series resistance Rsdiff
+//     I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
+// end else begin
+//     // External Rd/Rs model (included in series resistances of D/S)
+//     // Rd and Rs are voltage dependent 
+//     // Drain series resistance: Rddiff + Rd(V)
+//     // Source series resistance: Rsdiff + Rs(V)
+//     I(d, d_int) <+ [#inst,BSIM4gdtot#] * V(d, d_int);
+//     I(s, s_int) <+ [#inst,BSIM4gstot#] * V(s, s_int);
+// end
 
-// Linear conductances (series resistance of d and s)
-// Drain series resistance
-I(d, d_int) <+ [#load,0,gdpr#] * V(d, d_int);
-// Source series resistance
-I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
+// // NQS model
+// if ([#inst,BSIM4trnqsMod#]) begin
+//     // Internal charge node
+//     I(q_int) <+ [#inst,BSIM4gtau#] * V(q_int);
+//     // Contributions to d_int, g_int, and s_int
+//     I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+//     I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+//     I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
+// end
 """, 
     }, 
     # Members of ckt structure that will be stored in constants
@@ -766,10 +803,52 @@ I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
         ("load", "gstotg", 0), 
         ("load", "gstots", 0), 
     ], 
+    "forced_removal_nonlinear_terms": [
+        # These terms occur in equivalent current formulae
+        # They were added manually (they do not occur in the Jacobian load expressions)
+        # ceqbd
+        ("inst", "BSIM4gbds"), 
+        ("inst", "BSIM4ggidld"), 
+        ("inst", "BSIM4gbgs"), 
+        ("inst", "BSIM4ggidlg"), 
+        ("inst", "BSIM4gbbs"), 
+        ("inst", "BSIM4ggidlb"), 
+
+        # ceqbs
+        ("inst", "BSIM4gbds"), 
+        ("inst", "BSIM4ggisls"), 
+        ("inst", "BSIM4gbgs"), 
+        ("inst", "BSIM4ggislg"), 
+        ("inst", "BSIM4gbbs"), 
+        ("inst", "BSIM4ggislb"), 
+
+        # Idtoteq
+        ("inst", "BSIM4gIgdg"), 
+        ("inst", "BSIM4gIgcsd"), 
+        ("inst", "BSIM4gIgcsb"), 
+        ("inst", "BSIM4gIgcdg"), 
+        ("inst", "BSIM4gIgcdd"), 
+        ("inst", "BSIM4gIgcdb"), 
+        ("inst", "BSIM4gIgcsg"), 
+        
+        # Ibtoteq
+        ("inst", "BSIM4gIgbg"), 
+        ("inst", "BSIM4gIgbd"), 
+        ("inst", "BSIM4gIgbb"), 
+
+        # Istoteq
+        ("inst", "BSIM4gIgsg"), 
+        ("load", "gIstotg", 0), 
+
+        
+    ], 
     # Assignments to these variables should not be processed for nonlinear Jacobian term removal
     "exclude_assignments" : [
-        # ("load", "T0", 0), 
-        # ("load", "T1", 0), 
+        # Residual processing removes the BSIM4gbs/BSIM4gbd term
+        # which equals CKTgmin. Should not do that. 
+        # BSIM4cbs/BSIM4cbd is not an equivalent current anyway. 
+        ("inst", "BSIM4cbs"), 
+        ("inst", "BSIM4cbd"), 
     ], 
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
@@ -786,7 +865,7 @@ validation = {
             .model n1 nmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + rbodymod=(1) rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -830,7 +909,7 @@ validation = {
             .model p1 sp_bsim4v8 level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -876,7 +955,7 @@ validation = {
             .model n1 sp_bsim4v8 type=1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + rbodymod=(1) rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -920,7 +999,7 @@ validation = {
             .model p1 sp_bsim4v8 type=-1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -972,9 +1051,10 @@ validation = {
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vds -0.5 1.2 0.1 vgs 0 1.2 0.1
+                dc vds -0.5 1.2 0.1 vgs -0.2 1.2 0.1
+                * dc vds 1.0 1.1 0.2 vgs 0 0.01 0.1
                 write dcn.raw
-                dc vgs 0 1.2 0.05 vbs 0.0 -1.2 -0.1
+                dc vgs 0 1.2 0.05 vbs 0.2 -1.2 -0.1
                 write dcgbn.raw
                 *rusage all
             .endc
@@ -983,7 +1063,7 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.06u _mfactor=1 
+            n1 d g 0 b n1 w=10u l=0.06u _mfactor=1
             * nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
@@ -992,9 +1072,10 @@ validation = {
             .control
                 pre_osdi bsim4v8.osdi
                 set filetype=binary
-                dc vds -0.5 1.2 0.1 vgs 0 1.2 0.1
+                dc vds -0.5 1.2 0.1 vgs -0.2 1.2 0.1
+                * dc vds 1.0 1.1 0.2 vgs 0 0.01 0.1
                 write dcnva.raw
-                dc vgs 0 1.2 0.05 vbs 0.0 -1.2 -0.1
+                dc vgs 0 1.2 0.05 vbs 0.2 -1.2 -0.1
                 write dcgbnva.raw
                 *rusage all
             .endc
