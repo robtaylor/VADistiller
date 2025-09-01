@@ -286,7 +286,7 @@ class LoadMixin:
         
         # Process local declarations
         self._process_local_declarations(load_func, "load")
-
+        
         # Isolate capacitance computation
         if self.cfg["tag_react_model"]:
             # Assume no capacitance computation
@@ -887,8 +887,6 @@ class LoadMixin:
                 # processing as they may correspond to linear or nonlinear 
                 # residual contributions. Add them to new_scan_vars. 
                 replaced = False
-                if node.lvalue.name=="ceqbd":
-                    a=1
                 for t, tp, _ in Hierarchy(Placement(node, "rvalue")).matches(
                     lambda node: isinstance(node, c_ast.ID)
                 ):

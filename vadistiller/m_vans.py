@@ -4,7 +4,7 @@
 
 from pycparser import c_ast
 from .astlib import *
-from . import transform
+from . import transform, compiler
 
 class VANamespaceMixin:
     def map_names_to_verilog_a(self):
@@ -203,6 +203,8 @@ class VANamespaceMixin:
                     if self.oindex[(cname,vaname)]==0:
                         vaname = prefix+"_"+vaname
                     else:
+                        if ndx>1:
+                            raise Exception("Panic, more than 2 occurrences of a VA name. TODO process_local_declarations().")
                         vaname = prefix+str(ndx)+"_"+vaname
                 else:
                     vaname = prefix+"_"+vaname
@@ -258,6 +260,10 @@ class VANamespaceMixin:
         Looks for local variable declarations in *func*. 
         Adds them to C namespace *cname*. 
         """
+        # TODO: find all declarations and blocks, add variable to VA namespace, 
+        #       record pairs where name clash is detected along with 
+        #       block depth and new name. 
+        #       Start with deepest blocks, replace old name with new name. 
         # Add namespace if needed, set its prefix to cname
         if cname not in self.cname:
             self.cname[cname] = {}
@@ -310,7 +316,7 @@ class VANamespaceMixin:
                     
                     # Now add to Verilog-A namespace
                     vaname = self._va_add(cname, key)
-
+                    
                     # Remove declaration, replace with initialization
                     # Array initialization is not handled at this time
                     if stmt.init is not None:

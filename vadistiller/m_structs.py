@@ -240,9 +240,6 @@ class StructsMixin:
             # Collect entries
             for ii, decl in enumerate(ast.decls):
                 # Extract type
-                if decl.name=="BSIM4version":
-                    a=1
-
                 type_name = None
                 # int, double
                 if (

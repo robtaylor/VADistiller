@@ -536,9 +536,9 @@ appropriate for simulating circuits with many transistors.
         # Retrieves the previous state of V(g, s_int) and V(g, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
 /* Previous vgs, vds, vbs, vges, vgms, vdbs, vsbs, vses, and vdes */
-[#state,BSIM4vgs#] = [#mod,BSIM4type#] * $limit(V(g_int, s_int), DEVlimitOldGet);
-[#state,BSIM4vds#] = [#mod,BSIM4type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,BSIM4vbs#] = [#mod,BSIM4type#] * $limit(V(b_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vgs#]  = [#mod,BSIM4type#] * $limit(V(g_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vds#]  = [#mod,BSIM4type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,BSIM4vbs#]  = [#mod,BSIM4type#] * $limit(V(b_int, s_int), DEVlimitOldGet);
 [#state,BSIM4vges#] = [#mod,BSIM4type#] * $limit(V(g, s_int), DEVlimitOldGet);
 [#state,BSIM4vgms#] = [#mod,BSIM4type#] * $limit(V(gmid_int, s_int), DEVlimitOldGet);
 [#state,BSIM4vdbs#] = [#mod,BSIM4type#] * $limit(V(db_int, s_int), DEVlimitOldGet);
@@ -546,24 +546,30 @@ appropriate for simulating circuits with many transistors.
 [#state,BSIM4vses#] = [#mod,BSIM4type#] * $limit(V(s, s_int), DEVlimitOldGet);
 [#state,BSIM4vdes#] = [#mod,BSIM4type#] * $limit(V(d, s_int), DEVlimitOldGet);
 
-/* Previous values copmputed from stored previous values */
-[#load,0,vgdo#] = [#state,BSIM4vgs#] - [#state,BSIM4vds#];
-[#load,0,vgedo#] = [#state,BSIM4vges#] - [#state,BSIM4vds#];
-[#load,0,vgmdo#] = [#state,BSIM4vgms#] - [#state,BSIM4vds#];
+/* Previous values computed from stored previous values */
+[#state,BSIM4vbd#]  = [#state,BSIM4vbs#]  - [#state,BSIM4vds#];
+[#state,BSIM4vdbd#] = [#state,BSIM4vdbs#] - [#state,BSIM4vds#];
+[#load,0,vgdo#]     = [#state,BSIM4vgs#]  - [#state,BSIM4vds#];
+[#load,0,vgedo#]    = [#state,BSIM4vges#] - [#state,BSIM4vds#];
+[#load,0,vgmdo#]    = [#state,BSIM4vgms#] - [#state,BSIM4vds#];
+[#load,0,vsbdo#]    = [#state,BSIM4vsbs#] - [#state,BSIM4vds#];
 
-/* Current unlimited values computed from values obtain from RHS */
-[#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
-[#load,0,vdbd#] = [#load,0,vdbs#] - [#load,0,vds#];
-[#load,0,vgd#] = [#load,0,vgs#] - [#load,0,vds#];
-[#load,0,vged#] = [#load,0,vges#] - [#load,0,vds#];
-[#load,0,vgmd#] = [#load,0,vgms#] - [#load,0,vds#];
+if ([#mod,BSIM4mtrlMod#]) begin
+    [#load,0,toxe#] = [#mod,BSIM4eot#];
+end else begin
+    [#load,0,toxe#] = [#mod,BSIM4toxe#];
+end
 
-[#inst,BSIM4von#] = [#mod,BSIM4type#] * [#inst,BSIM4vth0#];
+[#inst,BSIM4von#] = [#mod,BSIM4type#] * [#inst,BSIM4vth0#] + (
+    - [#b4sd,BSIM4k1#] * [#b4sd,BSIM4sqrtPhi#] * sqrt(1.0 + [#b4sd,BSIM4lpeb#] / [#b4sd,BSIM4leff#])
+    + [#b4sd,BSIM4k3#] * [#load,0,toxe#] * [#b4sd,BSIM4phi#] / ( [#b4sd,BSIM4weff#] + [#b4sd,BSIM4w0#] )
+);
         """, 
-        # Stores the new state of V(g, s_int) and V(g, d_int) for limiting
+        # Stores the new state for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
+    $display("limiting init");
     [#load,0,vds#] = 0.1;
     [#load,0,vdes#] = 0.11;
     [#load,0,vses#] = -0.01;
@@ -582,8 +588,8 @@ end
 [#load,0,vgms#] = [#mod,BSIM4type#] * $limit(V(gmid_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vgms#], [#load,0,limited#]);
 [#load,0,vdbs#] = [#mod,BSIM4type#] * $limit(V(db_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vdbs#], [#load,0,limited#]);
 [#load,0,vsbs#] = [#mod,BSIM4type#] * $limit(V(sb_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vsbs#], [#load,0,limited#]);
-[#load,0,vses#] = [#mod,BSIM4type#] * $limit(V(s_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vses#], [#load,0,limited#]);
-[#load,0,vdes#] = [#mod,BSIM4type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vdes#], [#load,0,limited#]);
+[#load,0,vses#] = [#mod,BSIM4type#] * $limit(V(s, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vses#], [#load,0,limited#]);
+[#load,0,vdes#] = [#mod,BSIM4type#] * $limit(V(d, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vdes#], [#load,0,limited#]);
         """, 
     }, 
     # Output code segments (ast_tag, function_name)
@@ -609,13 +615,14 @@ I(d_int) <+ -(
 );
 I(g_int) <+ (
       [#load,0,ceqqg#] 
-    - [#load,0,ceqgcrg#] // rgatemod>1
+    // - [#load,0,ceqgcrg#] // rgatemod>1, manually added linear controlled resistor
     + [#load,0,Igtoteq#]
 );
 
 // Substrate resistance network
 if (![#inst,BSIM4rbodyMod#]) begin
     // Disabled substrate resistance network
+    // Diodes b_int-s_int and b_int-d_int
     I(b_int) <+ -( 
           [#load,0,ceqbd#] 
         + [#load,0,ceqbs#] 
@@ -638,6 +645,7 @@ if (![#inst,BSIM4rbodyMod#]) begin
 end else begin
     // Enabled substrate resistance network
     // Nonlinear/capacitive part
+    // Diodes sb_int-s_int and sb_int-s_int
     I(db_int) <+ [#load,0,ceqjd#] + [#load,0,ceqqjd#];
     I(b_int) <+ -( [#load,0,ceqbd#] + [#load,0,ceqbs#] - [#load,0,ceqqb#] + [#load,0,Ibtoteq#] );
     I(sb_int) <+ [#load,0,ceqjs#] + [#load,0,ceqqjs#];
@@ -662,28 +670,31 @@ end else begin
     I(b, sb_int) <+ [#inst,BSIM4grbsb#] * V(b, sb_int);
 end
 
-// if ([#inst,BSIM4rgateMod#]==2) begin
-//     // Add Rii contribution to I(g)
-//     I(g) <+ [#load,0,ceqgcrg#];
-// end else begin
-//     // Rgeltd + Rii contribution to I(gmid_int)
-//     I(gmid_int) <+ [#load,0,ceqqgmid#] + [#load,0,ceqgcrg#];
-// end
+if ([#inst,BSIM4rgateMod#]==2) begin
+    // Add Rii contribution to I(g)
+    // I(g) <+ [#load,0,ceqgcrg#];
+end else if ([#inst,BSIM4rgateMod#]==3) begin
+    // Rgeltd + Rii contribution to I(gmid_int)
+    I(gmid_int) <+ (
+          [#load,0,ceqqgmid#] 
+        // + [#load,0,ceqgcrg#]
+    );
+end
 
-// // Gate series resistance 
-// // It was eliminated during nonlinear term processing. 
-// if ([#inst,BSIM4rgateMod#]==1) begin
-//     // geltd is the conductance of Rgeltd
-//     I(g, g_int) <+ [#load,0,geltd#] * V(g, g_int);
-// end else if ([#inst,BSIM4rgateMod#]==2) begin
-//     // BSIM4gcrg is the conductance of Rgeltd and Rii in series
-//     I(g, g_int) <+ [#inst,BSIM4gcrg#] * V(g, g_int);
-// end else if ([#inst,BSIM4rgateMod#]==3) begin
-//     // geltd is the conductance of Rgeltd
-//     I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
-//     // BSIM4gcrg is the conductance of Rii
-//     I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
-// end
+// Gate series resistance 
+// It was eliminated during nonlinear term processing. 
+if ([#inst,BSIM4rgateMod#]==1) begin
+    // geltd is the conductance of Rgeltd
+    I(g, g_int) <+ [#load,0,geltd#] * V(g, g_int);
+end else if ([#inst,BSIM4rgateMod#]==2) begin
+    // BSIM4gcrg is the conductance of Rgeltd and Rii in series
+    I(g, g_int) <+ [#inst,BSIM4gcrg#] * V(g, g_int);
+end else if ([#inst,BSIM4rgateMod#]==3) begin
+    // geltd is the conductance of Rgeltd
+    I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
+    // BSIM4gcrg is the conductance of Rii
+    I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
+end
 
 // // Series resistance of D/S
 // if (![#mod,BSIM4rdsMod#]) begin
@@ -729,10 +740,6 @@ end
     "linear_jacobian_terms": [
         ("inst", "BSIM4sourceConductance"), 
         ("inst", "BSIM4drainConductance"), 
-        
-        ("load", "gcrgd", 0), 
-        ("load", "gcrgg", 0), 
-        ("load", "gcrgb", 0), 
     ], 
     # After Jacobian term classification is done some terms are marked as 
     # linear and some as nonlinear. These terms will be reclassified as 
@@ -865,7 +872,7 @@ validation = {
             .model n1 nmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -909,7 +916,7 @@ validation = {
             .model p1 sp_bsim4v8 level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -955,7 +962,7 @@ validation = {
             .model n1 sp_bsim4v8 type=1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -999,7 +1006,7 @@ validation = {
             .model p1 sp_bsim4v8 type=-1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(0) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1048,10 +1055,13 @@ validation = {
             vgs g 0 dc=0
             vds d 0 dc=0.1
             vbs b 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15 nooptrans
             .control
                 set filetype=binary
+                * disable optran
+                * optran 0 0 0 0 0 0
                 dc vds -0.5 1.2 0.1 vgs -0.2 1.2 0.1
+                * dc vds -0.5 1.2 100 vgs -0.2 1.2 100
                 * dc vds 1.0 1.1 0.2 vgs 0 0.01 0.1
                 write dcn.raw
                 dc vgs 0 1.2 0.05 vbs 0.2 -1.2 -0.1
@@ -1068,11 +1078,14 @@ validation = {
             vgs g 0 dc=0
             vds d 0 dc=0.1
             vbs b 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-15 nooptrans
             .control
                 pre_osdi bsim4v8.osdi
                 set filetype=binary
+                * disable optran
+                * optran 0 0 0 0 0 0
                 dc vds -0.5 1.2 0.1 vgs -0.2 1.2 0.1
+                * dc vds -0.5 1.2 100 vgs -0.2 1.2 100
                 * dc vds 1.0 1.1 0.2 vgs 0 0.01 0.1
                 write dcnva.raw
                 dc vgs 0 1.2 0.05 vbs 0.2 -1.2 -0.1
@@ -1672,9 +1685,7 @@ def customize(dstl, config):
             node.name in names
         ):
             p.replace(c_ast.Constant("double", "0"))
-    # TODO: must remove acnqs because it is not used 
-    #       AC delay -(j tau omega) can only be implemented with absdelay()
-
+    
     # In noise function we have 
     #  Swi = T10 / T11 * here->BSIM3cd * here->BSIM3cd;
     #  T1 = Swi + Ssi;
@@ -1765,6 +1776,29 @@ def customize_post(dstl, config):
 
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+
+    # Find DEVfetlim() calls that limit vges, vgmd, vged, vgmd
+    # Replace last argument (limited) with dummy_limited
+    # Limiting may slow down the change in vgs, but since gate current is 0
+    # vges may experience abrupt changes that cannot be reduced with limiting
+    # so setting the limited flag can lead to nonconvergece. 
+    
+    # Add a dummy limited flag for DEVfetlim() that is applied to external vges, vged
+    key = dstl._c_add("load", "dummy_limited", { "type": "int" }, with_index=True)
+    dstl.data["dummy_limited_var"] = dstl._va_add("load", key)
+    
+    # Build list of translated names for vges, vgmd, vged, vgmd
+    namelist = [ dstl.cname["load"][key]["vaname"] for key in [("vges", 0), ("vgmd", 0), ("vged", 0), ("vgmd", 0)] ]
+
+    # Change last argument to dummy_limited    
+    for node, _, _ in astlib.Hierarchy(lfunc).matches(
+        lambda node: isinstance(node, c_ast.FuncCall) and 
+        isinstance(node.name, c_ast.ID) and 
+        node.name.name=="DEVfetlim" and 
+        isinstance(node.args.exprs[0], c_ast.ID) and
+        node.args.exprs[0].name in namelist
+    ):
+        node.args.exprs[-1].name = dstl.data["dummy_limited_var"]
 
     # Noise function
     #nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
