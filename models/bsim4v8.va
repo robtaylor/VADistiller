@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-01 14:06:38 UTC
+// Date         : 2025-09-02 06:18:14 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -5959,7 +5959,6 @@ module sp_bsim4v8(d, g, s, b);
       end
     end
     if (initialize_limiting()) begin
-        $display("limiting init");
         load_vds = 0.1;
         vdes = 0.11;
         vses = -0.01;
@@ -9352,14 +9351,12 @@ module sp_bsim4v8(d, g, s, b);
     I(d_int) <+ -( 
           ceqjd 
         - ceqbd 
-        // + ceqgdtot // drain resistance, rdsmod=1
         - ceqdrn 
         - ceqqd
         + Idtoteq
     );
     I(g_int) <+ (
           ceqqg 
-        // - ceqgcrg // rgatemod>1, manually added linear controlled resistor
         + Igtoteq
     );
     
@@ -9383,7 +9380,6 @@ module sp_bsim4v8(d, g, s, b);
             + ceqqb 
             + ceqqd
             + ceqqgmid 
-            // - ceqgstot // source resistance, rdsmod=1
             + Istoteq 
         );
     end else begin
@@ -9401,7 +9397,6 @@ module sp_bsim4v8(d, g, s, b);
             + ceqqb 
             + ceqqd 
             + ceqqgmid 
-            // - ceqgstot // source resistance, rdsmod=1 
             + Istoteq
             + ceqqjd 
             + ceqqjs 
@@ -9412,17 +9407,6 @@ module sp_bsim4v8(d, g, s, b);
         I(b_int, db_int) <+ BSIM4grbpd * V(b_int, db_int);
         I(b_int, sb_int) <+ BSIM4grbps * V(b_int, db_int);
         I(b, sb_int) <+ BSIM4grbsb * V(b, sb_int);
-    end
-    
-    if (i_BSIM4rgateMod==2) begin
-        // Add Rii contribution to I(g)
-        // I(g) <+ ceqgcrg;
-    end else if (i_BSIM4rgateMod==3) begin
-        // Rgeltd + Rii contribution to I(gmid_int)
-        I(gmid_int) <+ (
-              ceqqgmid 
-            // + ceqgcrg
-        );
     end
     
     // Gate series resistance 
@@ -9438,24 +9422,26 @@ module sp_bsim4v8(d, g, s, b);
         I(g, gmid_int) <+ geltd * V(g, gmid_int);
         // BSIM4gcrg is the conductance of Rii
         I(gmid_int, g_int) <+ BSIM4gcrg * V(gmid_int, g_int);
+        // Capacitors connected to gmid
+        I(gmid_int) <+ ceqqgmid;
     end
     
-    // // Series resistance of D/S
-    // if (!BSIM4rdsMod) begin
-    //     // Internal Rds model (rdsmod=0)
-    //     // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
-    //     // Drain series resistance Rddiff
-    //     I(d, d_int) <+ gdpr * V(d, d_int);
-    //     // Source series resistance Rsdiff
-    //     I(s, s_int) <+ gspr * V(s, s_int);
-    // end else begin
-    //     // External Rd/Rs model (included in series resistances of D/S)
-    //     // Rd and Rs are voltage dependent 
-    //     // Drain series resistance: Rddiff + Rd(V)
-    //     // Source series resistance: Rsdiff + Rs(V)
-    //     I(d, d_int) <+ BSIM4gdtot * V(d, d_int);
-    //     I(s, s_int) <+ BSIM4gstot * V(s, s_int);
-    // end
+    // Series resistance of D/S
+    if (!BSIM4rdsMod) begin
+        // Internal Rds model (rdsmod=0)
+        // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
+        // Drain series resistance Rddiff
+        I(d, d_int) <+ gdpr * V(d, d_int);
+        // Source series resistance Rsdiff
+        I(s, s_int) <+ gspr * V(s, s_int);
+    end else begin
+        // External Rd/Rs model (included in series resistances of D/S)
+        // Rd and Rs are voltage dependent 
+        // Drain series resistance: Rddiff + Rd(V)
+        // Source series resistance: Rsdiff + Rs(V)
+        I(d, d_int) <+ BSIM4gdtot * V(d, d_int);
+        I(s, s_int) <+ BSIM4gstot * V(s, s_int);
+    end
     
     // // NQS model
     // if (i_BSIM4trnqsMod) begin

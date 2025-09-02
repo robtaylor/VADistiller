@@ -569,7 +569,6 @@ end
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
-    $display("limiting init");
     [#load,0,vds#] = 0.1;
     [#load,0,vdes#] = 0.11;
     [#load,0,vses#] = -0.01;
@@ -608,14 +607,12 @@ end
 I(d_int) <+ -( 
       [#load,0,ceqjd#] 
     - [#load,0,ceqbd#] 
-    // + [#load,0,ceqgdtot#] // drain resistance, rdsmod=1
     - [#load,0,ceqdrn#] 
     - [#load,0,ceqqd#]
     + [#load,0,Idtoteq#]
 );
 I(g_int) <+ (
       [#load,0,ceqqg#] 
-    // - [#load,0,ceqgcrg#] // rgatemod>1, manually added linear controlled resistor
     + [#load,0,Igtoteq#]
 );
 
@@ -639,7 +636,6 @@ if (![#inst,BSIM4rbodyMod#]) begin
         + [#load,0,ceqqb#] 
         + [#load,0,ceqqd#]
         + [#load,0,ceqqgmid#] 
-        // - [#load,0,ceqgstot#] // source resistance, rdsmod=1
         + [#load,0,Istoteq#] 
     );
 end else begin
@@ -657,7 +653,6 @@ end else begin
         + [#load,0,ceqqb#] 
         + [#load,0,ceqqd#] 
         + [#load,0,ceqqgmid#] 
-        // - [#load,0,ceqgstot#] // source resistance, rdsmod=1 
         + [#load,0,Istoteq#]
         + [#load,0,ceqqjd#] 
         + [#load,0,ceqqjs#] 
@@ -668,17 +663,6 @@ end else begin
     I(b_int, db_int) <+ [#inst,BSIM4grbpd#] * V(b_int, db_int);
     I(b_int, sb_int) <+ [#inst,BSIM4grbps#] * V(b_int, db_int);
     I(b, sb_int) <+ [#inst,BSIM4grbsb#] * V(b, sb_int);
-end
-
-if ([#inst,BSIM4rgateMod#]==2) begin
-    // Add Rii contribution to I(g)
-    // I(g) <+ [#load,0,ceqgcrg#];
-end else if ([#inst,BSIM4rgateMod#]==3) begin
-    // Rgeltd + Rii contribution to I(gmid_int)
-    I(gmid_int) <+ (
-          [#load,0,ceqqgmid#] 
-        // + [#load,0,ceqgcrg#]
-    );
 end
 
 // Gate series resistance 
@@ -694,24 +678,26 @@ end else if ([#inst,BSIM4rgateMod#]==3) begin
     I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
     // BSIM4gcrg is the conductance of Rii
     I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
+    // Capacitors connected to gmid
+    I(gmid_int) <+ [#load,0,ceqqgmid#];
 end
 
-// // Series resistance of D/S
-// if (![#mod,BSIM4rdsMod#]) begin
-//     // Internal Rds model (rdsmod=0)
-//     // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
-//     // Drain series resistance Rddiff
-//     I(d, d_int) <+ [#load,0,gdpr#] * V(d, d_int);
-//     // Source series resistance Rsdiff
-//     I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
-// end else begin
-//     // External Rd/Rs model (included in series resistances of D/S)
-//     // Rd and Rs are voltage dependent 
-//     // Drain series resistance: Rddiff + Rd(V)
-//     // Source series resistance: Rsdiff + Rs(V)
-//     I(d, d_int) <+ [#inst,BSIM4gdtot#] * V(d, d_int);
-//     I(s, s_int) <+ [#inst,BSIM4gstot#] * V(s, s_int);
-// end
+// Series resistance of D/S
+if (![#mod,BSIM4rdsMod#]) begin
+    // Internal Rds model (rdsmod=0)
+    // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
+    // Drain series resistance Rddiff
+    I(d, d_int) <+ [#load,0,gdpr#] * V(d, d_int);
+    // Source series resistance Rsdiff
+    I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
+end else begin
+    // External Rd/Rs model (included in series resistances of D/S)
+    // Rd and Rs are voltage dependent 
+    // Drain series resistance: Rddiff + Rd(V)
+    // Source series resistance: Rsdiff + Rs(V)
+    I(d, d_int) <+ [#inst,BSIM4gdtot#] * V(d, d_int);
+    I(s, s_int) <+ [#inst,BSIM4gstot#] * V(s, s_int);
+end
 
 // // NQS model
 // if ([#inst,BSIM4trnqsMod#]) begin
@@ -1050,7 +1036,7 @@ validation = {
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b n1 w=10u l=0.06u m=1
+            m1 d g 0 b n1 w=10u l=0.06u m=1 nrs=1 nrd=1
             *  nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
@@ -1073,7 +1059,7 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.06u _mfactor=1
+            n1 d g 0 b n1 w=10u l=0.06u _mfactor=1 nrs=1 nrd=1
             * nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
