@@ -899,7 +899,7 @@ validation = {
             + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
 
             // PMOS model, BSIM4 4.8.2
-            .model p1 sp_bsim4v8 level=54 version=4.8.2 
+            .model p1 pmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
             + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
@@ -1036,7 +1036,7 @@ validation = {
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b n1 w=10u l=0.06u m=1 nrs=1 nrd=1
+            m1 d g 0 b n1 w=10u l=0.06u m=2 nrs=1 nrd=1
             *  nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
@@ -1059,7 +1059,7 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.06u _mfactor=1 nrs=1 nrd=1
+            n1 d g 0 b n1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1
             * nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
@@ -1083,16 +1083,16 @@ validation = {
         "testp.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b p1 m=2 nrs=1 nrd=1
+            m1 d g 0 b p1 w=10u l=0.06u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=-0.1
             vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                dc vds 0.5 -3.5 -0.1 vgs 0 -3.5 -0.5 
+                dc vds 0.5 -1.2 -0.1 vgs 0.2 -1.2 -0.1 
                 write dcp.raw
-                dc vgs 0 -3.5 -0.05 vbs 0.0 3 0.5
+                dc vgs 0 -1.2 -0.05 vbs 0.2 1.2 0.1
                 write dcgbp.raw
                 *rusage all
             .endc
@@ -1101,17 +1101,17 @@ validation = {
         "testpva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b p1 _mfactor=2 nrs=1 nrd=1
+            n1 d g 0 b p1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=-0.1
             vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
-                pre_osdi bsim3v30.osdi
+                pre_osdi bsim4v8.osdi
                 set filetype=binary
-                dc vds 0.5 -3.5 -0.1 vgs 0 -3.5 -0.5 
+                dc vds 0.5 -1.2 -0.1 vgs 0.2 -1.2 -0.1 
                 write dcpva.raw
-                dc vgs 0 -3.5 -0.05 vbs 0.0 3 0.5
+                dc vgs 0 -1.2 -0.05 vbs 0.2 1.2 0.1
                 write dcgbpva.raw
                 *rusage all
             .endc
@@ -1281,8 +1281,8 @@ validation = {
     "run": [
         ["$(NGSPICE)", "-b", "testn.cir"], 
         ["$(NGSPICE)", "-b", "testnva.cir"], 
-        # ["$(NGSPICE)", "-b", "testp.cir"], 
-        # ["$(NGSPICE)", "-b", "testpva.cir"], 
+        ["$(NGSPICE)", "-b", "testp.cir"], 
+        ["$(NGSPICE)", "-b", "testpva.cir"], 
         # ["$(NGSPICE)", "-b", "testnamp.cir"], 
         # ["$(NGSPICE)", "-b", "testnampva.cir"], 
         # ["$(NGSPICE)", "-b", "testpamp.cir"], 
@@ -1312,22 +1312,22 @@ validation = {
                 ("i(vds)", "i(vds)", 1e-12), 
             ]
         }, 
-        # {	
-        #     "file1": ("dcp.raw", 0), 
-        #     "file2": ("dcpva.raw", 0), 
-        #     "vectors": [ 
-        #         ("i(vds)", "i(vds)", 1e-12), 
-        #     ]
-        # }, 
-        # {	
-        #     # file, plot index, optional scale
-        #     "file1": ("dcgbp.raw", 0), 
-        #     "file2": ("dcgbpva.raw", 0), 
-        #     "vectors": [ 
-        #         # (vector in file1, vector in file2, abstol)
-        #         ("i(vds)", "i(vds)", 1e-12), 
-        #     ]
-        # }, 
+        {	
+            "file1": ("dcp.raw", 0), 
+            "file2": ("dcpva.raw", 0), 
+            "vectors": [ 
+                ("i(vds)", "i(vds)", 1e-12), 
+            ]
+        }, 
+        {	
+            # file, plot index, optional scale
+            "file1": ("dcgbp.raw", 0), 
+            "file2": ("dcgbpva.raw", 0), 
+            "vectors": [ 
+                # (vector in file1, vector in file2, abstol)
+                ("i(vds)", "i(vds)", 1e-12), 
+            ]
+        }, 
         # {	
         #     "file1": ("trann.raw", 0, "time"), 
         #     "file2": ("trannva.raw", 0, "time"), 

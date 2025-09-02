@@ -687,7 +687,7 @@ validation = {
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b n1 w=10u l=0.35u m=1 nrs=1 nrd=1
+            m1 d g 0 b n1 w=10u l=0.35u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
             vbs b 0 dc=0
@@ -706,7 +706,7 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.35u _mfactor=1 nrs=1 nrd=1
+            n1 d g 0 b n1 w=10u l=0.35u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=0.1
             vbs b 0 dc=0
@@ -726,7 +726,7 @@ validation = {
         "testp.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b p1 m=2 nrs=1 nrd=1
+            m1 d g 0 b p1 w=10u l=0.35u m=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=-0.1
             vbs b 0 dc=0
@@ -744,7 +744,7 @@ validation = {
         "testpva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b p1 _mfactor=2 nrs=1 nrd=1
+            n1 d g 0 b p1 w=10u l=0.35u _mfactor=2 nrs=1 nrd=1
             vgs g 0 dc=0
             vds d 0 dc=-0.1
             vbs b 0 dc=0
