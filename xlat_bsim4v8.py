@@ -1210,14 +1210,14 @@ validation = {
         "testinv.cir": """
             * Inverter
             .include models.inc
-            m1 out in 0 0 n1 l=0.35u w=10.0u m=2 nrs=1 nrd=1
-            m2 out in d d p1 l=0.35u w=10.0u m=2 nrs=1 nrd=1
-            vdd d 0 dc 2.0
-            vin in 0 dc 0 pulse 0 2 10n 2n 2n 10n 20n
-            .options method=gear reltol=2e-8 itl4=50
+            m1 out in 0 0 n1 l=0.06u w=10u m=2 nrs=1 nrd=1
+            m2 out in d d p1 l=0.06u w=10u m=2 nrs=1 nrd=1
+            vdd d 0 dc 1.2
+            vin in 0 dc 0 pulse 0 1.2 60p 60p 60p 1n 2n
+            .options method=gear reltol=1e-8 abstol=1e-17 itl4=50
             .control
                 set filetype=binary
-                tran 10p 60n 0 10p 
+                tran 0.1p 10n 0 0.1p 
                 write traninv.raw
                 *rusage all
             .endc
@@ -1226,15 +1226,15 @@ validation = {
         "testinvva.cir": """
             * Inverter - Verilog-A
             .include modelsva.inc
-            n1 out in 0 0 n1 l=0.35u w=10.0u _mfactor=2 nrs=1 nrd=1
-            n2 out in d d p1 l=0.35u w=10.0u _mfactor=2 nrs=1 nrd=1
-            vdd d 0 dc 2.0
-            vin in 0 dc 0 pulse 0 2 10n 2n 2n 10n 20n
-            .options method=gear reltol=2e-8 abstol=1e-16 itl4=50
+            n1 out in 0 0 n1 l=0.06u w=10u _mfactor=2 nrs=1 nrd=1
+            n2 out in d d p1 l=0.06u w=10u _mfactor=2 nrs=1 nrd=1
+            vdd d 0 dc 1.2
+            vin in 0 dc 0 pulse 0 1.2 60p 60p 60p 1n 2n
+            .options method=gear reltol=1e-8 abstol=1e-17 itl4=50
             .control
-                pre_osdi bsim3v30.osdi
+                pre_osdi bsim4v8.osdi
                 set filetype=binary
-                tran 10p 60n 0 10p 
+                tran 0.1p 10n 0 0.1p 
                 write traninvva.raw
                 *rusage all
             .endc
@@ -1287,8 +1287,8 @@ validation = {
         # ["$(NGSPICE)", "-b", "testnampva.cir"], 
         # ["$(NGSPICE)", "-b", "testpamp.cir"], 
         # ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        # ["$(NGSPICE)", "-b", "testinv.cir"], 
-        # ["$(NGSPICE)", "-b", "testinvva.cir"], 
+        ["$(NGSPICE)", "-b", "testinv.cir"], 
+        ["$(NGSPICE)", "-b", "testinvva.cir"], 
         # ["$(NGSPICE)", "-b", "testnqs.cir"], 
         # ["$(NGSPICE)", "-b", "testnqsva.cir"], 
     ], 
@@ -1388,18 +1388,18 @@ validation = {
         #         ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
         #     ]
         # },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninv.raw", 0, "time"), 
-        #     "file2": ("traninvva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(out)", "v(out)", 1e-6, {"tolref": "global"}), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-        #     ]
-        # },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninv.raw", 0, "time"), 
+            "file2": ("traninvva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(out)", "v(out)", 1e-6, {"tolref": "global"}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
         # {	
         #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
         #     # Uses global reference for reltol. 

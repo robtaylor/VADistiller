@@ -853,14 +853,14 @@ validation = {
         "testinv.cir": """
             * Inverter
             .include models.inc
-            m1 out in 0 0 n1 l=0.35u w=10.0u m=2 nrs=1 nrd=1
-            m2 out in d d p1 l=0.35u w=10.0u m=2 nrs=1 nrd=1
+            m1 out in 0 0 n1 l=0.35u w=10u m=2 nrs=1 nrd=1
+            m2 out in d d p1 l=0.35u w=10u m=2 nrs=1 nrd=1
             vdd d 0 dc 2.0
-            vin in 0 dc 0 pulse 0 2 10n 2n 2n 10n 20n
-            .options method=gear reltol=2e-8 itl4=50
+            vin in 0 dc 0 pulse 0 2 1n 1n 1n 5n 10n
+            .options method=gear reltol=1e-8 abstol=1e-15 itl4=50 
             .control
                 set filetype=binary
-                tran 10p 60n 0 10p 
+                tran 5p 50n 0 5p 
                 write traninv.raw
                 *rusage all
             .endc
@@ -869,15 +869,15 @@ validation = {
         "testinvva.cir": """
             * Inverter - Verilog-A
             .include modelsva.inc
-            n1 out in 0 0 n1 l=0.35u w=10.0u _mfactor=2 nrs=1 nrd=1
-            n2 out in d d p1 l=0.35u w=10.0u _mfactor=2 nrs=1 nrd=1
+            n1 out in 0 0 n1 l=0.35u w=10u _mfactor=2 nrs=1 nrd=1
+            n2 out in d d p1 l=0.35u w=10u _mfactor=2 nrs=1 nrd=1
             vdd d 0 dc 2.0
-            vin in 0 dc 0 pulse 0 2 10n 2n 2n 10n 20n
-            .options method=gear reltol=2e-8 abstol=1e-16 itl4=50
+            vin in 0 dc 0 pulse 0 2 1n 1n 1n 5n 10n
+            .options method=gear reltol=1e-8 abstol=1e-15 itl4=50
             .control
                 pre_osdi bsim3v3.osdi
                 set filetype=binary
-                tran 10p 60n 0 10p 
+                tran 5p 50n 0 5p 
                 write traninvva.raw
                 *rusage all
             .endc
