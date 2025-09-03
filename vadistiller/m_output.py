@@ -568,10 +568,13 @@ class VAOutputMixin:
             txt += "//\n"
 
         txt += "// Source files and copyright information:\n"
-        for tag in self.data["sources_order"]:
+        next_tags = self.data["sources_order"][1:] + [ None ]
+        for tag, next_tag in zip(self.data["sources_order"], next_tags):
             fname = self.data["sources"][tag]
             txt += "//   " + fname + "\n"
-            if tag in self.data["credits"]:
+            cred = self.data["credits"].get(tag, "")
+            cred_nxt = self.data["credits"].get(next_tag, "")
+            if cred!=cred_nxt or next_tag is None:
                 for c in self.data["credits"][tag]:
                     txt += "//     " + c + "\n"
 

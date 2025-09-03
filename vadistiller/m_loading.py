@@ -23,18 +23,40 @@ class LoadingMixin:
         """
         pat = re.compile(r"/\*(?:.|[\r\n])*?\*/", re.MULTILINE)
         results = pat.findall(str)
-        results = list(filter(lambda s: "pyright" in s, results))
-        # First match
+        results = list(filter(lambda s: "pyright" in s or "icensed" in s, results))
+        # First match and optional second match
+        have_matches = 0
+        rows_out = []
         for res in results:
             # Split to rows, remove /*** and ***/ rows
             rows = res.split("\n")
-            if len(rows)<1 or not rows[0].startswith("/***"):
-                # Bad comment, skip
-                continue
-            # First match
-            rows = list(filter(lambda s: not s.startswith("/***") and not s.endswith("***/"), rows))
-            return rows
-        return []
+            if have_matches==0:
+                # Empty rows array, skip
+                if len(rows)<1:
+                    continue
+                
+                # First match must start with "/***" or "/* *"
+                if rows[0].startswith("/***"):
+                    # Have first match, drop concluding comment
+                    rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
+                    have_matches += 1
+                elif rows[0].startswith("/* *"):
+                    rows[0] = "  "+rows[0][2:]
+                    rows_out.append(rows[0])
+                    rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
+                    rows[-1] = rows[-1][:-1]
+                    rows_out.append(rows[-1])
+                    have_matches += 1
+            elif have_matches==1:
+                # Second match must contain "Licensed" in second row
+                rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
+                have_matches += 1
+            
+            # Just the first two matches
+            if have_matches>1:
+                break
+            
+        return rows_out
         
     def preprocess(self, filename=None, string=None):
         """
