@@ -291,6 +291,7 @@ class StructsMixin:
           * dimension for arrays (None for scalars)
           * optional block index (None means no index)
           * optional initializer (None means no initializer)
+          * optional initial usage count (0 by default)
         
         If *warn* is False does not warn when replacing an existing field. 
 
@@ -301,12 +302,15 @@ class StructsMixin:
             dim = None
             ndx = None
             init = None
+            nuse = 0
             if len(graft)>2:
                 dim = graft[2]
             if len(graft)>3:
                 ndx = graft[3]
             if len(graft)>4:
                 init = graft[4]
+            if len(graft)>5:
+                nuse = graft[5]
 
             key = name if ndx is None else (name, ndx)
             if name in self.cname[cname]:
@@ -320,6 +324,8 @@ class StructsMixin:
                 content["dim"] = dim
             if init is not None:
                 content["init"] = init
+            if nuse>0:
+                content["nuse"] = nuse
                 
             self.cname[cname][key] = content
 

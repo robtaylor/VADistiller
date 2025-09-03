@@ -715,7 +715,7 @@ class TranslationMixin:
         """
         Find unused local variables and remove their declarations.  
         """
-        candidates = { v["vaname"]: 0 for k, v in self.cname[cname].items() }
+        candidates = { v["vaname"]: v.get("nuse", 0) for k, v in self.cname[cname].items() }
 
         # Look for identifiers, count occurences
         for n, p, _ in Hierarchy(ast).matches(

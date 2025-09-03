@@ -136,6 +136,9 @@ class VADistiller(
       * optional array size (None means it is a scalar)
       * optional block index (for local variables, None means not given)
       * optional initializer (None means no initializer)
+      * optional initial usage count (0 by default)
+        For names that are used only in verbatim code parts to prevent 
+        the converter from removing them as unused variables. 
     * model_params_table .. model parameter table name
     * instance_params_table .. instance parameter table name
     * ignore .. dictionary of C namespace entries to ignore.
@@ -369,6 +372,9 @@ class VADistiller(
         # Higher diemnsional arrays are not supported. 
         # The 'init' member can be specified for local variables to set 
         # the value (raw string) to which the variable is initialized. 
+        # The 'nuse' member specifies the initial number of uses for this 
+        # entry. Set to 1 to prevent removal of grafted entries that 
+        # appear only in verbatim code. 
         # For arrays this is a list of strings. 
         # Reserved C namespaces 
         #   const    .. global constants
