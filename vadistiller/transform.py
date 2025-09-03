@@ -319,7 +319,12 @@ def compact_compound(ast):
         if len(blk)<len(ast.block_items):
             ast.block_items = blk
             return True
-    
+    elif isinstance(ast, c_ast.Case):
+        blk = [n for n in ast.stmts if not isinstance(n, c_ast.EmptyStatement)]
+        if len(blk)<len(ast.stmts):
+            ast.stmts = blk
+            return True
+
     return False
 
 def compact(ast):
@@ -353,6 +358,22 @@ def compact(ast):
                 else:
                     blk.append(stmt)
             node.block_items = blk
+
+        # Remove empty statements from cases
+        for (node, placement, _) in Hierarchy(ast).matches(
+            lambda node: isinstance(node, c_ast.Case)
+        ):
+            change = change or compact_compound(node)
+
+            # Merge compounds into parent case
+            blk = []
+            for stmt in node.stmts:
+                if isinstance(stmt, c_ast.Compound):
+                    blk.extend(stmt.block_items)
+                    change = True
+                else:
+                    blk.append(stmt)
+            node.stmts = blk
 
         # Remove empty else branches
         for (node, placement, _) in Hierarchy(ast).matches(
