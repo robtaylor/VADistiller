@@ -610,6 +610,9 @@ class VAOutputMixin:
                 txt += "("+np+", "+nn+") "
             txt += br+";\n"
 
+        if ("module", None) in self.cfg["va_code"]:
+            txt += transform.indent_text(ind, self._translate_to_ns(self.cfg["va_code"][("module", None)]))+"\n"
+
         # Instance parameters
         if self.debug>0:
             print("  instance parameters")

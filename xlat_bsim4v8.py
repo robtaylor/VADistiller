@@ -4,6 +4,44 @@
 
 # BSIM3 v3.3.0 configuration and conversion
 
+# Correlated noise notes (tnoimod=2)
+#
+# Current state (SPICE3)
+#   Gain from D-S to output: H1
+#   Gain from G-S to output: H2
+#   Gain from D-S noise source to output: H1
+#   Gain from G-S noise source to output: H2*j
+#   D-S noise source PSD=4kT*T2*T3
+#   G-S noise source PSD=4kT*T2*(omega*sigrat)^2/(1+(omega*sigrat)^2)
+#   D-S and G-S sources applied simultaneously 
+#   i.e. assuming perfect real correlation
+#   Output correlated noise contribution
+#     Sout = abs(H1 * sqrt(PSD1)  + H2*j * sqrt(PSD2))^2
+#          = 4kT * abs(H1 * T2*T3 + H2*j * T2*(omega*sigrat)^2/(1+(omega*sigrat)^2))^2
+# 
+# Proposed implementation is similar to PSP, except that there is 
+# only one source connected to gate depending on BSIM4mode - G-S or G-D. 
+# The proposed implementation is not equal to original BSIM4 because 
+#   j*T2*T3*(omega*sigrat)/sqrt(1+(somega*sigrat))
+# cannot be implemented with a circuit. 
+# If omega << 1/sigrat, the two models (original BSIM4 and the one used here) 
+# are equivalent. 
+#
+# Implementation: generate two signals at the same time
+#   Signal 1: sqrt(abs(4kt*T2*T3))
+#   Signal 2: sqrt(abs(4kt*T2))*(j*omega*sigrat)/(1+j*omega*sigrat))
+#
+# 1. Generate current signal i=1 flowing out of node N
+# 2. Parallel RC, R=1, C=sigrat
+#    Branch current of current source flowing out of N: i
+#    Node voltage at N: - i/(1 + j omega sigrat)
+#    Capacitor current flowing from N: ic = - j omega sigrat / (1 + j omega sigrat)
+# 3. Controlled current source D-S: sqrt(4kT*T2*T3) * i
+# 4. Controlled current source G-S: - sqrt(4kT*T2) * ic
+#
+# For BSIM4mode<0 controlled sources drive S-D, G-D
+
+
 # NQS model notes
 #
 #          q_int
@@ -64,7 +102,7 @@ def config(**kwargs):
         "setup":  "bsim4/b4set.c",  
         "temp":   "bsim4/b4temp.c",  
         "load":   "bsim4/b4ld.c", 
-		# "noise":  "bsim4/b4noi.c", 
+		"noise":  "bsim4/b4noi.c", 
     }, 
 	# Tree patches applied to loaded files
 	"tree_patches": {
@@ -340,13 +378,16 @@ appropriate for simulating circuits with many transistors.
         "body": "b_int", 
         "dbody": "db_int", 
         "sbody": "sb_int", 
-        "charge": "q_int"
+        "charge": "q_int", 
+        "noise_int": "noise_int", 
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
     "flows_xlat": {}, 
     # Grafted internal nodes, a set with entries of the form
     # (Verilog-A node name, node field name)
-    "graft_internals": {},
+    "graft_internals": {
+        ( "noise_int", "BSIM4noiseNode" ), 
+    },
     # Grafted matrix entries, dictionary of the form
     # matrix_entry_field : (node1_field, node2_field)
     "graft_matrix_entries": {}, 
@@ -370,7 +411,11 @@ appropriate for simulating circuits with many transistors.
             ("int", ("createnode_s", 0)), 
         ], 
         "noise": [
-            ("double", ("sne_retval", 0)), 
+            # Set use counter to 1 because these variables are used only in verbatim blocks
+            ("double", ("efn_retval", 0), None, None, None, 1), # Return value from Eval1ovFNoise
+            ("double", ("tn2dspsd", 0), None, None, None, 1), # D-S correlated noise PSD factor
+            ("double", ("tn2gspsd", 0), None, None, None, 1), # G-S correlated noise PSD factor
+            ("double", ("tn2sigrat", 0), None, None, None, 1), # G-S correlated noise time constant
         ], 
     }, 
     # Model and instance parameters table
@@ -590,13 +635,18 @@ end
 [#load,0,vses#] = [#mod,BSIM4type#] * $limit(V(s, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vses#], [#load,0,limited#]);
 [#load,0,vdes#] = [#mod,BSIM4type#] * $limit(V(d, s_int), DEVlimitNewSet, [#mod,BSIM4type#] * [#load,0,vdes#], [#load,0,limited#]);
         """, 
+        "PLACEHOLDER_NOISE_CALC": """
+[#noise,0,tn2dspsd#] = 4 * VACONSTboltz * $temperature * [#noise,0,T2#] * [#noise,0,T3#];
+[#noise,0,tn2gspsd#] = 4 * VACONSTboltz * $temperature * [#noise,0,T2#];
+[#noise,0,tn2sigrat#] = [#noise,0,sigrat#];
+""", 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
         ( "setup", "BSIM4setup" ), 
         ( "temp", "BSIM4temp" ), 
         ( "load", "BSIM4load" ), 
-        # ( "noise", "BSIM4noise" ), 
+        ( "noise", "BSIM4noise" ), 
     ], 
     # Do not dump automatically generated residuals (contributions)
     "skip_residuals": True, 
@@ -709,6 +759,34 @@ end
 //     I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
 // end
 """, 
+        # Branches for correlated noise model
+        ( "module", None ): """
+branch (noise_int) noise_br_i;
+branch (noise_int) noise_br_r;
+branch (noise_int) noise_br_c;
+""", 
+        # Collapse noise_int node if BSIM4tnoiMod!=2
+        ( "setup", "BSIM4setup" ): """
+if ([#mod,BSIM4tnoiMod#]!=2) begin
+    V(noise_int) <+ 0;
+end
+""", 
+        # Correlated noise model
+        ( "noise", "BSIM4noise" ): """
+// Correlated D-S, G-S noise subcircuit
+I(noise_br_r) <+ V(noise_int);
+I(noise_br_c) <+ ddt([#noise,0,tn2sigrat#]*V(noise_int));
+if ([#mod,BSIM4tnoiMod#]==2) begin
+    I(noise_br_i) <+ white_noise(1, "corl");
+    if ([#inst,BSIM4mode#]>=0) begin
+        I(d_int, s_int) <+   sqrt([#noise,0,tn2dspsd#]) * I(noise_br_i);
+        I(g_int, s_int) <+ - sqrt([#noise,0,tn2gspsd#]) * I(noise_br_c);
+    end else begin
+        I(s_int, d_int) <+   sqrt([#noise,0,tn2dspsd#]) * I(noise_br_i);
+        I(g_int, d_int) <+ - sqrt([#noise,0,tn2gspsd#]) * I(noise_br_c);
+    end
+end
+"""
     }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
@@ -846,6 +924,13 @@ end
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
     "merge_noise": {
+        # "rg": "white", # TODO, rename rg to rg3 for rgatemod=3
+        "rbps": "white", 
+        "rbpd": "white", 
+        "rbpb": "white", 
+        "id": "white", 
+        "igs": "white", 
+        "igd": "white", 
         "flicker": "flicker", 
     },
 }
@@ -1673,40 +1758,37 @@ def customize(dstl, config):
             p.replace(c_ast.Constant("double", "0"))
     
     # In noise function we have 
-    #  Swi = T10 / T11 * here->BSIM3cd * here->BSIM3cd;
+    #  Swi = T10 / T11 * here->BSIM4cd * here->BSIM4cd;
     #  T1 = Swi + Ssi;
-    # SSi is produced by StrongInversionNoiseEval() and has 
-    # a pow(freq, model->BSIM3ef) term in the denominator. 
+    # SSi is produced by Eval1ovFNoise() and has 
+    # a pow(freq, model->BSIM4ef) term in the denominator. 
     # 
-    # T11 is proportional to pow(data->freq, model->BSIM3ef)
-    # so Swi has a pow(data->freq, model->BSIM3ef) term in 
+    # T11 is proportional to pow(data->freq, model->BSIM4ef)
+    # so Swi has a pow(data->freq, model->BSIM4ef) term in 
     # the denominator. 
-    # Therefore T1 has a pow(data->freq, model->BSIM3ef) term 
+    # Therefore T1 has a pow(data->freq, model->BSIM4ef) term 
     # in the denominator. 
     # Flicker noise is computed as
     #   (Ssi * Swi) / T1
-    # and therefore has pow(data->freq, model->BSIM3ef) term in
+    # and therefore has pow(data->freq, model->BSIM4ef) term in
     # the denominator. 
-    # We remove the pow(data->freq, model->BSIM3ef) term from 
-    # StrongInversionNoiseEval() and T11. We compensate by 
-    # dividing (m * (SSi * Swi)) / T1 with pow(data->freq, model->BSIM3ef). 
+    # We remove the pow(data->freq, model->BSIM4ef) term from 
+    # Eval1ovFNoise() and T11. We compensate by 
+    # dividing (SSi * Swi) / T1 with pow(data->freq, model->BSIM4ef). 
     
-    # TODO
-    return
-
-    # StrongInversionNoiseEval()
-    # Remove EffFreq = pow(freq, model->BSIM3ef); from expressions
-    sne = astlib.func_def(dstl.data["ast"]["noise"], "StrongInversionNoiseEval")
-    transform.eliminate_declarations(sne, "EffFreq")
-    transform.eliminate_assignments(sne, "EffFreq")
+    # Eval1ovFNoise()
+    # Remove EffFreq = pow(freq, model->BSIM4ef); from expressions
+    efn = astlib.func_def(dstl.data["ast"]["noise"], "Eval1ovFNoise")
+    transform.eliminate_declarations(efn, "EffFreq")
+    transform.eliminate_assignments(efn, "EffFreq")
 
     # Remove declaration of pParam and all assignments to pParam
-    transform.eliminate_declarations(sne, "pParam")
-    transform.eliminate_assignments(sne, "pParam")
+    transform.eliminate_declarations(efn, "pParam")
+    transform.eliminate_assignments(efn, "pParam")
 
-    # Replace with x*EffFreq with x in StrongInversionNoiseEval()
+    # Replace with x*EffFreq with x in Eval1ovFNoise()
     pat = compiler.ccex("_*EffFreq")
-    for n1, p1, _ in astlib.Hierarchy(sne).matches(
+    for n1, p1, _ in astlib.Hierarchy(efn).matches(
         node=pat, wildcard="_"
     ):
         p1.replace(n1.left)
@@ -1722,33 +1804,72 @@ def customize(dstl, config):
 
     # In T11 = ... 
     # replace 
-    #   _ * pow(data->freq, model->BSIM3ef) 
+    #   _ * pow(data->freq, model->BSIM4ef) 
     # with
     #   _
     pat = compiler.ccex("T11 = _")
-    freqpat = compiler.ccex("_ * pow(data->freq, model->BSIM3ef)")
+    freqpat = compiler.ccex("_ * pow(data->freq, model->BSIM4ef)")
     for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
         for n2, p2, _ in astlib.Hierarchy(p1).matches(node=freqpat, wildcard="_"):
             p2.replace(n2.left)
 
-    # Divide (m * (Ssi * Swi)) / T1 with pow(data->freq, model->BSIM3ef)
+    # Divide (m * (Ssi * Swi)) / T1 with pow(data->freq, model->BSIM4ef)
     pat = compiler.ccex("(Ssi * Swi) / T1")
-    freqpow = compiler.ccex("pow(data->freq, model->BSIM3ef)")
+    freqpow = compiler.ccex("pow(data->freq, model->BSIM4ef)")
     for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
         p1.replace(c_ast.BinaryOp("/", n1, copy.deepcopy(freqpow)))
 
     # Flicker noise contribuition 
     #   += 0.0 
     # should be
-    #   += 0.0 / pow(data->freq, model->BSIM3ef)
+    #   += 0.0 / pow(data->freq, model->BSIM4ef)
     pat = compiler.ccex("_ *= 0.0")
     for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
         n1.rvalue = c_ast.BinaryOp("/", c_ast.Constant("double", "0.0"), copy.deepcopy(freqpow))
 
-    # Inline StrongInversionNoiseEval()
-    # Inline PSids call
-    transform.inline_function(sne, nfunc, 0, "sne_retval")
+    # Inline Eval1ovFNoise()
+    transform.inline_function(efn, nfunc, 0, "efn_retval")
 
+    # Find first call to NevalSrc2, go up to enclosing If, replace it 
+    # with computation of tn2dspsd and tn2gspsd
+    n1, p1, h1 = astlib.Hierarchy(nfunc).first(
+        node=compiler.ccex("NevalSrc2(_, _, _, _, _, _, _, _, _, _, _)"),
+        wildcard="_"
+    )
+    
+    # Look for enclosing if
+    for ph in reversed(h1):
+        node = ph.node()
+        if isinstance(node, c_ast.If):
+            # Replace with PSD claculation code placeholder
+            ph.replace(c_ast.ID("PLACEHOLDER_NOISE_CALC"))
+    
+    # Look for enclosing case
+    for ph in reversed(h1):
+        node = ph.node()
+        if isinstance(node, c_ast.Case):
+            # Zap assignments to omega T5, T6, T7
+            for n2, p2, _ in astlib.Hierarchy(ph).matches(
+                lambda node: isinstance(node, c_ast.Assignment) and
+                isinstance(node.lvalue, c_ast.ID) and 
+                node.lvalue.name in [ "omega", "T5", "T6", "T7" ]
+            ):
+                p2.replace(c_ast.EmptyStatement())
+    
+    # When chain assignments were broken, we get from a=b=0; 
+    # b=0; a=b; Replace a=b; with a=0;
+    for ass_str in [ "noizDens[3] = noizDens[4]", "noizDens[6] = noizDens[7]" ]:
+        pat = compiler.ccex(ass_str)
+        for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
+            n1.rvalue = c_ast.Constant("double", "0.0");
+    
+    # Find all noizDens[_] = 0.0, remove them
+    pat = compiler.ccex("noizDens[_] = _")
+    for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
+        val = evaluate.eval_expr(n1.rvalue)
+        if val is not None and val==0:
+            p1.replace(c_ast.EmptyStatement())
+    
     # print(compiler.dump_c(nfunc))
     # 1/0
 
@@ -1787,13 +1908,13 @@ def customize_post(dstl, config):
         node.args.exprs[-1].name = dstl.data["dummy_limited_var"]
 
     # Noise function
-    #nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
+    nfunc = astlib.func_def(dstl.data["ast"]["noise"], config["noise_func"])
 
     # Translate size dependent parameters structure references
     var_xlat = { "pParam": "sdstruct" }
     transform.StructRefTranslator(var_xlat, xlat)(tfunc)
     transform.StructRefTranslator(var_xlat, xlat)(lfunc)
-    #transform.StructRefTranslator(var_xlat, xlat)(nfunc)
+    transform.StructRefTranslator(var_xlat, xlat)(nfunc)
     
     # Translate size dependent parameters structure references in instance getters and setters
     for p in dstl.data["iptab"]:
