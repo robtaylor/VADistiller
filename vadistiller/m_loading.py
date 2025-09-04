@@ -36,7 +36,7 @@ class LoadingMixin:
                     continue
                 
                 # First match must start with "/***" or "/* *"
-                if rows[0].startswith("/***"):
+                if rows[0].startswith("/***") or rows[0].startswith("/*"):
                     # Have first match, drop concluding comment
                     rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
                     have_matches += 1
