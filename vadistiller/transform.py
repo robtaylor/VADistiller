@@ -764,9 +764,13 @@ def remove_non_va_declarations(ast):
         ):
             dclp.replace(c_ast.EmptyStatement())
 
-def inline_function(funcdef, target_ast, n=0, retval_name=None):
+def inline_function(funcdef, target_ast, no_prefix=[], locals_prefix="inlined_", n=0, retval_name=None):
     """
-    Inlines function definition *funcdef* in *target_ast* 
+    Inlines function definition *funcdef* in *target_ast*. 
+    Prefixes all local declarations that clash with with 
+    passed arguments with *locals_prefix*. An exception are local 
+    declarations listen in *no_prefix*. 
+
     Inlines the *n*-th call where 0 corresponds to the first call. 
 
     For non-void functions stores return value in *retval_name* 
@@ -775,23 +779,14 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
     Assumes one return statement at the end of the body. 
     Assumes arguments passed by value are never assigned to. 
     """
-    # Get return value type
-    rettype = "void"
-    if (
-        isinstance(funcdef.decl.type, c_ast.FuncDecl) and 
-        isinstance(funcdef.decl.type.type, c_ast.TypeDecl) and 
-        isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType)
-    ):  
-        rettype = funcdef.decl.type.type.type.names[0]
-
-    if rettype!="void" and retval_name is None:
-        raise Exception(str(funcdef.coord)+" : need a variable for storing the return value.")
-
-    # Get declaration name
-    name = funcdef.decl.name
+    # Make a copy of function definition
+    funcdef = copy.deepcopy(funcdef)
 
     # Collect arguments from declaration
     decl_args = [arg.name for arg in funcdef.decl.type.args.params]
+
+    # Get declaration name
+    name = funcdef.decl.name
 
     # Find n-th call
     cnt = 0
@@ -810,6 +805,49 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
     if not found:
         return
 
+    # Collect arguments passed at call, extract all identifiers
+    args_set = set()
+    for n1, p1, _ in Hierarchy(call.args).matches(
+        lambda node: isinstance(node, c_ast.ID)
+    ):
+        args_set.add(n1.name)
+
+    # Rename all local declarations that conflict with arguments. 
+    # Prepend with locals_prefix. 
+
+    # Collect all local declarations and rename them if they clash with 
+    # any identifier passed in the arguments list of the call
+    xlat = {}
+    no_prefix = set(no_prefix)
+    for node, placement, hist in Hierarchy(funcdef.body).matches(
+        lambda node: isinstance(node, c_ast.Decl)
+    ):
+        varname = node.name
+        if varname not in args_set:
+            continue
+        if varname in no_prefix:
+            continue
+            
+        newname = locals_prefix+varname
+        node.name = newname
+        xlat[varname] = newname
+    
+    # Translate identifiers
+    VariableTranslator(xlat)(funcdef.body)
+    
+    # Get return value type
+    rettype = "void"
+    if (
+        isinstance(funcdef.decl.type, c_ast.FuncDecl) and 
+        isinstance(funcdef.decl.type.type, c_ast.TypeDecl) and 
+        isinstance(funcdef.decl.type.type.type, c_ast.IdentifierType)
+    ):  
+        rettype = funcdef.decl.type.type.type.names[0]
+
+    if rettype!="void" and retval_name is None:
+        raise Exception(str(funcdef.coord)+" : need a variable for storing the return value.")
+
+    
     # Format call as text
     call_txt = dump_c(call)
     if retval_name is not None:
@@ -819,7 +857,7 @@ def inline_function(funcdef, target_ast, n=0, retval_name=None):
     xlat = { name: expr for name, expr in zip(decl_args, call.args.exprs) }
 
     # Make a copy of declaration body
-    body = copy.deepcopy(funcdef.body)
+    body = funcdef.body
 
     # Process return, assume single return at function end
     if (

@@ -1235,7 +1235,7 @@ def customize(dstl, config):
         n1.rvalue = c_ast.BinaryOp("/", c_ast.Constant("double", "0.0"), copy.deepcopy(freqpow))
 
     # Inline StrongInversionNoiseEval()
-    transform.inline_function(sne, nfunc, 0, "sne_retval")
+    transform.inline_function(sne, nfunc, n=0, retval_name="sne_retval")
 
     # print(compiler.dump_c(nfunc))
     # 1/0

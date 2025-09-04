@@ -469,7 +469,7 @@ def customize(dstl, config):
     # Inline DIOtempUpdate
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "DIOtempUpdate")
-    transform.inline_function(tupd, tfunc, 0)
+    transform.inline_function(tupd, tfunc, no_prefix=["model"], n=0)
     
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])

@@ -1828,7 +1828,7 @@ def customize(dstl, config):
         n1.rvalue = c_ast.BinaryOp("/", c_ast.Constant("double", "0.0"), copy.deepcopy(freqpow))
 
     # Inline Eval1ovFNoise()
-    transform.inline_function(efn, nfunc, 0, "efn_retval")
+    transform.inline_function(efn, nfunc, n=0, retval_name="efn_retval")
 
     # Find first call to NevalSrc2, go up to enclosing If, replace it 
     # with computation of tn2dspsd and tn2gspsd

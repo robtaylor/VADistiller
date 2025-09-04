@@ -265,5 +265,5 @@ def customize(dstl, config):
 	# Inline RESupdate_conduct()
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "RESupdate_conduct")
-    transform.inline_function(tupd, tfunc, 0)
+    transform.inline_function(tupd, tfunc, n=0)
     

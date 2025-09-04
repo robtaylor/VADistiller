@@ -939,7 +939,7 @@ def customize(dstl, config):
     psiinit = astlib.func_def(dstl.data["ast"]["psmodel"], "PSinstanceinit")
 
     # Inline PSinstanceinit() call
-    transform.inline_function(psiinit, tfunc, 0)
+    transform.inline_function(psiinit, tfunc, n=0)
 
     # Load function
     lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
@@ -958,9 +958,7 @@ def customize(dstl, config):
     transform.remove_addressof_from_call_arguments(lfunc, "PSids", [5, 6, 7, 8, 9, 10])
 
     # Inline PSids call
-    transform.inline_function(psids, lfunc, 0, "psids_retval")
-    # print(compiler.dump_c(lfunc))
-    # 1/0
+    transform.inline_function(psids, lfunc, n=0, retval_name="psids_retval")
     
     # Get PScharge() definition
     pscharge = astlib.func_def(dstl.data["ast"]["psmodel"], "PScharge")
@@ -973,13 +971,16 @@ def customize(dstl, config):
     transform.remove_addressof_from_call_arguments(lfunc, "PScharge", [5, 6])
 
     # Inline PScharge() call
-    transform.inline_function(pscharge, lfunc, 0)
+    transform.inline_function(pscharge, lfunc, n=0)
 
     # Get qgg() function, transfrom it, and add it to the list of functions
     # that will be dumped in Verilog-A
     qgg = astlib.func_def(dstl.data["ast"]["psmodel"], "qgg")
     dstl.add_funcdef(qgg)
 
+    # print(compiler.dump_c(lfunc))
+    # 1/0
+    
     
     
     
