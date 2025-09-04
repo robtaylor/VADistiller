@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-03 13:16:07 UTC
+// Date         : 2025-09-04 12:53:46 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -2419,8 +2419,18 @@ module sp_bsim4v8(d, g, s, b);
   real DelClm;
   real N0;
   real Nl;
+  real noise1_Leff;
   real Leffsq;
   real noise1_T0;
+  real noise1_T1;
+  real noise1_T2;
+  real noise1_T3;
+  real noise1_T4;
+  real noise1_T5;
+  real noise1_T6;
+  real noise1_T7;
+  real noise1_T8;
+  real noise1_T9;
   real noise1_Ssi;
   real efn_retval;
   real tn2dspsd;
@@ -4521,15 +4531,6 @@ module sp_bsim4v8(d, g, s, b);
     if (!i_BSIM4trnqsMod) begin
       V(q_int) <+ 0;
     end
-    if (i_BSIM4rgateMod!=0) begin
-
-    end
-    if (i_BSIM4rbodyMod==1||i_BSIM4rbodyMod==2) begin
-
-    end
-    if (BSIM4rdsMod) begin
-
-    end
     if (BSIM4tnoiMod!=2) begin
         V(noise_int) <+ 0;
     end
@@ -5982,9 +5983,6 @@ module sp_bsim4v8(d, g, s, b);
     vgd = load_vgs-load_vds;
     vged = vges-load_vds;
     vgmd = vgms-load_vds;
-    if (!(BSIM4mode>=0)) begin
-
-    end
     von = BSIM4von;
     if (BSIM4vds>=0.0) begin
       load_vgs = DEVfetlim(load_vgs, BSIM4vgs, von, limited);
@@ -8927,9 +8925,6 @@ module sp_bsim4v8(d, g, s, b);
           qbulk = qbulk - (qgb);
           qsrc = -(qgate+qbulk+qdrn);
         end
-        if (!!i_BSIM4rbodyMod) begin
-
-        end
         ggts = 0.0;
         ggtb = ggts;
         ggtd = ggtb;
@@ -9000,9 +8995,6 @@ module sp_bsim4v8(d, g, s, b);
           qdrn = -qgdo;
           qsrc = -(qgate+qbulk+qdrn);
         end
-        if (!!i_BSIM4rbodyMod) begin
-
-        end
       end
     end else if (i_BSIM4trnqsMod==0) begin
       qsrc = qdrn-qgso;
@@ -9016,9 +9008,6 @@ module sp_bsim4v8(d, g, s, b);
         qgate = qgate + (qgdo+qgso+qgb);
         qbulk = qbulk - (qgb);
         qdrn = -(qgate+qbulk+qsrc);
-      end
-      if (!!i_BSIM4rbodyMod) begin
-
       end
       ggts = 0.0;
       ggtb = ggts;
@@ -9089,9 +9078,6 @@ module sp_bsim4v8(d, g, s, b);
         qbulk = -qgb;
         qdrn = -qgdo;
         qsrc = -qgso;
-      end
-      if (!!i_BSIM4rbodyMod) begin
-
       end
     end
     if (i_BSIM4trnqsMod) begin
@@ -9382,20 +9368,6 @@ module sp_bsim4v8(d, g, s, b);
         ceqqgmid = -ceqqgmid;
       end
     end
-    if (!(i_BSIM4rgateMod==2)) begin
-      if (i_BSIM4rgateMod==3) begin
-
-      end
-    end
-    if (!!i_BSIM4rbodyMod) begin
-
-    end
-    if (BSIM4rdsMod) begin
-
-    end
-    if (i_BSIM4trnqsMod) begin
-
-    end
     if (!i_BSIM4rbodyMod) begin
       gjbd = BSIM4gbd;
       gjbs = BSIM4gbs;
@@ -9412,28 +9384,12 @@ module sp_bsim4v8(d, g, s, b);
     end
     geltd = BSIM4grgeltd;
     load_T1 = 0;
-    if (!(i_BSIM4rgateMod==1)) begin
-      if (!(i_BSIM4rgateMod==2)) begin
-        if (!(i_BSIM4rgateMod==3)) begin
-
-        end
-      end
-    end
-    if (BSIM4rdsMod) begin
-
-    end
     ggidld = BSIM4ggidld;
     ggidlg = BSIM4ggidlg;
     ggidlb = BSIM4ggidlb;
     ggislg = BSIM4ggislg;
     ggisls = BSIM4ggisls;
     ggislb = BSIM4ggislb;
-    if (i_BSIM4rbodyMod) begin
-
-    end
-    if (i_BSIM4trnqsMod) begin
-
-    end
     I(d_int) <+ -( 
           ceqjd 
         - ceqbd 
@@ -9546,9 +9502,6 @@ module sp_bsim4v8(d, g, s, b);
     GammaGd0 = 0.0;
     sigrat = 0.0;
     ctnoi = 0.0;
-    if (BSIM4tnoiMod!=2) begin
-
-    end
     if (BSIM4tnoiMod==0) begin
       if (BSIM4rdsMod==0) begin
         noise_gspr = BSIM4sourceConductance;
@@ -9733,27 +9686,27 @@ module sp_bsim4v8(d, g, s, b);
         // inlined: Eval1ovFNoise(Vds, model, here, data->freq, ckt->CKTtemp) -> efn_retval
         noise1_T0 = 0.0;
         cd = abs(BSIM4cd);
-        noise_Leff = BSIM4leff-2.0*lintnoi;
-        Leffsq = noise_Leff*noise_Leff;
+        noise1_Leff = BSIM4leff-2.0*lintnoi;
+        Leffsq = noise1_Leff*noise1_Leff;
         esat = 2.0*BSIM4vsattemp/BSIM4ueff;
         if (em<=0.0) begin
           DelClm = 0.0;
         end else begin
-          noise_T0 = ((noise_Vds-BSIM4Vdseff)/BSIM4litl+em)/esat;
-          DelClm = BSIM4litl*ln(((noise_T0>1E-38) ? (noise_T0) : (1E-38)));
+          noise1_T0 = ((noise_Vds-BSIM4Vdseff)/BSIM4litl+em)/esat;
+          DelClm = BSIM4litl*ln(((noise1_T0>1E-38) ? (noise1_T0) : (1E-38)));
           if (DelClm<0.0) begin
             DelClm = 0.0;
           end
         end
-        noise_T1 = 1.6021766208e-19*1.6021766208e-19*1.38064852e-23*cd*$temperature*BSIM4ueff;
-        noise_T2 = 1.0e10*BSIM4Abulk*BSIM4coxe*Leffsq;
+        noise1_T1 = 1.6021766208e-19*1.6021766208e-19*1.38064852e-23*cd*$temperature*BSIM4ueff;
+        noise1_T2 = 1.0e10*BSIM4Abulk*BSIM4coxe*Leffsq;
         N0 = BSIM4coxe*BSIM4Vgsteff/1.6021766208e-19;
         Nl = BSIM4coxe*BSIM4Vgsteff*(1.0-BSIM4AbovVgst2Vtm*BSIM4Vdseff)/1.6021766208e-19;
-        noise_T3 = BSIM4oxideTrapDensityA*ln((((N0+BSIM4nstar)/(Nl+BSIM4nstar)>1E-38) ? ((N0+BSIM4nstar)/(Nl+BSIM4nstar)) : (1E-38)));
-        noise_T4 = BSIM4oxideTrapDensityB*(N0-Nl);
-        noise_T8 = BSIM4oxideTrapDensityA+BSIM4oxideTrapDensityB*Nl+noic*Nl*Nl;
-        noise_T9 = (Nl+BSIM4nstar)*(Nl+BSIM4nstar);
-        noise1_Ssi = noise_T1/noise_T2*(noise_T3+noise_T4+noise_T5)+noise_T6/noise_T7*DelClm*noise_T8/noise_T9;
+        noise1_T3 = BSIM4oxideTrapDensityA*ln((((N0+BSIM4nstar)/(Nl+BSIM4nstar)>1E-38) ? ((N0+BSIM4nstar)/(Nl+BSIM4nstar)) : (1E-38)));
+        noise1_T4 = BSIM4oxideTrapDensityB*(N0-Nl);
+        noise1_T8 = BSIM4oxideTrapDensityA+BSIM4oxideTrapDensityB*Nl+noic*Nl*Nl;
+        noise1_T9 = (Nl+BSIM4nstar)*(Nl+BSIM4nstar);
+        noise1_Ssi = noise1_T1/noise1_T2*(noise1_T3+noise1_T4+noise1_T5)+noise1_T6/noise1_T7*DelClm*noise1_T8/noise1_T9;
         efn_retval = noise1_Ssi;
         // end of inlined: Eval1ovFNoise(Vds, model, here, data->freq, ckt->CKTtemp) -> efn_retval
         Ssi = efn_retval;

@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-04 12:04:15 UTC
+// Date         : 2025-09-04 12:50:45 UTC
 // Module name  : sp_bsim3v3
 // Model variant: default
 // 
@@ -2285,9 +2285,6 @@ module sp_bsim3v3(d, g, s, b);
     vgdo = BSIM3vgs-BSIM3vds;
     delvbs = load_vbs-BSIM3vbs;
     delvbd = vbd-BSIM3vbd;
-    if (!(BSIM3mode>=0)) begin
-
-    end
     von = BSIM3von;
     if (BSIM3vds>=0.0) begin
       load_vgs = DEVfetlim(load_vgs, BSIM3vgs, von, limited);

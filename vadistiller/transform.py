@@ -397,7 +397,15 @@ def compact(ast):
                 change = True
             else:
                 # Both empty, check if condition is computable
-                if evaluate.eval_expr(node.cond) is not None: 
+                # or if condition does not contain function calls (can have side effects)
+                nocalls = True
+                for n1, p1, _ in Hierarchy(placement).matches(
+                    lambda node: isinstance(node, c_ast.FuncCall)
+                ):
+                    nocalls = False
+                    break
+
+                if evaluate.eval_expr(node.cond) is not None or nocalls: 
                     # Remove if
                     placement.replace(c_ast.EmptyStatement())
                     change = True

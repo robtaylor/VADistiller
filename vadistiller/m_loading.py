@@ -36,16 +36,22 @@ class LoadingMixin:
                     continue
                 
                 # First match must start with "/***" or "/* *"
-                if rows[0].startswith("/***") or rows[0].startswith("/*"):
+                if rows[0].startswith("/***"):
+                    # The usual credits
                     # Have first match, drop concluding comment
                     rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
                     have_matches += 1
                 elif rows[0].startswith("/* *"):
+                    # BSIM4
                     rows[0] = "  "+rows[0][2:]
                     rows_out.append(rows[0])
                     rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
                     rows[-1] = rows[-1][:-1]
                     rows_out.append(rows[-1])
+                    have_matches += 1
+                elif rows[0].startswith("/*"):
+                    # JFET2
+                    rows_out.extend(list(filter(lambda s: not s.endswith("*/"), rows[1:])))
                     have_matches += 1
             elif have_matches==1:
                 # Second match must contain "Licensed" in second row

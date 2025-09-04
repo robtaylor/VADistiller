@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-04 12:03:31 UTC
+// Date         : 2025-09-04 12:50:05 UTC
 // Module name  : sp_mos1
 // Model variant: default
 // 
@@ -944,9 +944,6 @@ module sp_mos1(d, g, s, b);
     load_vbd = load_vbs-load_vds;
     vgd = load_vgs-load_vds;
     vgdo = MOS1vgs-MOS1vds;
-    if (!(MOS1mode>=0)) begin
-
-    end
     load_von = MOS1type*MOS1von;
     if (MOS1vds>=0) begin
       load_vgs = DEVfetlim(load_vgs, MOS1vgs, load_von, limited);
