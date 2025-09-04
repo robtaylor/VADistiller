@@ -618,7 +618,7 @@ validation = {
             r1 out 0 r=100k
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
-            .options trtol=1.5 reltol=1.2e-7 chgtol=¸1e-18 itl4=100
+            .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
             .control
                 pre_osdi mos9.osdi
                 set filetype=binary

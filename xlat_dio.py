@@ -44,12 +44,12 @@ def config(**kwargs):
                 tol=ckt->CKTreltol*cbv;
                 xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*
                     log(1+cbv/(here->DIOtSatCur));
-                for(iter=0 ; iter < 25 ; iter++) {
+                for(iter=0 ; iter < 25 ; iter = iter + 1) {
                     xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
                             (here->DIOtSatCur)+1-xbv/vt);
                     xcbv=here->DIOtSatCur *
                             (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
-                    if (fabs(xcbv-cbv) <= tol) break;
+                    if (fabs(xcbv-cbv) <= tol) iter = 25;
                 }
                 if (!(fabs(xcbv-cbv) < tol)) {
                     SPfrontEnd->IFerrorf(ERR_WARNING, "unable to match forward and reverse diode regions: bv = %g, ibv = %g", xbv, xcbv);
@@ -480,7 +480,8 @@ def customize(dstl, config):
     
 def customize_post(dstl, config):
     # Unroll for loop in DIOtemp
-    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
-    fl = transform.find_for(tfunc, 0)
-    transform.unroll_for(fl, has_exit_cond=True, keep_counter=False)
+    # tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+    # fl = transform.find_for(tfunc, 0)
+    # transform.unroll_for(fl, has_exit_cond=True, keep_counter=False)
+    pass
     
