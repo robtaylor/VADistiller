@@ -203,8 +203,6 @@ class VANamespaceMixin:
                     if self.oindex[(cname,vaname)]==0:
                         vaname = prefix+"_"+vaname
                     else:
-                        if ndx>1:
-                            raise Exception("Panic, more than 2 occurrences of a VA name. TODO process_local_declarations().")
                         vaname = prefix+str(ndx)+"_"+vaname
                 else:
                     vaname = prefix+"_"+vaname
@@ -260,6 +258,11 @@ class VANamespaceMixin:
         Looks for local variable declarations in *func*. 
         Adds them to C namespace *cname*. 
         """
+        # Collect all local variables that need renaming
+        # Collect tuples of the form where name is not equal to vaname
+        # (name, vaname, block, depth)
+        torename = []
+
         # TODO: find all declarations and blocks, add variable to VA namespace, 
         #       record pairs where name clash is detected along with 
         #       block depth and new name. 
@@ -270,11 +273,14 @@ class VANamespaceMixin:
             self.prefix[cname] = cname
 
         # Enumerate blocks, start with 1
-        blk_ndx = len(self.cname[cname])+1
+        blk_ndx = 1 # len(self.cname[cname])+1
         # Find all blocks
-        for (blk, _, _) in Hierarchy(func).matches(
+        for (blk, _, hist) in Hierarchy(func).matches(
             lambda node: isinstance(node, c_ast.Compound)
         ):
+            # Get block depth
+            depth = len(hist)
+
             # Catch all declarations
             xlator = {}
             for ii, stmt in enumerate(blk.block_items):
@@ -328,14 +334,20 @@ class VANamespaceMixin:
 
                     # Create translator if needed
                     if vaname != name:
-                        xlator[name] = vaname
-            
-            # Translate variables in this block
-            xlator = transform.VariableTranslator(xlator)
-            xlator(blk)
+                        # Add to list for renaming
+                        torename.append((name, vaname, blk, depth))
 
+            
             blk_ndx += 1 
 
+        # Sort candidates for renaming, deepest first
+        torename = sorted(torename, key=lambda x: x[3], reverse=True)
+        
+        # Do the renaming
+        for name, vaname, blk, _ in torename:
+            xlator = { name: vaname }
+            transform.VariableTranslator(xlator)(blk)
+            
         # Move assignments from assignments 
         # (initializers are not handled at load time)
         transform.move_assignments_from_assignments(func)
