@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-04 12:53:46 UTC
+// Date         : 2025-09-04 13:39:11 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -2436,6 +2436,7 @@ module sp_bsim4v8(d, g, s, b);
   real tn2dspsd;
   real tn2gspsd;
   real tn2sigrat;
+  real rg_psd = 0;
   real rbps_psd = 0;
   real rbpd_psd = 0;
   real rbpb_psd = 0;
@@ -9517,6 +9518,8 @@ module sp_bsim4v8(d, g, s, b);
         noise_tmp = 0.0;
       end
     end else if (BSIM4tnoiMod==1) begin
+      noise_T5 = BSIM4Vgsteff/BSIM4EsatL;
+      noise_T5 = noise_T5 * (noise_T5);
       npart_beta = rnoia*(1.0+noise_T5*tnoia*BSIM4leff);
       npart_theta = rnoib*(1.0+noise_T5*tnoib*BSIM4leff);
       if (npart_theta>0.9) begin
@@ -9547,13 +9550,13 @@ module sp_bsim4v8(d, g, s, b);
     I(d_int, d) <+ white_noise(4*(VACONSTboltz*($temperature*noise_gdpr)), "rd");
     I(s_int, s) <+ white_noise(4*(VACONSTboltz*($temperature*noise_gspr)), "rs");
     if (i_BSIM4rgateMod==1) begin
-      I(g_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grgeltd)), "rg");
+      rg_psd = 4*(VACONSTboltz*($temperature*BSIM4grgeltd));
     end else if (i_BSIM4rgateMod==2) begin
       noise_T0 = 1.0+BSIM4grgeltd/BSIM4gcrg;
       noise_T1 = noise_T0*noise_T0;
-      I(g_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM4grgeltd/noise_T1))), "rg");
+      rg_psd = 4*(VACONSTboltz*($temperature*(BSIM4grgeltd/noise_T1)));
     end else if (i_BSIM4rgateMod==3) begin
-      I(gmid_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grgeltd)), "rg");
+      I(gmid_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grgeltd)), "rg3");
     end
     noise_bodymode = 5;
     if (i_BSIM4rbodyMod==2) begin
@@ -9587,10 +9590,13 @@ module sp_bsim4v8(d, g, s, b);
       noise_T2 = noise_T1+2.0*BSIM4Abulk*BSIM4vtm/BSIM4Vgsteff;
       noise_Leff = BSIM4leff;
       Lvsat = noise_Leff*(1.0+BSIM4Vdseff/BSIM4EsatL);
+      noise_T6 = noise_Leff/Lvsat;
       gamma = noise_T6*(0.5*noise_T1+noise_T0*noise_T0/(6.0*noise_T2));
       noise_T3 = noise_T2*noise_T2;
       noise_T4 = noise_T0*noise_T0;
+      noise_T5 = noise_T3*noise_T3;
       noise_delta = (noise_T1/noise_T3-(5.0*noise_T1+noise_T2)*noise_T4/(15.0*noise_T5)+noise_T4*noise_T4/(9.0*noise_T5*noise_T2))/(6.0*noise_T6*noise_T6*noise_T6);
+      noise_T7 = noise_T0/noise_T2;
       epsilon = (noise_T7-noise_T7*noise_T7*noise_T7/3.0)/(6.0*noise_T6);
       noise_T8 = BSIM4Vgsteff/BSIM4EsatL;
       noise_T8 = noise_T8 * (noise_T8);
@@ -9704,6 +9710,9 @@ module sp_bsim4v8(d, g, s, b);
         Nl = BSIM4coxe*BSIM4Vgsteff*(1.0-BSIM4AbovVgst2Vtm*BSIM4Vdseff)/1.6021766208e-19;
         noise1_T3 = BSIM4oxideTrapDensityA*ln((((N0+BSIM4nstar)/(Nl+BSIM4nstar)>1E-38) ? ((N0+BSIM4nstar)/(Nl+BSIM4nstar)) : (1E-38)));
         noise1_T4 = BSIM4oxideTrapDensityB*(N0-Nl);
+        noise1_T5 = noic*0.5*(N0*N0-Nl*Nl);
+        noise1_T6 = 1.38064852e-23*$temperature*cd*cd;
+        noise1_T7 = 1.0e10*Leffsq*BSIM4weff*nf;
         noise1_T8 = BSIM4oxideTrapDensityA+BSIM4oxideTrapDensityB*Nl+noic*Nl*Nl;
         noise1_T9 = (Nl+BSIM4nstar)*(Nl+BSIM4nstar);
         noise1_Ssi = noise1_T1/noise1_T2*(noise1_T3+noise1_T4+noise1_T5)+noise1_T6/noise1_T7*DelClm*noise1_T8/noise1_T9;
@@ -9732,6 +9741,7 @@ module sp_bsim4v8(d, g, s, b);
       igd_psd = 2*(VACONSTcharge*(BSIM4Igd+BSIM4Igcs));
     end
     I(g_int, b_int) <+ white_noise(2*(VACONSTcharge*BSIM4Igb), "igb");
+    I(g_int, g) <+ white_noise(rg_psd, "rg");
     I(b_int, sb_int) <+ white_noise(rbps_psd, "rbps");
     I(b_int, db_int) <+ white_noise(rbpd_psd, "rbpd");
     I(b_int, b) <+ white_noise(rbpb_psd, "rbpb");
