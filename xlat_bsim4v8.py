@@ -1222,11 +1222,11 @@ validation = {
         "testnamp.cir": """
             * Amp
             .include models.inc
-            vdd vdd 0 dc=1.8
-            m1 3 2 0 0 n1 l=1u w=2u m=2 nrs=1 nrd=1
+            vdd vdd 0 dc=1.2
+            m1 3 2 0 0 n1 l=0.1u w=2u m=2 nrs=1 nrd=1
             rsource 1 2 100k
             rload 3 vdd 25k
-            vin 1 0 ac 1 sin 1.2 10m 100meg
+            vin 1 0 ac 1 sin 0.35 10m 100meg
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
@@ -1244,14 +1244,14 @@ validation = {
         "testnampva.cir": """
             * Amp - Verilog-A
             .include modelsva.inc
-            vdd vdd 0 dc=1.8
-            n1 3 2 0 0 n1 l=1u w=2u _mfactor=2 nrs=1 nrd=1
+            vdd vdd 0 dc=1.2
+            n1 3 2 0 0 n1 l=0.1u w=2u _mfactor=2 nrs=1 nrd=1
             rsource 1 2 100k
             rload 3 vdd 25k
-            vin 1 0 ac 1 sin 1.2 10m 100meg
+            vin 1 0 ac 1 sin 0.35 10m 100meg
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15
             .control
-                pre_osdi bsim3v30.osdi
+                pre_osdi bsim4v8.osdi
                 set filetype=binary
                 tran 10p 40n 10p uic
                 write trannva.raw
@@ -1385,8 +1385,8 @@ validation = {
         ["$(NGSPICE)", "-b", "testnva.cir"], 
         ["$(NGSPICE)", "-b", "testp.cir"], 
         ["$(NGSPICE)", "-b", "testpva.cir"], 
-        # ["$(NGSPICE)", "-b", "testnamp.cir"], 
-        # ["$(NGSPICE)", "-b", "testnampva.cir"], 
+        ["$(NGSPICE)", "-b", "testnamp.cir"], 
+        ["$(NGSPICE)", "-b", "testnampva.cir"], 
         # ["$(NGSPICE)", "-b", "testpamp.cir"], 
         # ["$(NGSPICE)", "-b", "testpampva.cir"], 
         ["$(NGSPICE)", "-b", "testinv.cir"], 
@@ -1430,36 +1430,36 @@ validation = {
                 ("i(vds)", "i(vds)", 1e-12), 
             ]
         }, 
-        # {	
-        #     "file1": ("trann.raw", 0, "time"), 
-        #     "file2": ("trannva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
-        #     ]
-        # },
-        # {	
-        #     "file1": ("acn.raw", 0), 
-        #     "file2": ("acnva.raw", 0), 
-        #     "vectors": [ 
-        #         ("v(3)", "v(3)", 1e-6), 
-        #         ("i(vdd)", "i(vdd)", 1e-12), 
-        #     ]
-        # },
-        # {	
-        #     "file1": ("noisen.raw", 0), 
-        #     "file2": ("noisenva.raw", 0), 
-        #     "vectors": [ 
-        #         ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-        #         ("onoise.m1", "onoise_n1", 1e-60), 
-        #         ("onoise.m1.rd", "onoise_n1_rd", 1e-60), 
-        #         ("onoise.m1.rs", "onoise_n1_rs", 1e-60), 
-        #         ("onoise.m1.id", "onoise_n1_id", 1e-60), 
-        #         ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
-        #     ]
-        # },
+        {	
+            "file1": ("trann.raw", 0, "time"), 
+            "file2": ("trannva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
+            ]
+        },
+        {	
+            "file1": ("acn.raw", 0), 
+            "file2": ("acnva.raw", 0), 
+            "vectors": [ 
+                ("v(3)", "v(3)", 1e-6), 
+                ("i(vdd)", "i(vdd)", 1e-12), 
+            ]
+        },
+        {	
+            "file1": ("noisen.raw", 0), 
+            "file2": ("noisenva.raw", 0), 
+            "vectors": [ 
+                # ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+                # ("onoise.m1", "onoise_n1", 1e-60), 
+                ("onoise.m1.rd", "onoise_n1_rd", 1e-60), 
+                ("onoise.m1.rs", "onoise_n1_rs", 1e-60), 
+                ("onoise.m1.id", "onoise_n1_id", 1e-60), 
+                ("onoise.m1.1overf", "onoise_n1_flicker", 1e-60), 
+            ]
+        },
         # {	
         #     "file1": ("tranp.raw", 0, "time"), 
         #     "file2": ("tranpva.raw", 0, "time"), 
