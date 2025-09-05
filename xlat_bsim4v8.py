@@ -245,9 +245,11 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             }
 """  
             ),
-            # For BSIM4trnqsMod or BSIM4acnqsMod the NIintegrate() is called conditionally
-            # Make it unconditional
-            # Handle initialization of BSIM4qcheq because ddt() is always applied
+            # For BSIM4trnqsMod or BSIM4acnqsMod the NIintegrate() is called conditionally. 
+            # Make it unconditional. 
+            # Handle initialization of BSIM4qcheq because ddt() is always applied. 
+            # Use a simpler condition (ignore BSIM4acnqsmod) because we implement 
+            # only the time-domain NQS model. 
             # if (ByPass) goto finished1; is a kludge that forces the pycparser to 
             # keep label finished1 (labels without gotos to them are dropped). 
             # Later due to false constant condition (ByPass=0) the if will be dropped. 
@@ -344,10 +346,10 @@ Parameter off was removed. Bypassing is not available in Verilog-A.
 
 Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 
-Instance parameters nqsmod, acnqsmod, trnqsmod, rbodymod, rgatemod, 
-geomod, rgeomod, cgso, cgdo, cgbo, xgw, ngcon, rbdb, rbsb, rbpb, 
-rbps, rbpd, and min were prefixed with instance_ (i.e. nqsmod was 
-renamed to instance_nqsmod). 
+Instance parameters acnqsmod, trnqsmod, rbodymod, rgatemod, geomod, 
+rgeomod, cgso, cgdo, cgbo, xgw, ngcon, rbdb, rbsb, rbpb, rbps, rbpd, 
+and min were prefixed with instance_ (i.e. nqsmod was renamed to 
+instance_nqsmod). 
 
 Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -758,15 +760,15 @@ end else begin
     I(s, s_int) <+ [#inst,BSIM4gstot#] * V(s, s_int);
 end
 
-// // NQS model
-// if ([#inst,BSIM4trnqsMod#]) begin
-//     // Internal charge node
-//     I(q_int) <+ [#inst,BSIM4gtau#] * V(q_int);
-//     // Contributions to d_int, g_int, and s_int
-//     I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
-//     I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
-//     I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
-// end
+// NQS model
+if ([#inst,BSIM4trnqsMod#]) begin
+    // Internal charge node
+    I(q_int) <+ -(cqcheq-cqdef) + [#inst,BSIM4gtau#] * V(q_int);
+    // Contributions to d_int, g_int, and s_int
+    I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+    I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+    I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
+end
 """, 
         # Branches for correlated noise model
         ( "module", None ): """
@@ -1346,13 +1348,13 @@ validation = {
         """, 
         "testnqs.cir": """
             * NQS model
-            .model nch nmos level=49 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
+            .model nch nmos level=54 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
 
-            vg1 0 g1 pulse 5 -5 1m 10
-            vg2 0 g2 pulse 5 -5 1m 10
+            vg1 0 g1 pulse 2 -2 1m 10
+            vg2 0 g2 pulse 2 -2 1m 10
 
-            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2 nqsmod=0
-            m_nqs 0 g2 0 0 nch w=10.0u l=5.0u m=2 nqsmod=1
+            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2 trnqsmod=0
+            m_nqs 0 g2 0 0 nch w=10.0u l=5.0u m=2 trnqsmod=1
             .options method=gear reltol=1e-8 abstol=1e-16 itl4=50
             .control
                 set filetype=binary
@@ -1364,16 +1366,16 @@ validation = {
         """, 
         "testnqsva.cir": """
             * NQS model
-            .model nch sp_bsim3v30 type=1 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
+            .model nch sp_bsim4v8 type=1 cgso=0 cgdo=0 cgsl=0 cgdl=0 cf=0 cgbo=0
 
-            vg1 0 g1 pulse 5 -5 1m 10
-            vg2 0 g2 pulse 5 -5 1m 10
+            vg1 0 g1 pulse 2 -2 1m 10
+            vg2 0 g2 pulse 2 -2 1m 10
 
-            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_nqsmod=0
-            n_nqs 0 g2 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_nqsmod=1
-            .options method=gear reltol=1e-7 itl4=50
+            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_trnqsmod=0
+            n_nqs 0 g2 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_trnqsmod=1
+            .options method=gear reltol=1e-8 abstol=1e-16 itl4=50
             .control
-                pre_osdi bsim3v30.osdi
+                pre_osdi bsim4v8.osdi
                 set filetype=binary
                 tran 5m 10 1m 2m
                 write trannqsva.raw
@@ -1393,8 +1395,8 @@ validation = {
         # ["$(NGSPICE)", "-b", "testpampva.cir"], 
         ["$(NGSPICE)", "-b", "testinv.cir"], 
         ["$(NGSPICE)", "-b", "testinvva.cir"], 
-        # ["$(NGSPICE)", "-b", "testnqs.cir"], 
-        # ["$(NGSPICE)", "-b", "testnqsva.cir"], 
+        ["$(NGSPICE)", "-b", "testnqs.cir"], 
+        ["$(NGSPICE)", "-b", "testnqsva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -1504,18 +1506,18 @@ validation = {
                 ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
             ]
         },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("trannqs.raw", 0, "time"), 
-        #     "file2": ("trannqsva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("i(vg1)", "i(vg1)", 1e-15, {"tolref": "global"}), 
-        #         ("i(vg2)", "i(vg2)", 5e-15, {"tolref": "global"}), 
-        #     ]
-        # },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("trannqs.raw", 0, "time"), 
+            "file2": ("trannqsva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("i(vg1)", "i(vg1)", 1e-15, {"tolref": "global"}), 
+                ("i(vg2)", "i(vg2)", 5e-15, {"tolref": "global"}), 
+            ]
+        },
     ]
 }
 
