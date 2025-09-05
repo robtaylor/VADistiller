@@ -87,7 +87,8 @@ def config(**kwargs):
     # "stop_after_preprocessing": "param", 
     # Irrelevant variant flags
     "irrelevant_variant_flags": set([
-        "simplified_noise"
+        "simplified_noise", 
+        "opvars_intnodes"
     ]), 
 	# Input files
 	"input_files": {
@@ -443,12 +444,7 @@ does not contribute when rgatemod<3.
             re.compile("^sens_.+"), 
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^icv.s"), re.compile("^ic$"), # No initial condition
-        ]+([
-            # Opvars that might add implicit equations
-            re.compile("^cqd$"), 
-            re.compile("^cqg$"), 
-            re.compile("^cqb$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ], 
         "inst": [
         ], 
         "temp": [

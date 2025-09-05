@@ -309,11 +309,12 @@ class NoiseMixin:
 
                 # Check if we need to rename this source
                 # This means the two reference nodes and the name must match the pattern. 
-                ex = contrib_ref.args.exprs
-                key = contrib_ref.name.name, ex[0].name, ex[1].name if len(ex)>1 else None, nsrcname
-                newname = self.cfg["rename_noise"].get(key, None)
-                if newname is not None:
-                    nsrcname = newname    
+                if "rename_noise" in self.cfg:
+                    ex = contrib_ref.args.exprs
+                    key = contrib_ref.name.name, ex[0].name, ex[1].name if len(ex)>1 else None, nsrcname
+                    newname = self.cfg["rename_noise"].get(key, None)
+                    if newname is not None:
+                        nsrcname = newname    
                 
                 if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
                     merge_type = self.cfg["merge_noise"][nsrcname]
