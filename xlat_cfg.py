@@ -33,6 +33,7 @@ what = [
     "mos6", 
     "mos9", 
     "bsim3v3", 
+    "bsim4v8", 
 ]
 
 # Model variants to build
