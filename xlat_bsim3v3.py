@@ -267,7 +267,7 @@ appropriate for simulating circuits with many transistors.
 	# Graft c namespace entries
     "graft_cname": {
         "mod": [
-			# JFETtype was removed when we ignored njf and pjf parameters
+			# BSIM3type was removed when we ignored nmos and pmos parameters
 			("int", "BSIM3type"), 
 		], 
         "noise": [

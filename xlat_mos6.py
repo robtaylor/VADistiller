@@ -144,7 +144,7 @@ equations do not go away even if simplified noise model is used.
     # Graft c namespace entries
     "graft_cname": {
         "mod": [
-            # MOS3type was removed when we ignored nmos and pmos parameters
+            # MOS6type was removed when we ignored nmos and pmos parameters
             ("int", "MOS6type"), 
         ], 
         "inst": [
