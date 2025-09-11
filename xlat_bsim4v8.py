@@ -963,7 +963,7 @@ validation = {
             .model n1 nmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1007,7 +1007,7 @@ validation = {
             .model p1 pmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1053,7 +1053,7 @@ validation = {
             .model n1 sp_bsim4v8 type=1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1097,7 +1097,7 @@ validation = {
             .model p1 sp_bsim4v8 type=-1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
+            + rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
