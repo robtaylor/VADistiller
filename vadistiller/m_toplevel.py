@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 from pprint import pprint 
+import sys
+
 
 class ToplevelMixin:
     def load_input_files(self):

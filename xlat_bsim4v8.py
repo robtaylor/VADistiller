@@ -83,8 +83,6 @@ from vadistiller import astlib, transform, compiler, valimit, evaluate
 
 def config(**kwargs):
     return {
-    "output_preprocessed_code": True, 
-    # "stop_after_preprocessing": "param", 
     # Irrelevant variant flags
     "irrelevant_variant_flags": set([
         "simplified_noise", 

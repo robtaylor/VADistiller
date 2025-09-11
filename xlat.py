@@ -33,6 +33,7 @@ cmdline_force_full_conversion = False
 request_help = False
 what = []
 do_variants = list(common.variants.keys())
+stop_after_step = None
 ndx = 1
 while ndx<len(sys.argv):
     a = sys.argv[ndx]
@@ -60,6 +61,13 @@ while ndx<len(sys.argv):
                 print("Option -o requires a variant name.")
                 sys.exit(1)
             do_variants = [ sys.argv[ndx] ]
+        elif a=="-s":
+            # Stop after
+            ndx +=1
+            if len(sys.argv)<=ndx:
+                print("Option -s requires a conversion step name.")
+                sys.exit(1)
+            stop_after_step = sys.argv[ndx]
         else:
             print("Unknown option:", a, "\n")
             request_help = True
@@ -83,6 +91,11 @@ Available options:
   -v           .. validate only
   -o <variant> .. output variant (default, sn, full)
                   outputs all variants, if not given
+  -s <step>    .. stop after preprocessing step <step>. Possible values: 
+                    pre, defs, structs, params, mapping, setup, temp, load, 
+                    noise, post
+                  Enables dumping of preprocessed C code after each step. 
+                  
   -h           .. print help
 """)
     sys.exit(0)
@@ -120,6 +133,12 @@ for variant in do_variants:
 
         # Add variant settings
         config.update(variant_settings)
+
+        # Stop after
+        if stop_after_step is not None:
+            config["stop_after_preprocessing"] = stop_after_step
+            config["output_preprocessed_code"] = True
+        
 
         # Do we build this model. Check if it differs from default
         # in variant flags that are not irrelevant
@@ -189,13 +208,21 @@ for variant in do_variants:
             # Do customizations
             if hasattr(mod, "customize"):
                 mod.customize(dstl, config)
-            
+
+                if dstl.cfg.get("stop_after_preprocessing", "")=="pre":
+                    print("Stopping")
+                    sys.exit(0)
+
             # Do the conversion
             dstl.convert_model()
 
             # Post-conversion customization
             if hasattr(mod, "customize_post"):
                 mod.customize_post(dstl, config)
+
+                if dstl.cfg.get("stop_after_preprocessing", "")=="post":
+                    print("Stopping")
+                    sys.exit(0)
 
             # Output
             if dstl.debug>0:
