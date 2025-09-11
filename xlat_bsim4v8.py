@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# BSIM3 v3.3.0 configuration and conversion
+# BSIM3 v4.8.x configuration and conversion
 
 # Correlated noise notes (tnoimod=2)
 #
