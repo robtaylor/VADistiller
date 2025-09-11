@@ -168,6 +168,8 @@ config = {
 validation = {
     # Path to OpenVAF
     "compiler": "/home/arpadb/sim/build.VACASK/Release/simulator/openvaf-r", 
+    # Compiler options
+    "compiler_options": [ "-D__NGSPICE__" ], 
     # Remove workdir after validation
     "cleanup": False, 
     # Path to VACASK for dumping model information

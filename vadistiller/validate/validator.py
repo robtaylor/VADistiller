@@ -20,6 +20,7 @@ class Validator:
 
     Validation config is a dictionary with the following entries:
     * compiler .. path to the OpenVAF compiler
+    * compiler_options .. a list of options passed to the compiler
     * workdir .. name of the subdirectory where validation will be performed. 
     * vacask .. path to VACASK for dumping compiled model information
       If VACASK is not found, this step is skipped. 
@@ -105,7 +106,11 @@ class Validator:
         # Build
         if self.debug>0:
             print("Building model")
-        cmdline = [ self.cfg["compiler"], "--allow", "variant_const_simparam", self.dstlcfg["va_file"] ]
+        cmdline = (
+            [ self.cfg["compiler"], "--allow", "variant_const_simparam" ] + 
+              self.cfg.get("compiler_options", []) + 
+            [ self.dstlcfg["va_file"] ]
+        )
         try:
             subprocess.run(cmdline, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True)
         except subprocess.CalledProcessError as e:

@@ -249,11 +249,16 @@ class VADistiller(
       currents, i.e. treated as nonlinear conductances. They are removed despite 
       not being detected as nonlinear Jacobian terms. 
     * rename_noise .. dictionary specifying the noise sources that should be renamed
-      Value is the new name. Key is a tuple with the following members
+      Key is a tuple with the following members
       * reference function name (I or V)
       * node1/branch name
       * node2/None
       * old noise source name
+      Value is a tuple holding 
+      * the new name
+      * macro name that enables renaming (unconditional if None)
+      A renamed source (even if conditionally renamed) is not subject to noise 
+      source merging. 
     * merge_noise .. dictionary with noise source name as key and noise source type
       for value. For each listed noise source name all contributions with that name 
       will be merged into a single one. All contributions with the same name must 

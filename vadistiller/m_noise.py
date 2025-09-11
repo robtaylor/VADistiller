@@ -4,11 +4,50 @@
 
 from pycparser import c_ast
 from pprint import pprint
+import copy
 
 from . import astlib, transform, compiler, evaluate
 from .astlib import ReverseSearcher, Hierarchy, Placement
 
 class NoiseMixin:
+    def _white_noise_statement(self, contrib_ref, expr, name):
+        """
+        Prepares a white noise contribution.
+
+        *contrib_ref* is the contribution reference. 
+        *expr* is the PSD of the white noise. 
+        *name* is the contribution name. 
+        """
+        return c_ast.Assignment("<+", 
+            copy.deepcopy(contrib_ref), 
+            c_ast.FuncCall(
+                c_ast.ID("white_noise"), c_ast.ExprList([
+                    copy.deepcopy(expr), 
+                    c_ast.Constant("string", "\""+name+"\"")
+                ])
+            )
+        )
+
+    def _flicker_noise_statement(self, contrib_ref, expr, nexp, name):
+        """
+        Prepare a flicker noise contribution. 
+
+        *contrib_ref* is the contribution reference. 
+        *expr* is the PSD of the noise at f=1. 
+        *nexp* is the frequency exponent. 
+        *name* is the contribution name. 
+        """
+        return c_ast.Assignment("<+", 
+            copy.deepcopy(contrib_ref), 
+            c_ast.FuncCall(
+                c_ast.ID("flicker_noise"), c_ast.ExprList([
+                    copy.deepcopy(expr), 
+                    copy.deepcopy(nexp), 
+                    c_ast.Constant("string", "\""+name+"\"")
+                ])
+            )
+        )
+
     def _get_noise_arrays(self, ast):
         """
         Find first call to 
@@ -309,14 +348,18 @@ class NoiseMixin:
 
                 # Check if we need to rename this source
                 # This means the two reference nodes and the name must match the pattern. 
+                renamed = False
+                macro = None
+                newname = None
                 if "rename_noise" in self.cfg:
                     ex = contrib_ref.args.exprs
                     key = contrib_ref.name.name, ex[0].name, ex[1].name if len(ex)>1 else None, nsrcname
-                    newname = self.cfg["rename_noise"].get(key, None)
+                    newname, macro = self.cfg["rename_noise"].get(key, (None, None))
                     if newname is not None:
-                        nsrcname = newname    
-                
-                if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                        renamed = True
+                        
+                if not renamed and "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                    # Merging takes place only if the source was not renamed
                     merge_type = self.cfg["merge_noise"][nsrcname]
                     # Check type compatibility
                     if merge_type!="white":
@@ -339,18 +382,27 @@ class NoiseMixin:
                         ])
                     )
                 else:
-                    # Replace noise evaluation call with Verilog-A noise contribution
-                    placement.replace(
-                        c_ast.Assignment("<+", 
-                            contrib_ref, 
-                            c_ast.FuncCall(
-                                c_ast.ID("white_noise"), c_ast.ExprList([
-                                    expr, 
-                                    c_ast.Constant("string", "\""+nsrcname+"\"")
-                                ])
-                            )
+                    # If macro is not None this is conditional renaming, prepare 
+                    # original contribution
+                    if macro is not None:
+                        original_core_statement = self._white_noise_statement(contrib_ref, expr, nsrcname)
+                    
+                    if renamed:
+                        nsrcname = newname
+                    
+                    core_statement = self._white_noise_statement(contrib_ref, expr, nsrcname)
+                    
+                    if macro:
+                        placement.replace(                            c_ast.Compound([
+                                compiler.ccex('VA_LITERAL_OUTPUT("'+'`ifdef '+macro+'")'), 
+                                core_statement, 
+                                compiler.ccex('VA_LITERAL_OUTPUT("`else")'), 
+                                original_core_statement, 
+                                compiler.ccex('VA_LITERAL_OUTPUT("`endif")'), 
+                            ])
                         )
-                    )
+                    else:
+                        placement.replace(core_statement)
 
             elif evaluate.eval_const(node.args.exprs[3]) == self.code2pflag["SHOTNOISE"]:
                 # Shot noise
@@ -367,7 +419,21 @@ class NoiseMixin:
                     print("    ", compiler.dump_c(expr))
 
                 nsrcname = noise_source_names[ndx]
-                if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+
+                # Check if we need to rename this source
+                # This means the two reference nodes and the name must match the pattern. 
+                renamed = False
+                macro = None
+                newname = None
+                if "rename_noise" in self.cfg:
+                    ex = contrib_ref.args.exprs
+                    key = contrib_ref.name.name, ex[0].name, ex[1].name if len(ex)>1 else None, nsrcname
+                    newname, macro = self.cfg["rename_noise"].get(key, (None, None))
+                    if newname is not None:
+                        renamed = True
+
+                if not renamed and "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                    # Merging takes place only if the source was not renamed
                     merge_type = self.cfg["merge_noise"][nsrcname]
                     # Check type compatibility
                     if merge_type!="white":
@@ -390,18 +456,27 @@ class NoiseMixin:
                         ])
                     )
                 else:
-                    # Replace noise evaluation call with Verilog-A noise contribution
-                    placement.replace(
-                        c_ast.Assignment("<+", 
-                            contrib_ref, 
-                            c_ast.FuncCall(
-                                c_ast.ID("white_noise"), c_ast.ExprList([
-                                    expr, 
-                                    c_ast.Constant("string", "\""+nsrcname+"\"")
-                                ])
-                            )
+                    # If macro is not None this is conditional renaming, prepare 
+                    # original contribution
+                    if macro is not None:
+                        original_core_statement = self._white_noise_statement(contrib_ref, expr, nsrcname)
+                    
+                    if renamed:
+                        nsrcname = newname
+                    
+                    core_statement = self._white_noise_statement(contrib_ref, expr, nsrcname)
+                    
+                    if macro:
+                        placement.replace(                            c_ast.Compound([
+                                compiler.ccex('VA_LITERAL_OUTPUT("'+'`ifdef '+macro+'")'), 
+                                core_statement, 
+                                compiler.ccex('VA_LITERAL_OUTPUT("`else")'), 
+                                original_core_statement, 
+                                compiler.ccex('VA_LITERAL_OUTPUT("`endif")'), 
+                            ])
                         )
-                    )
+                    else:
+                        placement.replace(core_statement)
             else:
                 # Flicker noise
                 # Store noise output reference (i.e. I(a, b))
@@ -494,7 +569,21 @@ class NoiseMixin:
                 print("    exp:", compiler.dump_c(nexp))
             
             nsrcname = noise_source_names[ndx]
-            if "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+
+            # Check if we need to rename this source
+            # This means the two reference nodes and the name must match the pattern. 
+            renamed = False
+            macro = None
+            newname = None
+            if "rename_noise" in self.cfg:
+                ex = contrib_ref.args.exprs
+                key = contrib_ref.name.name, ex[0].name, ex[1].name if len(ex)>1 else None, nsrcname
+                newname, macro = self.cfg["rename_noise"].get(key, (None, None))
+                if newname is not None:
+                    renamed = True
+
+            if not renamed and "merge_noise" in self.cfg and nsrcname in self.cfg["merge_noise"]:
+                # Merging takes place only if the source was not renamed
                 merge_type = self.cfg["merge_noise"][nsrcname]
                 # Check type compatibility
                 if merge_type!="flicker":
@@ -518,19 +607,28 @@ class NoiseMixin:
                     ])
                 )
             else:
-                # Create contribution, replace noise density assignment with it
-                placement.replace(
-                    c_ast.Assignment("<+", 
-                        flicker_contribs[ndx], 
-                        c_ast.FuncCall(
-                            c_ast.ID("flicker_noise"), c_ast.ExprList([
-                                expr, nexp, 
-                                c_ast.Constant("string", "\""+nsrcname+"\"")
-                            ])
-                        )
+                # If macro is not None this is conditional renaming, prepare 
+                # original contribution
+                if macro is not None:
+                    original_core_statement = self._flicker_noise_statement(flicker_contribs[ndx], expr, nexp, nsrcname)
+                
+                if renamed:
+                    nsrcname = newname
+                
+                core_statement = self._flicker_noise_statement(flicker_contribs[ndx], expr, nexp, nsrcname)
+                
+                if macro:
+                    placement.replace(                            c_ast.Compound([
+                            compiler.ccex('VA_LITERAL_OUTPUT("'+'`ifdef '+macro+'")'), 
+                            core_statement, 
+                            compiler.ccex('VA_LITERAL_OUTPUT("`else")'), 
+                            original_core_statement, 
+                            compiler.ccex('VA_LITERAL_OUTPUT("`endif")'), 
+                        ])
                     )
-                )
-
+                else:
+                    placement.replace(core_statement)
+                
         # Translate output
         self._process_messages(noise_func)
         
@@ -595,27 +693,11 @@ class NoiseMixin:
             nstype = self.cfg["merge_noise"][nsname]
             if nstype=="flicker":
                 noise_func.body.block_items.append(
-                    c_ast.Assignment("<+", 
-                        nsref, 
-                        c_ast.FuncCall(
-                            c_ast.ID("flicker_noise"), c_ast.ExprList([
-                                c_ast.ID(psd_var), c_ast.ID(exp_var), 
-                                c_ast.Constant("string", "\""+nsname+"\"")
-                            ])
-                        )
-                    )
+                    self._flicker_noise_statement(nsref, c_ast.ID(psd_var), c_ast.ID(exp_var), nsname)
                 )
             elif nstype=="white":
                 noise_func.body.block_items.append(
-                    c_ast.Assignment("<+", 
-                        nsref, 
-                        c_ast.FuncCall(
-                            c_ast.ID("white_noise"), c_ast.ExprList([
-                                c_ast.ID(psd_var), 
-                                c_ast.Constant("string", "\""+nsname+"\"")
-                            ])
-                        )
-                    )
+                    self._white_noise_statement(nsref, c_ast.ID(psd_var), nsname)
                 )
 
         if self.cfg.get("output_preprocessed_code", False):
