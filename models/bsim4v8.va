@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-44-68-g89e7c6708
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-11 08:39:58 UTC
+// Date         : 2025-09-11 10:52:33 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -27,13 +27,15 @@
 //   Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 //   should be set via the simulator's initial conditions mechanism. 
 //   
-//   Parameters acnqsmod and instance_acnqsmod have no effect because 
-//   Verilog-A does not provide frequency domain modelling for ac analysis. 
-//   The NQS model always uses lumped approximation. Verilog-A provides 
-//   $absdelay() which could model NQS effects in both time and frequency 
-//   domain but is not supported by OpenVAF. Implementations of $absdelay() 
-//   use a lot of memory for storing past samples, and are thus not 
-//   appropriate for simulating circuits with many transistors. 
+//   Parameters acnqsmod and instance_acnqsmod have the same effect as 
+//   trnqsmod and instance_trnqsmod. Verilog-A does not provide frequency 
+//   domain modelling for ac analysis. The NQS model always uses the lumped 
+//   approximation. 
+//   
+//   The BSIM4 AC NQS model is independent of the transient NQS model. 
+//   Unfortunately it is not consistent with the transient NQS model. 
+//   In this Verilog-A implementation the original AC NQS model is not 
+//   available. In AC analysis the linearized version of the trnqs model is used. 
 //   
 //   When used with Ngspice, compile the module with __NGSPICE__ defined. 
 //   This will rename the gare resistor noise for rgratemod=3 from rg into rg3. 
@@ -4544,6 +4546,7 @@ module sp_bsim4v8(d, g, s, b);
     if (BSIM4tnoiMod!=2) begin
         V(noise_int) <+ 0;
     end
+    i_BSIM4trnqsMod = i_BSIM4trnqsMod || i_BSIM4acnqsMod;
 
     // Tag: temp, function: BSIM4temp
     Lnew = 0.0;

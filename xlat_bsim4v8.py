@@ -355,13 +355,15 @@ instance_nqsmod).
 Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
-Parameters acnqsmod and instance_acnqsmod have no effect because 
-Verilog-A does not provide frequency domain modelling for ac analysis. 
-The NQS model always uses lumped approximation. Verilog-A provides 
-$absdelay() which could model NQS effects in both time and frequency 
-domain but is not supported by OpenVAF. Implementations of $absdelay() 
-use a lot of memory for storing past samples, and are thus not 
-appropriate for simulating circuits with many transistors. 
+Parameters acnqsmod and instance_acnqsmod have the same effect as 
+trnqsmod and instance_trnqsmod. Verilog-A does not provide frequency 
+domain modelling for ac analysis. The NQS model always uses the lumped 
+approximation. 
+
+The BSIM4 AC NQS model is independent of the transient NQS model. 
+Unfortunately it is not consistent with the transient NQS model. 
+In this Verilog-A implementation the original AC NQS model is not 
+available. In AC analysis the linearized version of the trnqs model is used. 
 
 When used with Ngspice, compile the module with __NGSPICE__ defined. 
 This will rename the gare resistor noise for rgratemod=3 from rg into rg3. 
@@ -775,10 +777,12 @@ branch (noise_int) noise_br_r;
 branch (noise_int) noise_br_c;
 """, 
         # Collapse noise_int node if BSIM4tnoiMod!=2
+        # Make acnqsmod use the same model as trnqsmod does
         ( "setup", "BSIM4setup" ): """
 if ([#mod,BSIM4tnoiMod#]!=2) begin
     V(noise_int) <+ 0;
 end
+[#inst,BSIM4trnqsMod#] = [#inst,BSIM4trnqsMod#] || [#inst,BSIM4acnqsMod#];
 """, 
         # Correlated noise model
         ( "noise", "BSIM4noise" ): """
@@ -963,7 +967,7 @@ validation = {
             .model n1 nmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1007,7 +1011,7 @@ validation = {
             .model p1 pmos level=54 version=4.8.2 
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) tnom=(27) 
+            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1053,7 +1057,7 @@ validation = {
             .model n1 sp_bsim4v8 type=1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
-            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) 
+            + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
             + tnom=(27) toxe=(1.85e-9) toxp=(1.2e-9) toxm=(1.85e-9) dtox=(0.65e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
@@ -1097,7 +1101,7 @@ validation = {
             .model p1 sp_bsim4v8 type=-1 version=4.8.2
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
-            + rgatemod=(1) permod=(1) acnqsmod=(1) trnqsmod=(1) tnom=(27) 
+            + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
             + toxe=(1.95e-009) toxp=(1.2e-009) toxm=(1.95e-009) dtox=(0.75e-9) 
             + epsrox=(3.9) wint=(5e-009) lint=(5.25e-009) ll=(0) wl=(0) lln=(1) 
             + wln=(1) lw=(0) ww=(0) lwn=(1) wwn=(1) lwl=(0) wwl=(0) xpart=(0) 
