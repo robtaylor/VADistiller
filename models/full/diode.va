@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-44-68-g89e7c6708
-// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-11 13:33:46 UTC
+// Version      : ngspice-45-16-g740670805
+// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-46/tree/
+// Date         : 2025-09-12 12:30:33 UTC
 // Module name  : sp_diode
 // Model variant: full
 // 
@@ -122,6 +122,7 @@ module sp_diode(a, c);
   aliasparam ik = ikf;
   (* desc = "Reverse Knee current" *) parameter real ikr = 0;
   (* desc = "Breakdown Emission Coefficient" *) parameter real nbv = 0;
+  aliasparam nz = nbv;
   (* desc = "Area factor" *) parameter real model_area = 1.0;
   (* desc = "Perimeter factor" *) parameter real model_pj = 0.0;
   (* desc = "Diode temperature equation selector" *) parameter integer tlev = 0;
@@ -152,6 +153,7 @@ module sp_diode(a, c);
   (* desc = "Current at reverse breakdown voltage" *) parameter real ibv = 0.001;
   aliasparam ib = ibv;
   (* desc = "Reverse breakdown voltage temperature coefficient" *) parameter real tcv = 0.0;
+  aliasparam tbv1 = tcv;
   (* desc = "Recombination saturation current" *) parameter real isr = 1e-14;
   (* desc = "Recombination current emission coefficient" *) parameter real nr = 2;
   (* desc = "maximum voltage in forward direction" *) parameter real fv_max = 1e+99;
@@ -284,6 +286,7 @@ module sp_diode(a, c);
   real arg2;
   real lnTRatio;
   real arg0;
+  real totalSatCur;
 
   // Device load locals
   integer limited;
@@ -666,7 +669,8 @@ module sp_diode(a, c);
     DIOtF1 = DIOtJctPot*(1-exp((1-DIOtGradingCoeff)*xfc))/(1-DIOtGradingCoeff);
     DIOtDepCap = fc*DIOtJctPot;
     DIOtDepSWCap = fcs*DIOtJctSWPot;
-    DIOtVcrit = vte*ln(vte/(CONSTroot2*DIOtSatCur));
+    totalSatCur = DIOtSatCur+DIOtSatSWCur;
+    DIOtVcrit = vte*ln(vte/(CONSTroot2*totalSatCur));
     if ($param_given(bv)) begin
       if (tlev==0) begin
         tBreakdownVoltage = bv-tcv*dt;
@@ -678,14 +682,14 @@ module sp_diode(a, c);
       end else begin
         cbv = ibv*i_DIOarea;
       end
-      if (cbv<DIOtSatCur*tBreakdownVoltage/vt) begin
+      if (cbv<totalSatCur*tBreakdownVoltage/vt) begin
         xbv = tBreakdownVoltage;
       end else begin
         tol = reltol*cbv;
-        xbv = tBreakdownVoltage-DIObrkdEmissionCoeff*vt*ln(1+cbv/DIOtSatCur);
+        xbv = tBreakdownVoltage-DIObrkdEmissionCoeff*vt*ln(1+cbv/totalSatCur);
         for(iter = 0; iter<25; iter = iter+1) begin
-          xbv = tBreakdownVoltage-DIObrkdEmissionCoeff*vt*ln(cbv/DIOtSatCur+1-xbv/vt);
-          xcbv = DIOtSatCur*(exp((tBreakdownVoltage-xbv)/(DIObrkdEmissionCoeff*vt))-1+xbv/vt);
+          xbv = tBreakdownVoltage-DIObrkdEmissionCoeff*vt*ln(cbv/totalSatCur+1-xbv/vt);
+          xcbv = totalSatCur*(exp((tBreakdownVoltage-xbv)/(DIObrkdEmissionCoeff*vt))-1+xbv/vt);
           if (abs(xcbv-cbv)<=tol) begin
             iter = 25;
           end

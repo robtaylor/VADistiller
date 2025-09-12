@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-44-68-g89e7c6708
-// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-45/tree/
-// Date         : 2025-09-11 13:32:30 UTC
+// Version      : ngspice-45-16-g740670805
+// Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-46/tree/
+// Date         : 2025-09-12 11:55:13 UTC
 // Module name  : sp_bsim4v8
 // Model variant: default
 // 
@@ -69,29 +69,25 @@
 //   bsim4/b4ld.c
 //   bsim4/b4noi.c
 //        ******************************************************************************
-//        *  BSIM4 4.8.2 released by Chetan Kumar Dabhi 01/01/2020                     *
+//        *  BSIM4 4.8.3 released on 05/19/2025                                        *
 //        *  BSIM4 Model Equations                                                     *
 //        ******************************************************************************
 //     
 //        ******************************************************************************
-//        *  Copyright (c) 2020 University of California                               *
+//        *  Copyright (c) 2025 University of California                               *
 //        *                                                                            *
-//        *  Project Director: Prof. Chenming Hu.                                      *
-//        *  Current developers: Chetan Kumar Dabhi   (Ph.D. student, IIT Kanpur)      *
-//        *                      Prof. Yogesh Chauhan (IIT Kanpur)                     *
-//        *                      Dr. Pragya Kushwaha  (Postdoc, UC Berkeley)           *
-//        *                      Dr. Avirup Dasgupta  (Postdoc, UC Berkeley)           *
-//        *                      Ming-Yen Kao         (Ph.D. student, UC Berkeley)     *
-//        *  Authors: Gary W. Ng, Weidong Liu, Xuemei Xi, Mohan Dunga, Wenwei Yang     *
-//        *           Ali Niknejad, Chetan Kumar Dabhi, Yogesh Singh Chauhan,          *
-//        *           Sayeef Salahuddin, Chenming Hu                                   * 
+//        *  Project Directors: Prof. Sayeef Salahuddin and Prof. Chenming Hu          *
+//        *  Developers list: https://www.bsim.berkeley.edu/models/bsim4/auth_bsim4/   *
 //        ******************************************************************************
 //     Licensed under Educational Community License, Version 2.0 (the "License"); you may
 //     not use this file except in compliance with the License. You may obtain a copy of the license at
 //     http://opensource.org/licenses/ECL-2.0
-//     Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT 
+//     Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 //     WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations
 //     under the License.
+//     
+//     BSIM4 model is supported by the members of Silicon Integration Initiative's Compact Model Coalition. A link to the most recent version of this
+//     standard can be found at: http://www.si2.org/cmc
 
 `include "constants.vams"
 `include "disciplines.vams"
@@ -138,6 +134,9 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Gate resistance model selector", type = "instance" *) parameter integer instance_rgatemod = 0;
   (* desc = "Geometry dependent parasitics model selector", type = "instance" *) parameter integer instance_geomod = 0;
   (* desc = "S/D resistance and contact model selector", type = "instance" *) parameter integer instance_rgeomod = 0;
+  (* desc = "Variability in current", type = "instance" *) parameter real mult_i = 1.0;
+  (* desc = "Variability in charge", type = "instance" *) parameter real mult_q = 1.0;
+  (* desc = "Variability in flicker noise", type = "instance" *) parameter real mult_fn = 0;
 
   // Model parameters
   (* desc = "Capacitance Charge model selector" *) parameter integer cvchargemod = 0;
@@ -151,7 +150,6 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Gate R model selector" *) parameter integer rgatemod = 0;
   (* desc = "Pd and Ps model selector" *) parameter integer permod = 1;
   (* desc = "Geometry dependent parasitics model selector" *) parameter integer geomod = 0;
-  (* desc = "S/D resistance and contact model selector" *) parameter integer rgeomod = 0;
   (* desc = "Flicker noise model selector" *) parameter integer fnoimod = 1;
   (* desc = "Thermal noise model selector" *) parameter integer tnoimod = 0;
   (* desc = "parameter for non-silicon substrate or metal gate selector" *) parameter integer mtrlmod = 0;
@@ -162,7 +160,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "parameter for GIDL selector" *) parameter integer gidlmod = 0;
   (* desc = "Model parameter checking selector" *) parameter integer paramchk = 1;
   (* desc = "Bin  unit  selector" *) parameter integer binunit = 1;
-  (* desc = "parameter for model version" *) parameter string version = "4.8.2";
+  (* desc = "parameter for model version" *) parameter string version = "4.8.3";
   (* desc = "Equivalent gate oxide thickness in meters" *) parameter real eot = 1.5e-09;
   (* desc = "Voltage for extraction of Equivalent gate oxide thickness" *) parameter real vddeot = 0;
   (* desc = " Temperature for extraction of EOT" *) parameter real tempeot = 300.15;
@@ -189,6 +187,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Non-saturation effect coefficient" *) parameter real a1 = 0.0;
   (* desc = "Non-saturation effect coefficient" *) parameter real a2 = 1.0;
   (* desc = "Body-bias coefficient of non-uniform depletion width effect." *) parameter real keta = 0;
+  (* desc = "Body-bias coefficient of non-uniform depletion width effect in dynamic evaluation." *) parameter real ketac = 0;
   (* desc = "Work function of gate" *) parameter real phig = 4.05;
   (* desc = "Dielectric constant of gate relative to vacuum" *) parameter real epsrgate = 11.7;
   (* desc = "Electron affinity of substrate" *) parameter real easub = 4.05;
@@ -440,7 +439,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Drain STI sidewall trap-assisted saturation current density" *) parameter real jtsswd = 0;
   (* desc = "Source gate-edge sidewall trap-assisted saturation current density" *) parameter real jtsswgs = 0.0;
   (* desc = "Drain gate-edge sidewall trap-assisted saturation current density" *) parameter real jtsswgd = 0;
-  (* desc = "TAT current width dependence" *) parameter real jtweff = 0.0;
+  (* desc = "TAT current width dependance" *) parameter real jtweff = 0.0;
   (* desc = "Non-ideality factor for bottom junction" *) parameter real njts = 20.0;
   (* desc = "Non-ideality factor for STI sidewall junction" *) parameter real njtssw = 20.0;
   (* desc = "Non-ideality factor for gate-edge sidewall junction" *) parameter real njtsswg = 20.0;
@@ -510,6 +509,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Length dependence of a1" *) parameter real la1 = 0.0;
   (* desc = "Length dependence of a2" *) parameter real la2 = 0.0;
   (* desc = "Length dependence of keta" *) parameter real lketa = 0.0;
+  (* desc = "Length dependence of ketac" *) parameter real lketac = 0;
   (* desc = "Length dependence of nsub" *) parameter real lnsub = 0.0;
   (* desc = "Length dependence of ndep" *) parameter real lndep = 0.0;
   (* desc = "Length dependence of nsd" *) parameter real lnsd = 0.0;
@@ -544,7 +544,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Length dependence of dvt2w" *) parameter real ldvt2w = 0.0;
   (* desc = "Length dependence of drout" *) parameter real ldrout = 0.0;
   (* desc = "Length dependence of dsub" *) parameter real ldsub = 0.0;
-  (* desc = "Length dependence of vth0" *) parameter real lvth0 = 0.0;
+  (* desc = "Length dependence of vto" *) parameter real lvth0 = 0.0;
   aliasparam lvtho = lvth0;
   (* desc = "Length dependence of ua" *) parameter real lua = 0.0;
   (* desc = "Length dependence of ua1" *) parameter real lua1 = 0.0;
@@ -667,6 +667,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Width dependence of a1" *) parameter real wa1 = 0.0;
   (* desc = "Width dependence of a2" *) parameter real wa2 = 0.0;
   (* desc = "Width dependence of keta" *) parameter real wketa = 0.0;
+  (* desc = "Width dependence of ketac" *) parameter real wketac = 0;
   (* desc = "Width dependence of nsub" *) parameter real wnsub = 0.0;
   (* desc = "Width dependence of ndep" *) parameter real wndep = 0.0;
   (* desc = "Width dependence of nsd" *) parameter real wnsd = 0.0;
@@ -701,7 +702,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Width dependence of dvt2w" *) parameter real wdvt2w = 0.0;
   (* desc = "Width dependence of drout" *) parameter real wdrout = 0.0;
   (* desc = "Width dependence of dsub" *) parameter real wdsub = 0.0;
-  (* desc = "Width dependence of vth0" *) parameter real wvth0 = 0.0;
+  (* desc = "Width dependence of vto" *) parameter real wvth0 = 0.0;
   aliasparam wvtho = wvth0;
   (* desc = "Width dependence of ua" *) parameter real wua = 0.0;
   (* desc = "Width dependence of ua1" *) parameter real wua1 = 0.0;
@@ -824,6 +825,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Cross-term dependence of a1" *) parameter real pa1 = 0.0;
   (* desc = "Cross-term dependence of a2" *) parameter real pa2 = 0.0;
   (* desc = "Cross-term dependence of keta" *) parameter real pketa = 0.0;
+  (* desc = "Cross-term dependence of ketac" *) parameter real pketac = 0;
   (* desc = "Cross-term dependence of nsub" *) parameter real pnsub = 0.0;
   (* desc = "Cross-term dependence of ndep" *) parameter real pndep = 0.0;
   (* desc = "Cross-term dependence of nsd" *) parameter real pnsd = 0.0;
@@ -858,7 +860,7 @@ module sp_bsim4v8(d, g, s, b);
   (* desc = "Cross-term dependence of dvt2w" *) parameter real pdvt2w = 0.0;
   (* desc = "Cross-term dependence of drout" *) parameter real pdrout = 0.0;
   (* desc = "Cross-term dependence of dsub" *) parameter real pdsub = 0.0;
-  (* desc = "Cross-term dependence of vth0" *) parameter real pvth0 = 0.0;
+  (* desc = "Cross-term dependence of vto" *) parameter real pvth0 = 0.0;
   aliasparam pvtho = pvth0;
   (* desc = "Cross-term dependence of ua" *) parameter real pua = 0.0;
   (* desc = "Cross-term dependence of ua1" *) parameter real pua1 = 0.0;
@@ -1158,13 +1160,15 @@ module sp_bsim4v8(d, g, s, b);
   real i_BSIM4eta0;
   real i_BSIM4toxp;
   real i_BSIM4coxp;
+  real BSIM4mult_i;
+  real BSIM4mult_q;
+  real BSIM4mult_fn;
   integer BSIM4mode;
   integer i_BSIM4trnqsMod;
   integer i_BSIM4acnqsMod;
   integer i_BSIM4rbodyMod;
   integer i_BSIM4rgateMod;
   integer i_BSIM4geoMod;
-  integer i_BSIM4rgeoMod;
   real BSIM4Vgsteff;
   real BSIM4vgs_eff;
   real BSIM4vgd_eff;
@@ -1297,7 +1301,6 @@ module sp_bsim4v8(d, g, s, b);
   integer BSIM4rbodyMod;
   integer BSIM4rgateMod;
   integer BSIM4perMod;
-  integer BSIM4rgeoMod;
   integer BSIM4mtrlMod;
   integer BSIM4mtrlCompatMod;
   integer BSIM4igcMod;
@@ -1310,6 +1313,7 @@ module sp_bsim4v8(d, g, s, b);
   real BSIM4toxp;
   real BSIM4toxm;
   real BSIM4keta;
+  real BSIM4ketac;
   real BSIM4vbm;
   real BSIM4kt1;
   real BSIM4dvt2;
@@ -1380,6 +1384,7 @@ module sp_bsim4v8(d, g, s, b);
   real BSIM4dlcigd;
   real BSIM4dwj;
   real BSIM4dmci;
+  real BSIM4lketac;
   real BSIM4letab;
   real BSIM4lagisl;
   real BSIM4lbgisl;
@@ -1394,6 +1399,7 @@ module sp_bsim4v8(d, g, s, b);
   real BSIM4laigd;
   real BSIM4lbigd;
   real BSIM4lcigd;
+  real BSIM4wketac;
   real BSIM4wagisl;
   real BSIM4wbgisl;
   real BSIM4wcgisl;
@@ -1407,6 +1413,7 @@ module sp_bsim4v8(d, g, s, b);
   real BSIM4waigd;
   real BSIM4wbigd;
   real BSIM4wcigd;
+  real BSIM4pketac;
   real BSIM4pagisl;
   real BSIM4pbgisl;
   real BSIM4pcgisl;
@@ -1511,6 +1518,7 @@ module sp_bsim4v8(d, g, s, b);
   real sd_BSIM4a1;
   real sd_BSIM4a2;
   real sd_BSIM4keta;
+  real sd_BSIM4ketac;
   real sd_BSIM4nsub;
   real sd_BSIM4ndep;
   real sd_BSIM4nsd;
@@ -1856,6 +1864,7 @@ module sp_bsim4v8(d, g, s, b);
   real Vtmeot;
   real vbieot;
   integer i;
+  integer Fatal_Flag;
   real chktol;
   integer createnode_d;
   integer createnode_s;
@@ -2186,7 +2195,9 @@ module sp_bsim4v8(d, g, s, b);
   real Abulk;
   real dAbulk_dVb;
   real Abulk0;
+  real Abulk0_Q;
   real dAbulk0_dVb;
+  real dAbulk0_Q_dVb;
   real Cclm;
   real dCclm_dVg;
   real dCclm_dVd;
@@ -2346,8 +2357,8 @@ module sp_bsim4v8(d, g, s, b);
   real Cbd;
   real Cbb;
   real Cgg1;
-  real Cgd1;
   real Cgb1;
+  real Cgd1;
   real Cbg1;
   real Cbb1;
   real Cbd1;
@@ -2387,6 +2398,8 @@ module sp_bsim4v8(d, g, s, b);
   real load_epssub;
   real load_toxe;
   real load_epsrox;
+  real load_mult_i;
+  real load_mult_q;
   integer finished1 = 0;
   integer goto_destination = -1;
   integer dummy_limited;
@@ -2425,6 +2438,8 @@ module sp_bsim4v8(d, g, s, b);
   real sigrat;
   real C0;
   real ctnoi;
+  real noise_mult_i;
+  real noise_mult_fn;
   real cd;
   real esat;
   real DelClm;
@@ -3237,8 +3252,14 @@ module sp_bsim4v8(d, g, s, b);
     if ($param_given(instance_geomod)) begin
       i_BSIM4geoMod = instance_geomod;
     end
-    if ($param_given(instance_rgeomod)) begin
-      i_BSIM4rgeoMod = instance_rgeomod;
+    if ($param_given(mult_i)) begin
+      BSIM4mult_i = mult_i;
+    end
+    if ($param_given(mult_q)) begin
+      BSIM4mult_q = mult_q;
+    end
+    if ($param_given(mult_fn)) begin
+      BSIM4mult_fn = mult_fn;
     end
 
     // Model field assignments
@@ -3268,9 +3289,6 @@ module sp_bsim4v8(d, g, s, b);
     end
     if ($param_given(permod)) begin
       BSIM4perMod = permod;
-    end
-    if ($param_given(rgeomod)) begin
-      BSIM4rgeoMod = rgeomod;
     end
     if ($param_given(fnoimod)) begin
       BSIM4fnoiMod = fnoimod;
@@ -3310,6 +3328,9 @@ module sp_bsim4v8(d, g, s, b);
     end
     if ($param_given(keta)) begin
       BSIM4keta = keta;
+    end
+    if ($param_given(ketac)) begin
+      BSIM4ketac = ketac;
     end
     if ($param_given(vbm)) begin
       BSIM4vbm = vbm;
@@ -3612,6 +3633,9 @@ module sp_bsim4v8(d, g, s, b);
     if ($param_given(vtsswgd)) begin
       BSIM4vtsswgd = vtsswgd;
     end
+    if ($param_given(lketac)) begin
+      BSIM4lketac = lketac;
+    end
     if ($param_given(letab)) begin
       BSIM4letab = letab;
     end
@@ -3654,6 +3678,9 @@ module sp_bsim4v8(d, g, s, b);
     if ($param_given(lcigd)) begin
       BSIM4lcigd = lcigd;
     end
+    if ($param_given(wketac)) begin
+      BSIM4wketac = wketac;
+    end
     if ($param_given(wagisl)) begin
       BSIM4wagisl = wagisl;
     end
@@ -3692,6 +3719,9 @@ module sp_bsim4v8(d, g, s, b);
     end
     if ($param_given(wcigd)) begin
       BSIM4wcigd = wcigd;
+    end
+    if ($param_given(pketac)) begin
+      BSIM4pketac = pketac;
     end
     if ($param_given(pagisl)) begin
       BSIM4pagisl = pagisl;
@@ -3792,12 +3822,6 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4perMod = 1;
       $warning("perMod has been set to its default value: 1.");
     end
-    if (!$param_given(rgeomod)) begin
-      BSIM4rgeoMod = 0;
-    end else if (BSIM4rgeoMod!=0&&BSIM4rgeoMod!=1) begin
-      BSIM4rgeoMod = 1;
-      $warning("rgeoMod has been set to its default value: 1.");
-    end
     if (!$param_given(fnoimod)) begin
       BSIM4fnoiMod = 1;
     end else if (BSIM4fnoiMod!=0&&BSIM4fnoiMod!=1) begin
@@ -3852,15 +3876,17 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4tempMod = 0;
       $warning("tempMod has been set to its default value: 0.");
     end
-    if (version=="4.8.2"||version=="4.82") begin
+    if (version=="4.8.3"||version=="4.83") begin
+      BSIM4v48intVersion = 483;
+    end else if (version=="4.8.2"||version=="4.82") begin
       BSIM4v48intVersion = 482;
     end else if (version=="4.8.1"||version=="4.81") begin
       BSIM4v48intVersion = 481;
     end else if (version=="4.8.0"||version=="4.80"||version=="4.8") begin
-      BSIM4v48intVersion = 48;
+      BSIM4v48intVersion = 480;
     end else begin
-      $warning("unknown BSIM4 version. Working now with BSIM4.8.2.");
-      BSIM4v48intVersion = 482;
+      $warning("unknown BSIM4 version. Working now with BSIM4.8.3.");
+      BSIM4v48intVersion = 483;
     end
     if (!$param_given(eot)) begin
       BSIM4eot = 15.0e-10;
@@ -3879,6 +3905,9 @@ module sp_bsim4v8(d, g, s, b);
     end
     if (!$param_given(keta)) begin
       BSIM4keta = -0.047;
+    end
+    if (!$param_given(ketac)) begin
+      BSIM4ketac = BSIM4keta;
     end
     if (!$param_given(vbm)) begin
       BSIM4vbm = -3.0;
@@ -3907,7 +3936,7 @@ module sp_bsim4v8(d, g, s, b);
     if (!$param_given(ucs)) begin
       BSIM4ucs = ((BSIM4type==1) ? (1.67) : (1.0));
     end
-    if (BSIM4v48intVersion<=48) begin
+    if (BSIM4v48intVersion<=480) begin
       if (!$param_given(ua)) begin
         BSIM4ua = ((BSIM4mobMod==2) ? (1.0e-15) : (1.0e-9));
       end
@@ -4048,6 +4077,9 @@ module sp_bsim4v8(d, g, s, b);
     if (!$param_given(dmci)) begin
       BSIM4dmci = dmcg;
     end
+    if (!$param_given(lketac)) begin
+      BSIM4lketac = lketa;
+    end
     if (!$param_given(letab)) begin
       BSIM4letab = -0.0;
     end
@@ -4105,6 +4137,9 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4lcigd = lcigsd;
       BSIM4lcigs = BSIM4lcigd;
     end
+    if (!$param_given(wketac)) begin
+      BSIM4wketac = wketa;
+    end
     if (!$param_given(wagisl)) begin
       BSIM4wagisl = wagidl;
     end
@@ -4158,6 +4193,9 @@ module sp_bsim4v8(d, g, s, b);
     end else begin
       BSIM4wcigd = wcigsd;
       BSIM4wcigs = BSIM4wcigd;
+    end
+    if (!$param_given(pketac)) begin
+      BSIM4pketac = pketa;
     end
     if (!$param_given(pagisl)) begin
       BSIM4pagisl = pagidl;
@@ -4414,6 +4452,15 @@ module sp_bsim4v8(d, g, s, b);
     if (!BSIM4wGiven) begin
       BSIM4w = 5.0e-6;
     end
+    if (!$param_given(mult_i)) begin
+      BSIM4mult_i = 1.0;
+    end
+    if (!$param_given(mult_q)) begin
+      BSIM4mult_q = 1.0;
+    end
+    if (!$param_given(mult_fn)) begin
+      BSIM4mult_fn = BSIM4mult_i;
+    end
     if (!BSIM4drainAreaGiven) begin
       BSIM4drainArea = 0.0;
     end
@@ -4447,6 +4494,9 @@ module sp_bsim4v8(d, g, s, b);
     if (!$param_given(instance_ngcon)) begin
       i_BSIM4ngcon = ngcon;
     end
+    BSIM4mult_i = BSIM4mult_i;
+    BSIM4mult_q = BSIM4mult_q;
+    BSIM4mult_fn = BSIM4mult_fn;
     if (!$param_given(instance_rbodymod)) begin
       i_BSIM4rbodyMod = BSIM4rbodyMod;
     end else if (i_BSIM4rbodyMod!=0&&i_BSIM4rbodyMod!=1&&i_BSIM4rbodyMod!=2) begin
@@ -4461,12 +4511,6 @@ module sp_bsim4v8(d, g, s, b);
     end
     if (!$param_given(instance_geomod)) begin
       i_BSIM4geoMod = geomod;
-    end
-    if (!$param_given(instance_rgeomod)) begin
-      i_BSIM4rgeoMod = BSIM4rgeoMod;
-    end else if (i_BSIM4rgeoMod!=0&&i_BSIM4rgeoMod!=1) begin
-      i_BSIM4rgeoMod = BSIM4rgeoMod;
-      $warning("rgeoMod has been set to its global value %d.", BSIM4rgeoMod);
     end
     if (!$param_given(instance_trnqsmod)) begin
       i_BSIM4trnqsMod = BSIM4trnqsMod;
@@ -4501,14 +4545,14 @@ module sp_bsim4v8(d, g, s, b);
     end else if (rsh>0) begin
       if ($param_given(nrd)&&nrd>0) begin
         createNode = 1;
-      end else if (!$param_given(nrd)&&i_BSIM4rgeoMod!=0) begin
-        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4w, rsh, DMCGeff, DMCIeff, DMDGeff, 0, Rtot);
+      end else if (!$param_given(nrd)&&instance_rgeomod!=0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, instance_rgeomod, instance_min, BSIM4w, rsh, DMCGeff, DMCIeff, DMDGeff, 0, Rtot);
         if (Rtot>0) begin
           createNode = 1;
         end
       end
     end
-    if (!(createNode!=0)) begin
+    if (!(createNode!=0&&1)) begin
       V(d_int, d) <+ 0;
     end
     createnode_d = createNode;
@@ -4518,21 +4562,21 @@ module sp_bsim4v8(d, g, s, b);
     end else if (rsh>0) begin
       if ($param_given(nrs)&&nrs>0) begin
         createNode = 1;
-      end else if (!$param_given(nrs)&&i_BSIM4rgeoMod!=0) begin
-        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4w, rsh, DMCGeff, DMCIeff, DMDGeff, 1, Rtot);
+      end else if (!$param_given(nrs)&&instance_rgeomod!=0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, instance_rgeomod, instance_min, BSIM4w, rsh, DMCGeff, DMCIeff, DMDGeff, 1, Rtot);
         if (Rtot>0) begin
           createNode = 1;
         end
       end
     end
-    if (!(createNode!=0)) begin
+    if (!(createNode!=0&&1)) begin
       V(s_int, s) <+ 0;
     end
     createnode_s = createNode;
-    if (!(i_BSIM4rgateMod>0)) begin
+    if (!(i_BSIM4rgateMod>0&&1)) begin
       V(g_int, g) <+ 0;
     end
-    if (!(i_BSIM4rgateMod==3)) begin
+    if (!(i_BSIM4rgateMod==3&&1)) begin
       V(gmid_int, g) <+ 0;
     end
     if (!(i_BSIM4rbodyMod==1||i_BSIM4rbodyMod==2)) begin
@@ -4540,7 +4584,7 @@ module sp_bsim4v8(d, g, s, b);
       V(b_int, sb_int) <+ 0;
       V(db_int, b_int) <+ 0;
     end
-    if (!i_BSIM4trnqsMod) begin
+    if (!(i_BSIM4trnqsMod&&1)) begin
       V(q_int) <+ 0;
     end
     if (BSIM4tnoiMod!=2) begin
@@ -4550,6 +4594,7 @@ module sp_bsim4v8(d, g, s, b);
 
     // Tag: temp, function: BSIM4temp
     Lnew = 0.0;
+    Fatal_Flag = 0;
     Temp = $temperature;
     if (BSIM4SbulkJctPotential<0.1) begin
       BSIM4SbulkJctPotential = 0.1;
@@ -4594,9 +4639,6 @@ module sp_bsim4v8(d, g, s, b);
           BSIM4toxm = BSIM4toxe;
         end
       end
-      if (!$param_given(cf)) begin
-        BSIM4cf = 2.0*epsrox*8.85418e-12/3.141592654*ln(1.0+0.4e-6/BSIM4toxe);
-      end
     end else if (BSIM4mtrlCompatMod!=0) begin
       T0 = epsrox/3.9;
       if ($param_given(eot)&&$param_given(toxp)&&$param_given(dtox)&&((BSIM4eot*T0-(BSIM4toxp+dtox)<0.0) ? (-(BSIM4eot*T0-(BSIM4toxp+dtox))) : (BSIM4eot*T0-(BSIM4toxp+dtox)))>1.0e-20) begin
@@ -4618,6 +4660,9 @@ module sp_bsim4v8(d, g, s, b);
       temp_epsrox = epsrox;
       temp_toxe = BSIM4toxe;
       epssub = 1.03594e-10;
+    end
+    if (!$param_given(cf)) begin
+      BSIM4cf = 2.0*temp_epsrox*8.85418e-12/3.141592654*ln(1.0+0.4e-6/temp_toxe);
     end
     BSIM4coxe = temp_epsrox*8.85418e-12/temp_toxe;
     if (BSIM4mtrlMod==0||BSIM4mtrlCompatMod!=0) begin
@@ -4762,22 +4807,22 @@ module sp_bsim4v8(d, g, s, b);
       $warning("Temperature effect has caused pbd to be less than 0.01. Pbd is clamped to 0.01.");
     end
     BSIM4PhiBSWS = BSIM4SsidewallJctPotential-tpbsw*delTemp;
-    if (BSIM4PhiBSWS<=0.01) begin
+    if (BSIM4PhiBSWS<0.01) begin
       BSIM4PhiBSWS = 0.01;
       $warning("Temperature effect has caused pbsws to be less than 0.01. Pbsws is clamped to 0.01.");
     end
     BSIM4PhiBSWD = BSIM4DsidewallJctPotential-tpbsw*delTemp;
-    if (BSIM4PhiBSWD<=0.01) begin
+    if (BSIM4PhiBSWD<0.01) begin
       BSIM4PhiBSWD = 0.01;
       $warning("Temperature effect has caused pbswd to be less than 0.01. Pbswd is clamped to 0.01.");
     end
     BSIM4PhiBSWGS = BSIM4SGatesidewallJctPotential-tpbswg*delTemp;
-    if (BSIM4PhiBSWGS<=0.01) begin
+    if (BSIM4PhiBSWGS<0.01) begin
       BSIM4PhiBSWGS = 0.01;
       $warning("Temperature effect has caused pbswgs to be less than 0.01. Pbswgs is clamped to 0.01.");
     end
     BSIM4PhiBSWGD = BSIM4DGatesidewallJctPotential-tpbswg*delTemp;
-    if (BSIM4PhiBSWGD<=0.01) begin
+    if (BSIM4PhiBSWGD<0.01) begin
       BSIM4PhiBSWGD = 0.01;
       $warning("Temperature effect has caused pbswgd to be less than 0.01. Pbswgd is clamped to 0.01.");
     end
@@ -4882,6 +4927,7 @@ module sp_bsim4v8(d, g, s, b);
     sd_BSIM4a1 = a1+la1*Inv_L+wa1*Inv_W+pa1*Inv_LW;
     sd_BSIM4a2 = a2+la2*Inv_L+wa2*Inv_W+pa2*Inv_LW;
     sd_BSIM4keta = BSIM4keta+lketa*Inv_L+wketa*Inv_W+pketa*Inv_LW;
+    sd_BSIM4ketac = BSIM4ketac+BSIM4lketac*Inv_L+BSIM4wketac*Inv_W+BSIM4pketac*Inv_LW;
     sd_BSIM4nsub = nsub+lnsub*Inv_L+wnsub*Inv_W+pnsub*Inv_LW;
     sd_BSIM4ndep = ndep+lndep*Inv_L+wndep*Inv_W+pndep*Inv_LW;
     sd_BSIM4nsd = nsd+lnsd*Inv_L+wnsd*Inv_W+pnsd*Inv_LW;
@@ -5128,6 +5174,11 @@ module sp_bsim4v8(d, g, s, b);
       sd_BSIM4ndep = 3.01248e22*T0*T0;
     end
     BSIM4phi = Vtm0*ln(sd_BSIM4ndep/ni)+sd_BSIM4phin+0.4;
+    if (BSIM4phi<=0.0) begin
+      $warning("Fatal: Phi = %g is not positive. Please check Phin and Ndep", BSIM4phi);
+      $warning("       Phin = %g  Ndep = %g ", sd_BSIM4phin, sd_BSIM4ndep);
+      Fatal_Flag = 1;
+    end
     BSIM4sqrtPhi = sqrt(BSIM4phi);
     BSIM4phis3 = BSIM4sqrtPhi*BSIM4phi;
     BSIM4Xdep0 = sqrt(2.0*epssub/(1.60219e-19*sd_BSIM4ndep*1.0e6))*BSIM4sqrtPhi;
@@ -5158,7 +5209,7 @@ module sp_bsim4v8(d, g, s, b);
     BSIM4ToxRatioEdge = exp(sd_BSIM4ntox*ln(toxref/(temp_toxe*sd_BSIM4poxedge)))/temp_toxe/temp_toxe/sd_BSIM4poxedge/sd_BSIM4poxedge;
     BSIM4Aechvb = ((BSIM4type==1) ? (4.97232e-7) : (3.42537e-7));
     BSIM4Bechvb = ((BSIM4type==1) ? (7.45669e11) : (1.16645e12));
-    if (BSIM4v48intVersion<=48) begin
+    if (BSIM4v48intVersion<=480) begin
       BSIM4AechvbEdgeS = BSIM4Aechvb*BSIM4weff*BSIM4dlcig*BSIM4ToxRatioEdge;
       BSIM4AechvbEdgeD = BSIM4Aechvb*BSIM4weff*BSIM4dlcigd*BSIM4ToxRatioEdge;
     end else begin
@@ -5632,8 +5683,8 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4sourceConductance = 0.0;
       if ($param_given(nrs)) begin
         BSIM4sourceConductance = rsh*nrs;
-      end else if (i_BSIM4rgeoMod>0) begin
-        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4weffCJ, rsh, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, 1, BSIM4sourceConductance);
+      end else if (instance_rgeomod>0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, instance_rgeomod, instance_min, BSIM4weffCJ, rsh, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, 1, BSIM4sourceConductance);
       end else begin
         BSIM4sourceConductance = 0.0;
       end
@@ -5650,8 +5701,8 @@ module sp_bsim4v8(d, g, s, b);
       BSIM4drainConductance = 0.0;
       if ($param_given(nrd)) begin
         BSIM4drainConductance = rsh*nrd;
-      end else if (i_BSIM4rgeoMod>0) begin
-        BSIM4RdseffGeo(nf, i_BSIM4geoMod, i_BSIM4rgeoMod, instance_min, BSIM4weffCJ, rsh, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, 0, BSIM4drainConductance);
+      end else if (instance_rgeomod>0) begin
+        BSIM4RdseffGeo(nf, i_BSIM4geoMod, instance_rgeomod, instance_min, BSIM4weffCJ, rsh, temp_DMCGeff, temp_DMCIeff, temp_DMDGeff, 0, BSIM4drainConductance);
       end else begin
         BSIM4drainConductance = 0.0;
       end
@@ -5833,6 +5884,11 @@ module sp_bsim4v8(d, g, s, b);
       Vtmeot = Vtm0eot;
       vbieot = Vtm0eot*ln(sd_BSIM4nsd*sd_BSIM4ndep/(ni*ni));
       phieot = Vtm0eot*ln(sd_BSIM4ndep/ni)+sd_BSIM4phin+0.4;
+      if (phieot<=0.0) begin
+        $warning("Fatal: phieot = %g is not positive. Please Check Phin and Ndep", BSIM4phi);
+        $warning("phieot = %g Ndep = %g ", sd_BSIM4phin, sd_BSIM4ndep);
+        Fatal_Flag = 1;
+      end
       tmp2 = i_BSIM4vfb+phieot;
       temp_vddeot = BSIM4type*BSIM4vddeot;
       T0 = epsrgate*8.85418e-12;
@@ -6754,9 +6810,27 @@ module sp_bsim4v8(d, g, s, b);
     end
     dAbulk_dVg = dAbulk_dVg * (load_T0);
     dAbulk_dVb = dAbulk_dVb*load_T0+Abulk*dT0_dVb;
+    dAbulk0_Q_dVb = dAbulk0_dVb;
     dAbulk0_dVb = dAbulk0_dVb*load_T0+Abulk0*dT0_dVb;
     Abulk = Abulk * (load_T0);
+    Abulk0_Q = Abulk0;
     Abulk0 = Abulk0 * (load_T0);
+    if (sd_BSIM4ketac!=sd_BSIM4keta) begin
+      load_T2 = sd_BSIM4ketac*Vbseff;
+      if (load_T2>=-0.9) begin
+        load_T0 = 1.0/(1.0+load_T2);
+        dT0_dVb = -sd_BSIM4ketac*load_T0*load_T0;
+      end else begin
+        load_T1 = 1.0/(0.8+load_T2);
+        load_T0 = (17.0+20.0*load_T2)*load_T1;
+        dT0_dVb = -sd_BSIM4ketac*load_T1*load_T1;
+      end
+      dAbulk0_Q_dVb = dAbulk0_Q_dVb*load_T0+Abulk0_Q*dT0_dVb;
+      Abulk0_Q = Abulk0_Q * (load_T0);
+    end else begin
+      dAbulk0_Q_dVb = dAbulk0_dVb;
+      Abulk0_Q = Abulk0;
+    end
     if (BSIM4mtrlMod&&BSIM4mtrlCompatMod==0) begin
       T14 = 2.0*BSIM4type*(phig-easub-0.5*BSIM4Eg0+0.45);
     end else begin
@@ -7723,10 +7797,10 @@ module sp_bsim4v8(d, g, s, b);
         end
         dVaux_dVg = dVaux_dVg * (dVgs_eff_dVg);
       end
-      load_T2 = load_Vgs_eff*Vaux;
-      dT2_dVg = dVgs_eff_dVg*Vaux+load_Vgs_eff*dVaux_dVg;
-      dT2_dVd = load_Vgs_eff*dVaux_dVd;
-      dT2_dVb = load_Vgs_eff*dVaux_dVb;
+      load_T2 = Vgs*Vaux;
+      dT2_dVg = Vaux+Vgs*dVaux_dVg;
+      dT2_dVd = Vgs*dVaux_dVd;
+      dT2_dVb = Vgs*dVaux_dVb;
       load_T11 = BSIM4Aechvb;
       T12 = BSIM4Bechvb;
       load_T3 = sd_BSIM4aigc*sd_BSIM4cigc-sd_BSIM4bigc;
@@ -7906,9 +7980,9 @@ module sp_bsim4v8(d, g, s, b);
         dVaux_dVb = ExpVxNVt/(1.0+ExpVxNVt);
         dVaux_dVg = -dVaux_dVb*dVgs_eff_dVg;
       end
-      load_T2 = (load_Vgs_eff-Vbseff)*Vaux;
-      dT2_dVg = dVgs_eff_dVg*Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVg;
-      dT2_dVb = -Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVb;
+      load_T2 = (Vgs-Vbs)*Vaux;
+      dT2_dVg = Vaux+(Vgs-Vbs)*dVaux_dVg;
+      dT2_dVb = -Vaux+(Vgs-Vbs)*dVaux_dVb;
       load_T11 = 4.97232e-7*BSIM4weff*BSIM4leff*BSIM4ToxRatio;
       T12 = -7.45669e11*load_toxe;
       load_T3 = sd_BSIM4aigbacc*sd_BSIM4cigbacc-sd_BSIM4bigbacc;
@@ -7952,10 +8026,10 @@ module sp_bsim4v8(d, g, s, b);
         dVaux_dVb = dVaux_dVg*dVoxdepinv_dVb;
         dVaux_dVg = dVaux_dVg * (dVoxdepinv_dVg);
       end
-      load_T2 = (load_Vgs_eff-Vbseff)*Vaux;
-      dT2_dVg = dVgs_eff_dVg*Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVg;
-      dT2_dVd = (load_Vgs_eff-Vbseff)*dVaux_dVd;
-      dT2_dVb = -Vaux+(load_Vgs_eff-Vbseff)*dVaux_dVb;
+      load_T2 = (Vgs-Vbs)*Vaux;
+      dT2_dVg = Vaux+(Vgs-Vbs)*dVaux_dVg;
+      dT2_dVd = (Vgs-Vbs)*dVaux_dVd;
+      dT2_dVb = -Vaux+(Vgs-Vbs)*dVaux_dVb;
       load_T11 = load_T11 * (0.75610);
       T12 = T12 * (1.31724);
       load_T3 = sd_BSIM4aigbinv*sd_BSIM4cigbinv-sd_BSIM4bigbinv;
@@ -8037,7 +8111,7 @@ module sp_bsim4v8(d, g, s, b);
     BSIM4gIgcds = -(BSIM4gIgcdg+BSIM4gIgcdd+BSIM4gIgcdb);
     BSIM4cd = cdrain;
     if (BSIM4tnoiMod==0) begin
-      Abulk = Abulk0*BSIM4abulkCVfactor;
+      Abulk = Abulk0_Q*BSIM4abulkCVfactor;
       Vdsat = load_Vgsteff/Abulk;
       load_T0 = Vdsat-Vds-0.02;
       load_T1 = sqrt(load_T0*load_T0+4.0*0.02*Vdsat);
@@ -8135,8 +8209,8 @@ module sp_bsim4v8(d, g, s, b);
       end else begin
         One_Third_CoxWL = CoxWL/3.0;
         Two_Third_CoxWL = 2.0*One_Third_CoxWL;
-        AbulkCV = Abulk0*BSIM4abulkCVfactor;
-        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_dVb*dVbseff_dVb;
+        AbulkCV = Abulk0_Q*BSIM4abulkCVfactor;
+        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_Q_dVb*dVbseff_dVb;
         dVdsat_dVg = 1.0/AbulkCV;
         Vdsat = Vgst*dVdsat_dVg;
         dVdsat_dVb = -(Vdsat*dAbulkCV_dVb+dVth_dVb)*dVdsat_dVg;
@@ -8423,8 +8497,8 @@ module sp_bsim4v8(d, g, s, b);
         dQsub0_dVg = load_T2*(dVgs_eff_dVg-dVfbeff_dVg-dVgsteff_dVg);
         dQsub0_dVd = -load_T2*dVgsteff_dVd;
         dQsub0_dVb = -load_T2*(dVfbeff_dVb+dVbseffCV_dVb+dVgsteff_dVb);
-        AbulkCV = Abulk0*BSIM4abulkCVfactor;
-        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_dVb;
+        AbulkCV = Abulk0_Q*BSIM4abulkCVfactor;
+        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_Q_dVb;
         VdsatCV = load_Vgsteff/AbulkCV;
         load_T0 = VdsatCV-Vds-0.02;
         dT0_dVg = 1.0/AbulkCV;
@@ -8626,8 +8700,8 @@ module sp_bsim4v8(d, g, s, b);
         dCoxeff_dVb = dCoxeff_dVg*dTcen_dVb;
         dCoxeff_dVg = dCoxeff_dVg * (dTcen_dVg);
         CoxWLcen = CoxWL*Coxeff/BSIM4coxe;
-        AbulkCV = Abulk0*BSIM4abulkCVfactor;
-        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_dVb;
+        AbulkCV = Abulk0_Q*BSIM4abulkCVfactor;
+        dAbulkCV_dVb = BSIM4abulkCVfactor*dAbulk0_Q_dVb;
         VdsatCV = VgDP/AbulkCV;
         load_T0 = VdsatCV-Vds-0.02;
         dT0_dVg = dVgDP_dVg/AbulkCV;
@@ -9381,6 +9455,8 @@ module sp_bsim4v8(d, g, s, b);
         ceqqgmid = -ceqqgmid;
       end
     end
+    load_mult_i = BSIM4mult_i;
+    load_mult_q = BSIM4mult_q;
     if (!i_BSIM4rbodyMod) begin
       gjbd = BSIM4gbd;
       gjbs = BSIM4gbs;
@@ -9403,84 +9479,91 @@ module sp_bsim4v8(d, g, s, b);
     ggislg = BSIM4ggislg;
     ggisls = BSIM4ggisls;
     ggislb = BSIM4ggislb;
-    I(d_int) <+ -( 
+    I(d_int) <+ -load_mult_i * ( 
           ceqjd 
         - ceqbd 
         - ceqdrn 
-        - ceqqd
         + Idtoteq
-    );
+    ) + load_mult_q * ceqqd;
     I(g_int) <+ (
-          ceqqg 
-        + Igtoteq
+          load_mult_q * ceqqg 
+        + load_mult_i * Igtoteq
     );
     
     // Substrate resistance network
     if (!i_BSIM4rbodyMod) begin
         // Disabled substrate resistance network
         // Diodes b_int-s_int and b_int-d_int
-        I(b_int) <+ -( 
+        I(b_int) <+ -load_mult_i * ( 
               ceqbd 
             + ceqbs 
             - ceqjd 
             - ceqjs 
-            - ceqqb 
             + Ibtoteq 
-        );
-        I(s_int) <+ -( 
+        ) + load_mult_q * ceqqb ;
+        I(s_int) <+ -load_mult_i * ( 
               ceqdrn 
             - ceqbs 
             + ceqjs 
+            + Istoteq
+        ) - load_mult_q * (
             + ceqqg 
             + ceqqb 
             + ceqqd
             + ceqqgmid 
-            + Istoteq 
         );
     end else begin
         // Enabled substrate resistance network
         // Nonlinear/capacitive part
         // Diodes sb_int-s_int and sb_int-s_int
         // Capacitive current flowing towards d_int/s_int is ceqqjd/ceqqjs 
-        I(db_int) <+ ceqjd + ceqqjd;
-        I(b_int) <+ -( ceqbd + ceqbs - ceqqb + Ibtoteq );
-        I(sb_int) <+ ceqjs + ceqqjs;
-        I(s_int) <+ -( 
+        I(db_int) <+ load_mult_i * ceqjd + load_mult_i * ceqqjd; 
+          // ^^^ The second RHS term should be scaled by mult_q because it is ddt(charge), possible BSIM 4.8.3 bug
+        I(b_int) <+ -load_mult_i * ( 
+              ceqbd 
+            + ceqbs 
+            + Ibtoteq 
+        ) + load_mult_q * ceqqb;
+        I(sb_int) <+ load_mult_i * ceqjs + load_mult_i * ceqqjs;
+          // ^^^ The second RHS term should be scaled by mult_q because it is ddt(charge), possible BSIM 4.8.3 bug
+        I(s_int) <+ -load_mult_i * ( 
               ceqdrn 
             - ceqbs 
             + ceqjs 
+            + Istoteq
+        ) - load_mult_q * (
+              ceqqd 
             + ceqqg 
             + ceqqb 
-            + ceqqd 
             + ceqqjd // qs = -(qg+qd+qb), ceqqd is ddt(qd-qbd), ceqqjd=ddt(qbd)
                                 // therefore ddt(qd)=ceqqd+ceqqjd
-            + ceqqgmid 
-            + Istoteq
             + ceqqjs // ceqjs=ddt(qbs) flows into s_int, we must add it here
+            + ceqqgmid 
         );
+    
         // Linear resistive part
-        I(b, db_int) <+ BSIM4grbdb * V(b, db_int);
-        I(b, b_int) <+ BSIM4grbpb * V(b, b_int);
-        I(b_int, db_int) <+ BSIM4grbpd * V(b_int, db_int);
-        I(b_int, sb_int) <+ BSIM4grbps * V(b_int, sb_int);
-        I(b, sb_int) <+ BSIM4grbsb * V(b, sb_int);
+        I(b, db_int) <+ load_mult_i * BSIM4grbdb * V(b, db_int);
+        I(b, b_int) <+ load_mult_i * BSIM4grbpb * V(b, b_int);
+        I(b_int, db_int) <+ load_mult_i * BSIM4grbpd * V(b_int, db_int);
+        I(b_int, sb_int) <+ load_mult_i * BSIM4grbps * V(b_int, sb_int);
+        I(b, sb_int) <+ load_mult_i * BSIM4grbsb * V(b, sb_int);
     end
     
     // Gate series resistance 
     // It was eliminated during nonlinear term processing. 
     if (i_BSIM4rgateMod==1) begin
         // geltd is the conductance of Rgeltd
-        I(g, g_int) <+ geltd * V(g, g_int);
+        I(g, g_int) <+ load_mult_i * geltd * V(g, g_int);
     end else if (i_BSIM4rgateMod==2) begin
         // BSIM4gcrg is the conductance of Rgeltd and Rii in series
-        I(g, g_int) <+ BSIM4gcrg * V(g, g_int);
+        I(g, g_int) <+ load_mult_i * BSIM4gcrg * V(g, g_int);
     end else if (i_BSIM4rgateMod==3) begin
         // geltd is the conductance of Rgeltd
-        I(g, gmid_int) <+ geltd * V(g, gmid_int);
+        I(g, gmid_int) <+ load_mult_i * geltd * V(g, gmid_int);
         // BSIM4gcrg is the conductance of Rii
-        I(gmid_int, g_int) <+ BSIM4gcrg * V(gmid_int, g_int);
+        I(gmid_int, g_int) <+ load_mult_i * BSIM4gcrg * V(gmid_int, g_int);
         // Capacitors connected to gmid
-        I(gmid_int) <+ ceqqgmid;
+        I(gmid_int) <+ load_mult_q * ceqqgmid;
     end
     
     // Series resistance of D/S
@@ -9488,16 +9571,16 @@ module sp_bsim4v8(d, g, s, b);
         // Internal Rds model (rdsmod=0)
         // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
         // Drain series resistance Rddiff
-        I(d, d_int) <+ gdpr * V(d, d_int);
+        I(d, d_int) <+ load_mult_i * gdpr * V(d, d_int);
         // Source series resistance Rsdiff
-        I(s, s_int) <+ gspr * V(s, s_int);
+        I(s, s_int) <+ load_mult_i * gspr * V(s, s_int);
     end else begin
         // External Rd/Rs model (included in series resistances of D/S)
         // Rd and Rs are voltage dependent 
         // Drain series resistance: Rddiff + Rd(V)
         // Source series resistance: Rsdiff + Rs(V)
-        I(d, d_int) <+ BSIM4gdtot * V(d, d_int);
-        I(s, s_int) <+ BSIM4gstot * V(s, s_int);
+        I(d, d_int) <+ load_mult_i * BSIM4gdtot * V(d, d_int);
+        I(s, s_int) <+ load_mult_i * BSIM4gstot * V(s, s_int);
     end
     
     // NQS model
@@ -9505,9 +9588,9 @@ module sp_bsim4v8(d, g, s, b);
         // Internal charge node
         I(q_int) <+ -(cqcheq-cqdef) + BSIM4gtau * V(q_int);
         // Contributions to d_int, g_int, and s_int
-        I(d_int) <+ dxpart * BSIM4gtau * V(q_int);
-        I(s_int) <+ sxpart * BSIM4gtau * V(q_int);
-        I(g_int) <+ - BSIM4gtau * V(q_int);
+        I(d_int) <+ load_mult_q * dxpart * BSIM4gtau * V(q_int);
+        I(s_int) <+ load_mult_q * sxpart * BSIM4gtau * V(q_int);
+        I(g_int) <+ - load_mult_q * BSIM4gtau * V(q_int);
     end
 
     // Tag: noise, function: BSIM4noise
@@ -9517,6 +9600,8 @@ module sp_bsim4v8(d, g, s, b);
     GammaGd0 = 0.0;
     sigrat = 0.0;
     ctnoi = 0.0;
+    noise_mult_i = BSIM4mult_i;
+    noise_mult_fn = BSIM4mult_fn;
     if (BSIM4tnoiMod==0) begin
       if (BSIM4rdsMod==0) begin
         noise_gspr = BSIM4sourceConductance;
@@ -9561,19 +9646,19 @@ module sp_bsim4v8(d, g, s, b);
       noise_gspr = BSIM4gstot;
       noise_gdpr = BSIM4gdtot;
     end
-    I(d_int, d) <+ white_noise(4*(VACONSTboltz*($temperature*noise_gdpr)), "rd");
-    I(s_int, s) <+ white_noise(4*(VACONSTboltz*($temperature*noise_gspr)), "rs");
+    I(d_int, d) <+ white_noise(4*(VACONSTboltz*($temperature*(noise_gdpr*noise_mult_i))), "rd");
+    I(s_int, s) <+ white_noise(4*(VACONSTboltz*($temperature*(noise_gspr*noise_mult_i))), "rs");
     if (i_BSIM4rgateMod==1) begin
-      rg_psd = 4*(VACONSTboltz*($temperature*BSIM4grgeltd));
+      rg_psd = 4*(VACONSTboltz*($temperature*(BSIM4grgeltd*noise_mult_i)));
     end else if (i_BSIM4rgateMod==2) begin
       noise_T0 = 1.0+BSIM4grgeltd/BSIM4gcrg;
       noise_T1 = noise_T0*noise_T0;
-      rg_psd = 4*(VACONSTboltz*($temperature*(BSIM4grgeltd/noise_T1)));
+      rg_psd = 4*(VACONSTboltz*($temperature*(BSIM4grgeltd*noise_mult_i/noise_T1)));
     end else if (i_BSIM4rgateMod==3) begin
       `ifdef __NGSPICE__
-      I(gmid_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grgeltd)), "rg3");
+      I(gmid_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM4grgeltd*noise_mult_i))), "rg3");
       `else
-      I(gmid_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grgeltd)), "rg");
+      I(gmid_int, g) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM4grgeltd*noise_mult_i))), "rg");
       `endif
     end
     noise_bodymode = 5;
@@ -9586,19 +9671,19 @@ module sp_bsim4v8(d, g, s, b);
     end
     if (i_BSIM4rbodyMod) begin
       if (noise_bodymode==5) begin
-        rbps_psd = 4*(VACONSTboltz*($temperature*BSIM4grbps));
-        rbpd_psd = 4*(VACONSTboltz*($temperature*BSIM4grbpd));
-        rbpb_psd = 4*(VACONSTboltz*($temperature*BSIM4grbpb));
-        I(b, sb_int) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grbsb)), "rbsb");
-        I(b, db_int) <+ white_noise(4*(VACONSTboltz*($temperature*BSIM4grbdb)), "rbdb");
+        rbps_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbps*noise_mult_i)));
+        rbpd_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbpd*noise_mult_i)));
+        rbpb_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbpb*noise_mult_i)));
+        I(b, sb_int) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM4grbsb*noise_mult_i))), "rbsb");
+        I(b, db_int) <+ white_noise(4*(VACONSTboltz*($temperature*(BSIM4grbdb*noise_mult_i))), "rbdb");
       end
       if (noise_bodymode==3) begin
-        rbps_psd = 4*(VACONSTboltz*($temperature*BSIM4grbps));
-        rbpd_psd = 4*(VACONSTboltz*($temperature*BSIM4grbpd));
-        rbpb_psd = 4*(VACONSTboltz*($temperature*BSIM4grbpb));
+        rbps_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbps*noise_mult_i)));
+        rbpd_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbpd*noise_mult_i)));
+        rbpb_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbpb*noise_mult_i)));
       end
       if (noise_bodymode==1) begin
-        rbpb_psd = 4*(VACONSTboltz*($temperature*BSIM4grbpb));
+        rbpb_psd = 4*(VACONSTboltz*($temperature*(BSIM4grbpb*noise_mult_i)));
       end
     end
     if (BSIM4tnoiMod==2) begin
@@ -9618,7 +9703,7 @@ module sp_bsim4v8(d, g, s, b);
       epsilon = (noise_T7-noise_T7*noise_T7*noise_T7/3.0)/(6.0*noise_T6);
       noise_T8 = BSIM4Vgsteff/BSIM4EsatL;
       noise_T8 = noise_T8 * (noise_T8);
-      if (BSIM4v48intVersion!=481) begin
+      if (BSIM4v48intVersion<=480) begin
         npart_c = rnoic*(1.0+noise_T8*tnoic*noise_Leff);
         ctnoi = epsilon/sqrt(gamma*noise_delta)*(2.5316*npart_c);
         npart_beta = rnoia*(1.0+noise_T8*tnoia*noise_Leff);
@@ -9659,38 +9744,38 @@ module sp_bsim4v8(d, g, s, b);
     end
     case (BSIM4tnoiMod)
       0: begin
-        if (BSIM4v48intVersion!=481) begin
+        if (BSIM4v48intVersion<=480) begin
           noise_T0 = BSIM4ueff*abs(BSIM4qinv);
           noise_T1 = noise_T0*noise_tmp+BSIM4leff*BSIM4leff;
-          id_psd = 4*(VACONSTboltz*($temperature*(noise_T0/noise_T1*ntnoi)));
+          id_psd = 4*(VACONSTboltz*($temperature*(noise_T0/noise_T1*ntnoi*noise_mult_i)));
         end else begin
           noise_T0 = BSIM4ueff*abs(BSIM4qinv);
           noise_T1 = noise_T0*noise_tmp+BSIM4leff*BSIM4leff;
-          id_psd = 4*(VACONSTboltz*($temperature*(noise_T0/noise_T1*ntnoi)));
+          id_psd = 4*(VACONSTboltz*($temperature*(noise_T0/noise_T1*ntnoi*noise_mult_i)));
         end
       end
       1: begin
-        if (BSIM4v48intVersion!=481) begin
+        if (BSIM4v48intVersion<=480) begin
           noise_T0 = BSIM4gm+BSIM4gmbs+BSIM4gds;
           noise_T0 = noise_T0 * (noise_T0);
           igsquare = npart_theta*npart_theta*noise_T0/BSIM4IdovVds;
           noise_T1 = npart_beta*(BSIM4gm+BSIM4gmbs)+BSIM4gds;
           noise_T2 = noise_T1*noise_T1/BSIM4IdovVds;
-          id_psd = 4*(VACONSTboltz*($temperature*(noise_T2-igsquare)));
+          id_psd = 4*(VACONSTboltz*($temperature*((noise_T2-igsquare)*noise_mult_i)));
         end else begin
           noise_T0 = BSIM4gm+BSIM4gmbs+BSIM4gds;
           noise_T0 = noise_T0 * (noise_T0);
           igsquare = npart_theta*npart_theta*noise_T0/BSIM4IdovVds;
           noise_T1 = npart_beta*(BSIM4gm+BSIM4gmbs)+BSIM4gds;
           noise_T2 = noise_T1*noise_T1/BSIM4IdovVds;
-          id_psd = 4*(VACONSTboltz*($temperature*(noise_T2-igsquare)));
+          id_psd = 4*(VACONSTboltz*($temperature*((noise_T2-igsquare)*noise_mult_i)));
         end
       end
       2: begin
         noise_T2 = GammaGd0;
         noise_T3 = ctnoi*ctnoi;
         noise_T4 = 1.0-noise_T3;
-        id_psd = 4*(VACONSTboltz*($temperature*(noise_T2*noise_T4)));
+        id_psd = 4*(VACONSTboltz*($temperature*(noise_T2*noise_T4*noise_mult_i)));
         tn2dspsd = 4 * VACONSTboltz * $temperature * noise_T2 * noise_T3;
         tn2gspsd = 4 * VACONSTboltz * $temperature * noise_T2;
         tn2sigrat = sigrat;
@@ -9699,7 +9784,7 @@ module sp_bsim4v8(d, g, s, b);
 
     case (BSIM4fnoiMod)
       0: begin
-        flicker_psd = kf*exp(af*ln(((abs(BSIM4cd)>1E-38) ? (abs(BSIM4cd)) : (1E-38))))/(BSIM4leff*BSIM4leff*BSIM4coxe);
+        flicker_psd = noise_mult_fn*kf*exp(af*ln(((abs(BSIM4cd)>1E-38) ? (abs(BSIM4cd)) : (1E-38))))/(BSIM4leff*BSIM4leff*BSIM4coxe);
         flicker_exp = ef;
       end
       1: begin
@@ -9708,7 +9793,6 @@ module sp_bsim4v8(d, g, s, b);
           noise_Vds = -noise_Vds;
         end
         // inlined: Eval1ovFNoise(Vds, model, here, data->freq, ckt->CKTtemp) -> efn_retval
-        noise1_T0 = 0.0;
         cd = abs(BSIM4cd);
         noise1_Leff = BSIM4leff-2.0*lintnoi;
         Leffsq = noise1_Leff*noise1_Leff;
@@ -9742,7 +9826,7 @@ module sp_bsim4v8(d, g, s, b);
         Swi = noise_T10/noise_T11*BSIM4cd*BSIM4cd;
         noise_T1 = Swi+Ssi;
         if (noise_T1>0.0) begin
-          flicker_psd = Ssi*Swi/noise_T1;
+          flicker_psd = noise_mult_fn*(Ssi*Swi)/noise_T1;
           flicker_exp = ef;
         end else begin
           flicker_psd = 0.0;
@@ -9752,13 +9836,13 @@ module sp_bsim4v8(d, g, s, b);
     endcase
 
     if (BSIM4mode>=0) begin
-      igs_psd = 2*(VACONSTcharge*(BSIM4Igs+BSIM4Igcs));
-      igd_psd = 2*(VACONSTcharge*(BSIM4Igd+BSIM4Igcd));
+      igs_psd = 2*(VACONSTcharge*(noise_mult_i*(BSIM4Igs+BSIM4Igcs)));
+      igd_psd = 2*(VACONSTcharge*(noise_mult_i*(BSIM4Igd+BSIM4Igcd)));
     end else begin
-      igs_psd = 2*(VACONSTcharge*(BSIM4Igs+BSIM4Igcd));
-      igd_psd = 2*(VACONSTcharge*(BSIM4Igd+BSIM4Igcs));
+      igs_psd = 2*(VACONSTcharge*(noise_mult_i*(BSIM4Igs+BSIM4Igcd)));
+      igd_psd = 2*(VACONSTcharge*(noise_mult_i*(BSIM4Igd+BSIM4Igcs)));
     end
-    I(g_int, b_int) <+ white_noise(2*(VACONSTcharge*BSIM4Igb), "igb");
+    I(g_int, b_int) <+ white_noise(2*(VACONSTcharge*(noise_mult_i*BSIM4Igb)), "igb");
     I(g_int, g) <+ white_noise(rg_psd, "rg");
     I(b_int, sb_int) <+ white_noise(rbps_psd, "rbps");
     I(b_int, db_int) <+ white_noise(rbpd_psd, "rbpd");
@@ -9783,57 +9867,99 @@ module sp_bsim4v8(d, g, s, b);
 
     // Instance opvar computation
     gmbs = BSIM4gmbs;
+    gmbs = gmbs * (BSIM4mult_i);
     gm = BSIM4gm;
+    gm = gm * (BSIM4mult_i);
     gds = BSIM4gds;
+    gds = gds * (BSIM4mult_i);
     vdsat = BSIM4vdsat;
     vth = BSIM4von;
     id = BSIM4cd;
+    id = id * (BSIM4mult_i);
     ibd = BSIM4cbd;
+    ibd = ibd * (BSIM4mult_i);
     ibs = BSIM4cbs;
+    ibs = ibs * (BSIM4mult_i);
     gbd = BSIM4gbd;
+    gbd = gbd * (BSIM4mult_i);
     gbs = BSIM4gbs;
+    gbs = gbs * (BSIM4mult_i);
     isub = BSIM4csub;
+    isub = isub * (BSIM4mult_i);
     igidl = BSIM4Igidl;
+    igidl = igidl * (BSIM4mult_i);
     igisl = BSIM4Igisl;
+    igisl = igisl * (BSIM4mult_i);
     igs = BSIM4Igs;
+    igs = igs * (BSIM4mult_i);
     igd = BSIM4Igd;
+    igd = igd * (BSIM4mult_i);
     igb = BSIM4Igb;
+    igb = igb * (BSIM4mult_i);
     igcs = BSIM4Igcs;
+    igcs = igcs * (BSIM4mult_i);
     igcd = BSIM4Igcd;
+    igcd = igcd * (BSIM4mult_i);
     vbs = BSIM4vbs;
     vgs = BSIM4vgs;
     vds = BSIM4vds;
     cgg = BSIM4cggb;
+    cgg = cgg * (BSIM4mult_q);
     cgs = BSIM4cgsb;
+    cgs = cgs * (BSIM4mult_q);
     cgd = BSIM4cgdb;
+    cgd = cgd * (BSIM4mult_q);
     cbg = BSIM4cbgb;
+    cbg = cbg * (BSIM4mult_q);
     cbd = BSIM4cbdb;
+    cbd = cbd * (BSIM4mult_q);
     cbs = BSIM4cbsb;
+    cbs = cbs * (BSIM4mult_q);
     cdg = BSIM4cdgb;
+    cdg = cdg * (BSIM4mult_q);
     cdd = BSIM4cddb;
+    cdd = cdd * (BSIM4mult_q);
     cds = BSIM4cdsb;
+    cds = cds * (BSIM4mult_q);
     csg = BSIM4csgb;
+    csg = csg * (BSIM4mult_q);
     csd = BSIM4csdb;
+    csd = csd * (BSIM4mult_q);
     css = BSIM4cssb;
+    css = css * (BSIM4mult_q);
     cgb = BSIM4cgbb;
+    cgb = cgb * (BSIM4mult_q);
     cdb = BSIM4cdbb;
+    cdb = cdb * (BSIM4mult_q);
     csb = BSIM4csbb;
+    csb = csb * (BSIM4mult_q);
     cbb = BSIM4cbbb;
+    cbb = cbb * (BSIM4mult_q);
     capbd = BSIM4capbd;
+    capbd = capbd * (BSIM4mult_q);
     capbs = BSIM4capbs;
+    capbs = capbs * (BSIM4mult_q);
     qg = BSIM4qgate;
+    qg = qg * (BSIM4mult_q);
     qb = BSIM4qbulk;
+    qb = qb * (BSIM4mult_q);
     qd = BSIM4qdrn;
+    qd = qd * (BSIM4mult_q);
     qs = BSIM4qsrc;
+    qs = qs * (BSIM4mult_q);
     qinv = BSIM4qinv;
     qdef = BSIM4qdef;
     gcrg = BSIM4gcrg;
+    gcrg = gcrg * (BSIM4mult_i);
     gtau = BSIM4gtau;
     vgsteff = BSIM4Vgsteff;
     vdseff = BSIM4Vdseff;
     c_gso = i_BSIM4cgso;
+    c_gso = c_gso * (BSIM4mult_q);
     c_gdo = i_BSIM4cgdo;
+    c_gdo = c_gdo * (BSIM4mult_q);
     c_gbo = sd_BSIM4cgbo;
+    c_gbo = c_gbo * (BSIM4mult_q);
     weff = BSIM4weff;
     leff = BSIM4leff;
 
