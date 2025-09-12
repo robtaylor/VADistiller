@@ -136,7 +136,8 @@ class LoadingMixin:
             self.data["credits"][tag] = cred
             
         # Do the patching
-        for old, new in raw_patches:
+        for atpatch, (old, new) in enumerate(raw_patches):
+            match_cnt = 0
             while True:
                 # TODO: better matching that ignores spaces, tabs, and newlines
                 matcher = difflib.SequenceMatcher(
@@ -149,8 +150,12 @@ class LoadingMixin:
                     # Apply patch
                     a = m.a
                     raw = raw[:a] + new + raw[a+n:]
+                    match_cnt += 1
                 else:
                     break
+            
+            if match_cnt==0:
+                raise Exception("Raw patch #"+str(atpatch)+" failed on "+tag)
 
         # Attach dummy functions holding tree patches
         # We need to do this for these pathes to receive 
@@ -207,7 +212,9 @@ class LoadingMixin:
         self.data["tpatches"][tag] = tplist
 
         # Apply tree patches before any AST manipulations are performed
-        self._apply_tree_patches(self.data["tpatches"][tag], ast)
+        failed_patch = self._apply_tree_patches(self.data["tpatches"][tag], ast)
+        if failed_patch is not None:
+            raise Exception("Tree patch "+str(failed_patch)+" failed on "+tag)
 
         # Wrap single statement in compound statement
         transform.wrap_in_compound(ast)
@@ -233,12 +240,18 @@ class LoadingMixin:
         Applies a list of tree *patches* to given *ast*. 
 
         A tree patch is a pair (old_ast, new_ast). 
+
+        Return patch number that failed, None on success. 
         """
-        for orig, new in patches:
+        for atpatch, (orig, new) in enumerate(patches):
             # Do it in reverse because otherwise all subsequent placements are invalidated by replace
             matches = [ p for p, _ in find_subblocks(ast, orig)]
+            if len(matches)==0:
+                return atpatch
             for p in reversed(matches):
                 p.replace(new)
+            
+        return None
         
     def _process_enums(self, ast):
         """
