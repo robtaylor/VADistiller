@@ -36,12 +36,12 @@ See the [models](models) directory for the converted device models. Older device
 
 # Obtaining Ngspice sources
 
-VADistiller works best on the device models in the Ngspice pre-master-45 branch. Because pre-master-45 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vadng-pre-45 branch is the one to use. This branch also contains some changes needed by VADistiller-generated device models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
+VADistiller works best on the device models in the Ngspice pre-master-46 branch. Because pre-master-46 is a fast moving target it is recommended to use a particular commit. For convenience there is a fork available at Sourceforge. The vadng-pre-46 branch is the one to use. This branch also contains some changes needed by VADistiller-generated device models. Until these changes are accepted in mainline Ngspice use the forked repository. Type 
 ```
-git clone -b vadng-pre-45 https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-45
+git clone -b vadng-pre-46 https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-46
 ```
 
-This creates the ngspice-pre-45 directory and downloads the sources of the vadng-pre-45 branch which is based on the pre-master-45 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates the ngspice-pre-46 directory and downloads the sources of the vadng-pre-45 branch which is based on the pre-master-45 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
