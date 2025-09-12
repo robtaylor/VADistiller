@@ -122,12 +122,6 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             # Remove size dependent parameters structure cleanup
             (
 """
-            struct bsim4SizeDependParam *p = model->pSizeDependParamKnot;
-            while (p) {
-                struct bsim4SizeDependParam *next_p = p->pNext;
-                FREE(p);
-                p = next_p;
-            }
             model->pSizeDependParamKnot = NULL;
             pLastKnot = NULL;
 """, 
@@ -172,7 +166,7 @@ for (job = ((TSKtask *)ft_curckt->ci_curTask)->jobs;job;job = job->JOBnextJob) {
             ( "return(E_BADPARM);", ";" ), 
             # Conditions allowing printing messages only outside sensitivity analysis 
             # must always be true because we never do any sensitivity stuff. 
-            ( "(!ckt->CKTcurJob) || (ckt->CKTcurJob->JOBtype < 9);", "1;" ), 
+            # ( "(!ckt->CKTcurJob) || (ckt->CKTcurJob->JOBtype < 9);", "1;" ), 
             # Remove check
             # TODO someday, but must have an option to skip it, because it takes a lot of time
             ( "BSIM4checkModel(model, here, ckt);", "0;" )
@@ -661,84 +655,91 @@ end
     "va_code": {
         # Add contributions manually... the C source is a hard-to-sort-out mess
         ( "load", "BSIM4load" ): """
-I(d_int) <+ -( 
+I(d_int) <+ -[#load,0,mult_i#] * ( 
       [#load,0,ceqjd#] 
     - [#load,0,ceqbd#] 
     - [#load,0,ceqdrn#] 
-    - [#load,0,ceqqd#]
     + [#load,0,Idtoteq#]
-);
+) + [#load,0,mult_q#] * [#load,0,ceqqd#];
 I(g_int) <+ (
-      [#load,0,ceqqg#] 
-    + [#load,0,Igtoteq#]
+      [#load,0,mult_q#] * [#load,0,ceqqg#] 
+    + [#load,0,mult_i#] * [#load,0,Igtoteq#]
 );
 
 // Substrate resistance network
 if (![#inst,BSIM4rbodyMod#]) begin
     // Disabled substrate resistance network
     // Diodes b_int-s_int and b_int-d_int
-    I(b_int) <+ -( 
+    I(b_int) <+ -[#load,0,mult_i#] * ( 
           [#load,0,ceqbd#] 
         + [#load,0,ceqbs#] 
         - [#load,0,ceqjd#] 
         - [#load,0,ceqjs#] 
-        - [#load,0,ceqqb#] 
         + [#load,0,Ibtoteq#] 
-    );
-    I(s_int) <+ -( 
+    ) + [#load,0,mult_q#] * [#load,0,ceqqb#] ;
+    I(s_int) <+ -[#load,0,mult_i#] * ( 
           [#load,0,ceqdrn#] 
         - [#load,0,ceqbs#] 
         + [#load,0,ceqjs#] 
+        + [#load,0,Istoteq#]
+    ) - [#load,0,mult_q#] * (
         + [#load,0,ceqqg#] 
         + [#load,0,ceqqb#] 
         + [#load,0,ceqqd#]
         + [#load,0,ceqqgmid#] 
-        + [#load,0,Istoteq#] 
     );
 end else begin
     // Enabled substrate resistance network
     // Nonlinear/capacitive part
     // Diodes sb_int-s_int and sb_int-s_int
     // Capacitive current flowing towards d_int/s_int is ceqqjd/ceqqjs 
-    I(db_int) <+ [#load,0,ceqjd#] + [#load,0,ceqqjd#];
-    I(b_int) <+ -( [#load,0,ceqbd#] + [#load,0,ceqbs#] - [#load,0,ceqqb#] + [#load,0,Ibtoteq#] );
-    I(sb_int) <+ [#load,0,ceqjs#] + [#load,0,ceqqjs#];
-    I(s_int) <+ -( 
+    I(db_int) <+ [#load,0,mult_i#] * [#load,0,ceqjd#] + [#load,0,mult_i#] * [#load,0,ceqqjd#]; 
+      // ^^^ The second RHS term should be scaled by mult_q because it is ddt(charge), possible BSIM 4.8.3 bug
+    I(b_int) <+ -[#load,0,mult_i#] * ( 
+          [#load,0,ceqbd#] 
+        + [#load,0,ceqbs#] 
+        + [#load,0,Ibtoteq#] 
+    ) + [#load,0,mult_q#] * [#load,0,ceqqb#];
+    I(sb_int) <+ [#load,0,mult_i#] * [#load,0,ceqjs#] + [#load,0,mult_i#] * [#load,0,ceqqjs#];
+      // ^^^ The second RHS term should be scaled by mult_q because it is ddt(charge), possible BSIM 4.8.3 bug
+    I(s_int) <+ -[#load,0,mult_i#] * ( 
           [#load,0,ceqdrn#] 
         - [#load,0,ceqbs#] 
         + [#load,0,ceqjs#] 
+        + [#load,0,Istoteq#]
+    ) - [#load,0,mult_q#] * (
+          [#load,0,ceqqd#] 
         + [#load,0,ceqqg#] 
         + [#load,0,ceqqb#] 
-        + [#load,0,ceqqd#] 
         + [#load,0,ceqqjd#] // qs = -(qg+qd+qb), ceqqd is ddt(qd-qbd), ceqqjd=ddt(qbd)
                             // therefore ddt(qd)=ceqqd+ceqqjd
-        + [#load,0,ceqqgmid#] 
-        + [#load,0,Istoteq#]
         + [#load,0,ceqqjs#] // ceqjs=ddt(qbs) flows into s_int, we must add it here
+        + [#load,0,ceqqgmid#] 
     );
+
     // Linear resistive part
-    I(b, db_int) <+ [#inst,BSIM4grbdb#] * V(b, db_int);
-    I(b, b_int) <+ [#inst,BSIM4grbpb#] * V(b, b_int);
-    I(b_int, db_int) <+ [#inst,BSIM4grbpd#] * V(b_int, db_int);
-    I(b_int, sb_int) <+ [#inst,BSIM4grbps#] * V(b_int, sb_int);
-    I(b, sb_int) <+ [#inst,BSIM4grbsb#] * V(b, sb_int);
+    I(b, db_int) <+ [#load,0,mult_i#] * [#inst,BSIM4grbdb#] * V(b, db_int);
+    I(b, b_int) <+ [#load,0,mult_i#] * [#inst,BSIM4grbpb#] * V(b, b_int);
+    I(b_int, db_int) <+ [#load,0,mult_i#] * [#inst,BSIM4grbpd#] * V(b_int, db_int);
+    I(b_int, sb_int) <+ [#load,0,mult_i#] * [#inst,BSIM4grbps#] * V(b_int, sb_int);
+    I(b, sb_int) <+ [#load,0,mult_i#] * [#inst,BSIM4grbsb#] * V(b, sb_int);
 end
 
 // Gate series resistance 
 // It was eliminated during nonlinear term processing. 
 if ([#inst,BSIM4rgateMod#]==1) begin
     // geltd is the conductance of Rgeltd
-    I(g, g_int) <+ [#load,0,geltd#] * V(g, g_int);
+    I(g, g_int) <+ [#load,0,mult_i#] * [#load,0,geltd#] * V(g, g_int);
 end else if ([#inst,BSIM4rgateMod#]==2) begin
     // BSIM4gcrg is the conductance of Rgeltd and Rii in series
-    I(g, g_int) <+ [#inst,BSIM4gcrg#] * V(g, g_int);
+    I(g, g_int) <+ [#load,0,mult_i#] * [#inst,BSIM4gcrg#] * V(g, g_int);
 end else if ([#inst,BSIM4rgateMod#]==3) begin
     // geltd is the conductance of Rgeltd
-    I(g, gmid_int) <+ [#load,0,geltd#] * V(g, gmid_int);
+    I(g, gmid_int) <+ [#load,0,mult_i#] * [#load,0,geltd#] * V(g, gmid_int);
     // BSIM4gcrg is the conductance of Rii
-    I(gmid_int, g_int) <+ [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
+    I(gmid_int, g_int) <+ [#load,0,mult_i#] * [#inst,BSIM4gcrg#] * V(gmid_int, g_int);
     // Capacitors connected to gmid
-    I(gmid_int) <+ [#load,0,ceqqgmid#];
+    I(gmid_int) <+ [#load,0,mult_q#] * [#load,0,ceqqgmid#];
 end
 
 // Series resistance of D/S
@@ -746,16 +747,16 @@ if (![#mod,BSIM4rdsMod#]) begin
     // Internal Rds model (rdsmod=0)
     // Voltage-dependent Rds is symmetric wrt. D/S and accounted for in Ids characteristic
     // Drain series resistance Rddiff
-    I(d, d_int) <+ [#load,0,gdpr#] * V(d, d_int);
+    I(d, d_int) <+ [#load,0,mult_i#] * [#load,0,gdpr#] * V(d, d_int);
     // Source series resistance Rsdiff
-    I(s, s_int) <+ [#load,0,gspr#] * V(s, s_int);
+    I(s, s_int) <+ [#load,0,mult_i#] * [#load,0,gspr#] * V(s, s_int);
 end else begin
     // External Rd/Rs model (included in series resistances of D/S)
     // Rd and Rs are voltage dependent 
     // Drain series resistance: Rddiff + Rd(V)
     // Source series resistance: Rsdiff + Rs(V)
-    I(d, d_int) <+ [#inst,BSIM4gdtot#] * V(d, d_int);
-    I(s, s_int) <+ [#inst,BSIM4gstot#] * V(s, s_int);
+    I(d, d_int) <+ [#load,0,mult_i#] * [#inst,BSIM4gdtot#] * V(d, d_int);
+    I(s, s_int) <+ [#load,0,mult_i#] * [#inst,BSIM4gstot#] * V(s, s_int);
 end
 
 // NQS model
@@ -763,9 +764,9 @@ if ([#inst,BSIM4trnqsMod#]) begin
     // Internal charge node
     I(q_int) <+ -(cqcheq-cqdef) + [#inst,BSIM4gtau#] * V(q_int);
     // Contributions to d_int, g_int, and s_int
-    I(d_int) <+ [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
-    I(s_int) <+ [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
-    I(g_int) <+ - [#inst,BSIM4gtau#] * V(q_int);
+    I(d_int) <+ [#load,0,mult_q#] * [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+    I(s_int) <+ [#load,0,mult_q#] * [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
+    I(g_int) <+ - [#load,0,mult_q#] * [#inst,BSIM4gtau#] * V(q_int);
 end
 """, 
         # Branches for correlated noise model
@@ -959,10 +960,9 @@ end
 validation = {
     "forceplot": False, 
     "files": {
-        # TODO: remove 0* from cjd, cjs
         "models.inc": """
-            // NMOS model, BSIM4 4.8.2
-            .model n1 nmos level=54 version=4.8.2 
+            // NMOS model, BSIM4 4.8.3
+            .model n1 nmos level=54 version=4.8.3 
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
             + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
@@ -1005,8 +1005,8 @@ validation = {
             + dwj=(0.0e-008) xgw=(0e-007) xgl=(0e-008) rshg=(0.4) gbmin=(1e-010) 
             + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
 
-            // PMOS model, BSIM4 4.8.2
-            .model p1 pmos level=54 version=4.8.2 
+            // PMOS model, BSIM4 4.8.3
+            .model p1 pmos level=54 version=4.8.3 
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
             + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
@@ -1051,8 +1051,8 @@ validation = {
             + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
         """, 
         "modelsva.inc": """
-            // NMOS model, BSIM4 4.8.2
-            .model n1 sp_bsim4v8 type=1 version=4.8.2
+            // NMOS model, BSIM4 4.8.3
+            .model n1 sp_bsim4v8 type=1 version=4.8.3
             + binunit=(1) paramchk=(1) mobmod=(0) 
             + capmod=(2) igcmod=(1) igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) 
             + rbodymod=(1) rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) 
@@ -1095,8 +1095,8 @@ validation = {
             + dwj=(0.0e-008) xgw=(0e-007) xgl=(0e-008) rshg=(0.4) gbmin=(1e-010) 
             + rbpb=(5) rbpd=(15) rbps=(15) rbdb=(15) rbsb=(15) ngcon=(1)
 
-            // PMOS model, BSIM4 4.8.2
-            .model p1 sp_bsim4v8 type=-1 version=4.8.2
+            // PMOS model, BSIM4 4.8.3
+            .model p1 sp_bsim4v8 type=-1 version=4.8.3
             + binunit=(1) paramchk=(1) mobmod=(0) capmod=(2) igcmod=(1) 
             + igbmod=(1) geomod=(1) diomod=(1) rdsmod=(0) rbodymod=(1) 
             + rgatemod=(1) permod=(1) acnqsmod=(0) trnqsmod=(0) tnom=(27) 
@@ -1143,16 +1143,17 @@ validation = {
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b n1 w=10u l=0.06u m=2 nrs=1 nrd=1
+            m1 d g 0 b n1 w=10u l=0.06u m=2 nrs=1 nrd=1 mult_i=3
             *  nrs=1 nrd=1
-            vgs g 0 dc=0
-            vds d 0 dc=0.1
+            vgs g 0 dc=0.4
+            vds d 0 dc=1.2
             vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15 nooptrans
             .control
                 set filetype=binary
                 * disable optran
                 * optran 0 0 0 0 0 0
+                *op
                 dc vds -0.5 1.2 0.1 vgs -0.2 1.2 0.1
                 * dc vds -0.5 1.2 100 vgs -0.2 1.2 100
                 * dc vds 1.0 1.1 0.2 vgs 0 0.01 0.1
@@ -1166,10 +1167,10 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1
+            n1 d g 0 b n1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1 mult_i=3
             * nrs=1 nrd=1
-            vgs g 0 dc=0
-            vds d 0 dc=0.1
+            vgs g 0 dc=0.4
+            vds d 0 dc=1.2
             vbs b 0 dc=0
             .options reltol=1e-12 vntol=1e-12 abstol=1e-15 nooptrans
             .control
@@ -1177,6 +1178,7 @@ validation = {
                 set filetype=binary
                 * disable optran
                 * optran 0 0 0 0 0 0
+                *op
                 dc vds -0.5 1.2 0.1 vgs -0.2 1.2 0.1
                 * dc vds -0.5 1.2 100 vgs -0.2 1.2 100
                 * dc vds 1.0 1.1 0.2 vgs 0 0.01 0.1
@@ -1631,20 +1633,23 @@ def customize(dstl, config):
 
     # Set createnode_d and createnode_s flags
     # Look for if (createnode!=0) ...
-    pat = compiler.ccblk("if (createNode!=0) _; else _;")
+    pats = [
+        compiler.ccblk("if (createNode != 0  && here->BSIM4dNodePrime == 0) _; else _;"), 
+        compiler.ccblk("if (createNode != 0  && here->BSIM4sNodePrime == 0) _; else _;")
+    ]
     names = [ "createnode_d", "createnode_s" ]
     ndx = 0
-    for name, (n, p, _) in zip(names, astlib.Hierarchy(sfunc).matches(
-        node=pat, wildcard="_"
-    )):
-        # Wrap in Compound, add assignment
-        p.replace(
-            c_ast.Compound([
-                n, 
-                c_ast.Assignment("=", c_ast.ID(name), c_ast.ID("createNode"))
-            ])
-        )
-
+    for name, pat in zip(names, pats):
+        for n, p, _ in astlib.Hierarchy(sfunc).matches(
+            node=pat, wildcard="_"
+        ):
+            # Wrap in Compound, add assignment
+            p.replace(
+                c_ast.Compound([
+                    n, 
+                    c_ast.Assignment("=", c_ast.ID(name), c_ast.ID("createNode"))
+                ])
+            )
     # Temp function
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
 
@@ -1677,6 +1682,8 @@ def customize(dstl, config):
         node=pat
     ):
         p.replace(c_ast.ID("createnode_d"))
+
+    # Change internal node creation
 
     # Change niter++ into niter = niter + 1
     transform.convert_pp(tfunc, "niter")
@@ -1747,7 +1754,7 @@ def customize(dstl, config):
     transform.remove_gotos(lfunc, "line860")
 
     # Do not remove "goto finished" because it skips a part of code 
-    # when xpart<0 (undocumented in bsim_4.8.2 manual)
+    # when xpart<0 (undocumented in bsim_4.8.3 manual)
     # We are going to retarget it a few lines earlier to finished1 
     # so that ddt() will remain unconditional. 
     
@@ -1760,6 +1767,10 @@ def customize(dstl, config):
     
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(lfunc, compiler.ccex("m"))
+    # Scaling with mult_i and mult_q happens only in RHS and Jacobian contributions
+    # Safe to remove beacuse we construct RHS contributions manually. 
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("mult_i"))
+    transform.remove_mfactor_scaling(lfunc, compiler.ccex("mult_q"))
 
     # print(compiler.dump_c(lfunc))
     # 1/0
@@ -1844,7 +1855,7 @@ def customize(dstl, config):
 
     # Scaling with m is done via local variable m. Remove scaling. 
     transform.remove_mfactor_scaling(nfunc, compiler.ccex("m"))
-
+    
     # Remove declaration and assignments to pParam
     transform.eliminate_assignments(nfunc, "pParam")
 
@@ -1859,8 +1870,8 @@ def customize(dstl, config):
         for n2, p2, _ in astlib.Hierarchy(p1).matches(node=freqpat, wildcard="_"):
             p2.replace(n2.left)
 
-    # Divide (m * (Ssi * Swi)) / T1 with pow(data->freq, model->BSIM4ef)
-    pat = compiler.ccex("(Ssi * Swi) / T1")
+    # Divide (mult_fn * (Ssi * Swi)) / T1 with pow(data->freq, model->BSIM4ef)
+    pat = compiler.ccex("mult_fn * (Ssi * Swi) / T1")
     freqpow = compiler.ccex("pow(data->freq, model->BSIM4ef)")
     for n1, p1, _ in astlib.Hierarchy(nfunc).matches(node=pat, wildcard="_"):
         p1.replace(c_ast.BinaryOp("/", n1, copy.deepcopy(freqpow)))
