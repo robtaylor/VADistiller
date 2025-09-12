@@ -32,23 +32,18 @@ def config(**kwargs):
             # Add a warning if matching fails. 
             ("""
                 tol=ckt->CKTreltol*cbv;
-                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(1+cbv/(here->DIOtSatCur));
+                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(1+cbv/totalSatCur);
                 for(iter=0 ; iter < 25 ; iter++) {
-                    xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
-                            (here->DIOtSatCur)+1-xbv/vt);
-                    xcbv=here->DIOtSatCur *
-                            (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
+                    xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/totalSatCur+1-xbv/vt);
+                    xcbv=totalSatCur * (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
                     if (fabs(xcbv-cbv) <= tol) goto matched;
                 }
             """, """
                 tol=ckt->CKTreltol*cbv;
-                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*
-                    log(1+cbv/(here->DIOtSatCur));
+                xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(1+cbv/totalSatCur);
                 for(iter=0 ; iter < 25 ; iter = iter + 1) {
-                    xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/
-                            (here->DIOtSatCur)+1-xbv/vt);
-                    xcbv=here->DIOtSatCur *
-                            (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
+                    xbv=tBreakdownVoltage-model->DIObrkdEmissionCoeff*vt*log(cbv/totalSatCur+1-xbv/vt);
+                    xcbv=totalSatCur * (exp((tBreakdownVoltage-xbv)/(model->DIObrkdEmissionCoeff*vt))-1+xbv/vt);
                     if (fabs(xcbv-cbv) <= tol) iter = 25;
                 }
                 if (!(fabs(xcbv-cbv) < tol)) {

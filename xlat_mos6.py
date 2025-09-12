@@ -68,7 +68,6 @@ I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
             # Weird given flag that is always 0
             ("here->MOS6vdsatGiven;", "0;"), 
             ("here->MOS6vonGiven;", "0;"), 
-            ("here->MOS6modeGiven;", "0;"), 
         ], 
         "temp": [
             # No need to do return after $fatal()
