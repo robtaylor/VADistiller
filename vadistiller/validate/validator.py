@@ -458,7 +458,7 @@ class Validator:
                 
                 # Compare components
                 if aux_data.get("dtw", False):
-                    # Dynamic time warping, import dtwsub n demand
+                    # Dynamic time warping, import dtwsub on demand
                     from . import dtwsub
                     t1w, t2w, i1, if2 = dtwsub.subpixel_dtw(s, v1i, v2i)
 

@@ -693,15 +693,13 @@ end else begin
     // Nonlinear/capacitive part
     // Diodes sb_int-s_int and sb_int-s_int
     // Capacitive current flowing towards d_int/s_int is ceqqjd/ceqqjs 
-    I(db_int) <+ [#load,0,mult_i#] * [#load,0,ceqjd#] + [#load,0,mult_i#] * [#load,0,ceqqjd#]; 
-      // ^^^ The second RHS term should be scaled by mult_q because it is ddt(charge), possible BSIM 4.8.3 bug
+    I(db_int) <+ [#load,0,mult_i#] * [#load,0,ceqjd#] + [#load,0,mult_q#] * [#load,0,ceqqjd#]; 
     I(b_int) <+ -[#load,0,mult_i#] * ( 
           [#load,0,ceqbd#] 
         + [#load,0,ceqbs#] 
         + [#load,0,Ibtoteq#] 
     ) + [#load,0,mult_q#] * [#load,0,ceqqb#];
-    I(sb_int) <+ [#load,0,mult_i#] * [#load,0,ceqjs#] + [#load,0,mult_i#] * [#load,0,ceqqjs#];
-      // ^^^ The second RHS term should be scaled by mult_q because it is ddt(charge), possible BSIM 4.8.3 bug
+    I(sb_int) <+ [#load,0,mult_i#] * [#load,0,ceqjs#] + [#load,0,mult_q#] * [#load,0,ceqqjs#];
     I(s_int) <+ -[#load,0,mult_i#] * ( 
           [#load,0,ceqdrn#] 
         - [#load,0,ceqbs#] 
@@ -761,9 +759,9 @@ end
 
 // NQS model
 if ([#inst,BSIM4trnqsMod#]) begin
-    // Internal charge node
+    // Internal charge node, input is unscaled charge, output is unscaled delayed charge
     I(q_int) <+ -(cqcheq-cqdef) + [#inst,BSIM4gtau#] * V(q_int);
-    // Contributions to d_int, g_int, and s_int
+    // Contributions to d_int, g_int, and s_int, scaled with mult_q
     I(d_int) <+ [#load,0,mult_q#] * [#load,0,dxpart#] * [#inst,BSIM4gtau#] * V(q_int);
     I(s_int) <+ [#load,0,mult_q#] * [#load,0,sxpart#] * [#inst,BSIM4gtau#] * V(q_int);
     I(g_int) <+ - [#load,0,mult_q#] * [#inst,BSIM4gtau#] * V(q_int);
@@ -1143,7 +1141,7 @@ validation = {
         "testn.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b n1 w=10u l=0.06u m=2 nrs=1 nrd=1 mult_i=3
+            m1 d g 0 b n1 w=10u l=0.06u m=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             *  nrs=1 nrd=1
             vgs g 0 dc=0.4
             vds d 0 dc=1.2
@@ -1167,7 +1165,7 @@ validation = {
         "testnva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b n1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1 mult_i=3
+            n1 d g 0 b n1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             * nrs=1 nrd=1
             vgs g 0 dc=0.4
             vds d 0 dc=1.2
@@ -1192,7 +1190,7 @@ validation = {
         "testp.cir": """
             * DC
             .include models.inc
-            m1 d g 0 b p1 w=10u l=0.06u m=2 nrs=1 nrd=1
+            m1 d g 0 b p1 w=10u l=0.06u m=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             vgs g 0 dc=0
             vds d 0 dc=-0.1
             vbs b 0 dc=0
@@ -1210,7 +1208,7 @@ validation = {
         "testpva.cir": """
             * DC - Verilog-A
             .include modelsva.inc
-            n1 d g 0 b p1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1
+            n1 d g 0 b p1 w=10u l=0.06u _mfactor=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             vgs g 0 dc=0
             vds d 0 dc=-0.1
             vbs b 0 dc=0
@@ -1230,19 +1228,19 @@ validation = {
             * Amp
             .include models.inc
             vdd vdd 0 dc=1.2
-            m1 3 2 0 0 n1 l=0.1u w=2u m=2 nrs=1 nrd=1
+            m1 3 2 0 0 n1 l=0.1u w=2u m=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             rsource 1 2 100k
             rload 3 vdd 25k
             vin 1 0 ac 1 sin 0.35 10m 100meg
-            .options reltol=1e-13 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-6 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                tran 10p 40n 10p uic
+                tran 10p 40n 
                 write trann.raw
                 ac dec 50 10 1t
                 write acn.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisen.raw
                 *rusage all
             .endc
@@ -1252,20 +1250,20 @@ validation = {
             * Amp - Verilog-A
             .include modelsva.inc
             vdd vdd 0 dc=1.2
-            n1 3 2 0 0 n1 l=0.1u w=2u _mfactor=2 nrs=1 nrd=1
+            n1 3 2 0 0 n1 l=0.1u w=2u _mfactor=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             rsource 1 2 100k
             rload 3 vdd 25k
             vin 1 0 ac 1 sin 0.35 10m 100meg
-            .options reltol=1e-13 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-6 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi bsim4v8.osdi
                 set filetype=binary
-                tran 10p 40n 10p uic
+                tran 10p 40n 
                 write trannva.raw
                 ac dec 50 10 1t
                 write acnva.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisenva.raw
                 *rusage all
             .endc
@@ -1275,19 +1273,20 @@ validation = {
             * Amp
             .include models.inc
             vdd vdd 0 dc=1.2
-            m1 3 2 vdd vdd p1 l=0.1u w=2u m=2 nrs=1 nrd=1
+            m1 3 2 vdd vdd p1 l=0.1u w=2u m=1 nrs=1 nrd=1 mult_i=1.05 mult_q=1.05 mult_q=1.1 mult_fn=1.2
             rsource 1 2 100k
             rload 3 0 25k
             vin 1 0 ac 1 sin 0.77 10m 100meg
-            .options reltol=1e-10 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-5 vntol=1e-12 abstol=1e-15
             .control
                 set filetype=binary
-                tran 10p 40n 10p uic
+                tran 10p 40n 
+                print vdd#branch[0]
                 write tranp.raw
                 ac dec 50 10 1t
                 write acp.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisep.raw
                 *rusage all
             .endc
@@ -1297,20 +1296,21 @@ validation = {
             * Amp - Verilog-A
             .include modelsva.inc
             vdd vdd 0 dc=1.2
-            n1 3 2 vdd vdd p1 l=0.1u w=2u _mfactor=2 nrs=1 nrd=1
+            n1 3 2 vdd vdd p1 l=0.1u w=2u _mfactor=1 nrs=1 nrd=1 mult_i=1.05 mult_q=1.05 mult_q=1.1 mult_fn=1.2
             rsource 1 2 100k
             rload 3 0 25k
             vin 1 0 ac 1 sin 0.77 10m 100meg
-            .options reltol=1e-10 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-5 vntol=1e-12 abstol=1e-15
             .control
                 pre_osdi bsim4v8.osdi
                 set filetype=binary
-                tran 10p 40n 10p uic
+                tran 10p 40n 
+                print vdd#branch[0]
                 write tranpva.raw
                 ac dec 50 10 1t
                 write acpva.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisepva.raw
                 *rusage all
             .endc
@@ -1319,8 +1319,8 @@ validation = {
         "testinv.cir": """
             * Inverter
             .include models.inc
-            m1 out in 0 0 n1 l=0.06u w=10u m=2 nrs=1 nrd=1
-            m2 out in d d p1 l=0.06u w=10u m=2 nrs=1 nrd=1
+            m1 out in 0 0 n1 l=0.06u w=10u m=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
+            m2 out in d d p1 l=0.06u w=10u m=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             vdd d 0 dc 1.2
             vin in 0 dc 0 pulse 0 1.2 60p 60p 60p 1n 2n
             .options method=gear reltol=1e-8 abstol=1e-17 itl4=50
@@ -1335,8 +1335,8 @@ validation = {
         "testinvva.cir": """
             * Inverter - Verilog-A
             .include modelsva.inc
-            n1 out in 0 0 n1 l=0.06u w=10u _mfactor=2 nrs=1 nrd=1
-            n2 out in d d p1 l=0.06u w=10u _mfactor=2 nrs=1 nrd=1
+            n1 out in 0 0 n1 l=0.06u w=10u _mfactor=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
+            n2 out in d d p1 l=0.06u w=10u _mfactor=2 nrs=1 nrd=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             vdd d 0 dc 1.2
             vin in 0 dc 0 pulse 0 1.2 60p 60p 60p 1n 2n
             .options method=gear reltol=1e-8 abstol=1e-17 itl4=50
@@ -1356,8 +1356,8 @@ validation = {
             vg1 0 g1 pulse 2 -2 1m 10
             vg2 0 g2 pulse 2 -2 1m 10
 
-            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2 trnqsmod=0
-            m_nqs 0 g2 0 0 nch w=10.0u l=5.0u m=2 trnqsmod=1
+            m_qs  0 g1 0 0 nch w=10.0u l=5.0u m=2 trnqsmod=0 mult_i=1.05 mult_q=1.1 mult_fn=1.2
+            m_nqs 0 g2 0 0 nch w=10.0u l=5.0u m=2 trnqsmod=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             .options method=gear reltol=1e-8 abstol=1e-16 itl4=50
             .control
                 set filetype=binary
@@ -1374,8 +1374,8 @@ validation = {
             vg1 0 g1 pulse 2 -2 1m 10
             vg2 0 g2 pulse 2 -2 1m 10
 
-            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_trnqsmod=0
-            n_nqs 0 g2 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_trnqsmod=1
+            n_qs  0 g1 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_trnqsmod=0 mult_i=1.05 mult_q=1.1 mult_fn=1.2
+            n_nqs 0 g2 0 0 nch w=10.0u l=5.0u _mfactor=2 instance_trnqsmod=1 mult_i=1.05 mult_q=1.1 mult_fn=1.2
             .options method=gear reltol=1e-8 abstol=1e-16 itl4=50
             .control
                 pre_osdi bsim4v8.osdi
@@ -1441,7 +1441,7 @@ validation = {
             "file1": ("trann.raw", 0, "time"), 
             "file2": ("trannva.raw", 0, "time"), 
             "interpolate": True, 
-            "skip": 1, 
+            # "skip": 1, 
             "vectors": [ 
                 ("v(3)", "v(3)", 1e-6, {"tolref": "global"}), 
                 ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global"}), 
