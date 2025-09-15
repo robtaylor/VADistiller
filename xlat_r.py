@@ -181,7 +181,7 @@ validation = {
                 ac dec 10 1 1g
                 write ac.raw
                 noise v(3) v1 dec 10 0.1 1g 1
-                setplot noise1
+                setplot previous
                 write noise.raw
             .endc
             .end
@@ -201,7 +201,7 @@ validation = {
                 ac dec 10 1 1g
                 write acva.raw
                 noise v(3) v1 dec 10 0.1 1g 1
-                setplot noise1
+                setplot previous
                 write noiseva.raw
             .endc
             .end

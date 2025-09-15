@@ -776,7 +776,7 @@ validation = {
                 ac dec 50 10 1t
                 write acn.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisen.raw
                 *rusage all
             .endc
@@ -799,7 +799,7 @@ validation = {
                 ac dec 50 10 1t
                 write acnva.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisenva.raw
                 *rusage all
             .endc
@@ -821,7 +821,7 @@ validation = {
                 ac dec 50 10 1t
                 write acp.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisep.raw
                 *rusage all
             .endc
@@ -844,7 +844,7 @@ validation = {
                 ac dec 50 10 1t
                 write acpva.raw
                 noise v(3) vin dec 50 10 1t 1
-                setplot noise1
+                setplot previous
                 write noisepva.raw
                 *rusage all
             .endc

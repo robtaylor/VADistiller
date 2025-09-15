@@ -300,13 +300,13 @@ validation = {
 
                 reset
                 noise v(2) v1 dec 10 0.1 1g 1
-                setplot noise1
+                setplot previous
                 write noise1.raw
 
                 reset
                 destroy all
                 noise v(20) v2 dec 10 0.1 1g 1
-                setplot noise1
+                setplot previous
                 write noise2.raw
             .endc
             .end
@@ -329,13 +329,13 @@ validation = {
 
                 reset
                 noise v(2) v1 dec 10 0.1 1g 1
-                setplot noise1
+                setplot previous
                 write noise1va.raw
 
                 reset
                 destroy all
                 noise v(20) v2 dec 10 0.1 1g 1
-                setplot noise1
+                setplot previous
                 write noise2va.raw
             .endc
             .end
