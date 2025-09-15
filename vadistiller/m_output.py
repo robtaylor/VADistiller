@@ -159,14 +159,20 @@ class VAOutputMixin:
         if category not in self.cname:
             return txt
 
+        init_type_set = set(["integer", "real"])
+
         for cname, cn in self.cname[category].items():
             t = self.vaTypeMap[cn["type"]]
             name = cn["vaname"]
             
-            # Initialize only given flags
-            if "Given" in name:
+            if True or "Given" in name:
+                # Initialize given flags
+                txt += (" "*ind) + t + " " + name + " = 0;\n"
+            elif self.cfg["initialize_variables"] and t in init_type_set:
+                # Initialize every integer/real (if the user wants it initialized)
                 txt += (" "*ind) + t + " " + name + " = 0;\n"
             else:
+                # No initialization
                 txt += (" "*ind) + t + " " + name + ";\n"
 
         return txt
@@ -181,6 +187,8 @@ class VAOutputMixin:
         if category not in self.cname:
             return txt
         
+        init_type_set = set(["integer", "real"])
+
         for cname, cn in self.cname[category].items():
             t = self.vaTypeMap[cn["type"]]
             name = cn["vaname"]
@@ -190,17 +198,27 @@ class VAOutputMixin:
             if dim is None:
                 # Scalar
                 if "init" in cn:
+                    # Scalar with given initialization
                     txt += (" "*ind) + t + " " + name + " = " + cn["init"]
+                elif self.cfg["initialize_variables"] and t in init_type_set:
+                    # Initialize every integer/real (if the user wants it initialized)
+                    txt += (" "*ind) + t + " " + name + " = 0"
                 else:
+                    # No initialization
                     txt += (" "*ind) + t + " " + name
                 txt += ";\n"
             else:
                 # Array
                 for ii in range(dim):
                     if "init" in cn:
+                        # Initialization given
                         txt += (" "*ind) + t + " " + name + "_" + str(ii) + " = " + cn["init"][ii]
+                    elif self.cfg["initialize_variables"] and t in init_type_set:
+                        # Initialize every integer/real (if the user wants it initialized)
+                        txt += (" "*ind) + t + " " + name + "_" + str(ii) + " = 0"
                     else:
-                        txt += (" "*ind) + t + " " + name + "_" + str(ii) 
+                        # No initialization
+                        txt += (" "*ind) + t + " " + name + "_" + str(ii)
                     txt += ";\n"
         
         return txt

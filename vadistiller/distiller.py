@@ -73,6 +73,8 @@ class VADistiller(
       and the translation is $simparam(cp_getvar_name, default). 
 	  * off_parameter .. name of the off parameter. Used in DEVload() processing. 
     * multiplier_parameter .. multiplier instance parameter name
+    * initialize_variables .. if True all integer and real variables 
+      without initialization are initialized to 0
     * output_preprocessed_code .. if True prints preprocessed C code
     * stop_after_preprocessing .. stops after preprocessing of the given part 
       of the model is finished. Possible values: 

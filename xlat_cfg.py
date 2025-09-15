@@ -163,12 +163,15 @@ config = {
     "multiplier_parameter": "m", 
     # Dump residuals
     "skip_residuals": False, 
+    # Initalize everything you can to 0
+    "initialize_variables": True, 
 }
 
 # Validation configuration
 validation = {
     # Path to OpenVAF
-    "compiler": "/home/arpadb/sim/build.VACASK/Release/simulator/openvaf-r", 
+    # "compiler": "/home/arpadb/sim/build.VACASK/Release/simulator/openvaf-r", 
+    "compiler": "/usr/local/bin/openvaf-r", 
     # Compiler options
     "compiler_options": [ "-D__NGSPICE__" ], 
     # Remove workdir after validation
