@@ -32,7 +32,7 @@ See the [models](models) directory for the converted device models. Older device
 |MOSFET level 6 (Sakurai-Newton)   |mos6.va     |sp_mos6      |
 |MOSFET level 9 (modified level 3) |mos9.va     |sp_mos9      |
 |BSIM3 3.3.0                       |bsim3v3.va  |sp_bsim3v3   |
-|BSIM4 4.8, 4.8.1, 4.8.2           |bsim4v8.va  |sp_bsim4v8   |
+|BSIM4 4.8.0, 4.8.1, 4.8.2, 4.8.3  |bsim4v8.va  |sp_bsim4v8   |
 
 # Obtaining Ngspice sources
 
@@ -41,7 +41,7 @@ VADistiller works best on the device models in the Ngspice pre-master-46 branch.
 git clone -b vadng-pre-46 https://git.code.sf.net/u/arpadbuermen/ngspice ngspice-pre-46
 ```
 
-This creates the ngspice-pre-46 directory and downloads the sources of the vadng-pre-45 branch which is based on the pre-master-45 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
+This creates the ngspice-pre-46 directory and downloads the sources of the vadng-pre-46 branch which is based on the pre-master-46 branch. Next, you need to configure the sources. We assume the build directory will be named `build` and will reside in the sources directory. Enter the sources directory and type 
 ```
 ./autogen.sh
 mkdir build
@@ -51,7 +51,7 @@ cd build
 
 `--enable-nobypass` disables element bypassing so that comparison of built-in and converted device models in various Ngspice benchmarks will be fair. OpenMP needs to be disabled (`--disable-openmp`) because it is used by all OSDI devices to parallelize instance evaluation. For small devices that evaluate quickly this actually slows down the simulation significantly due to OpenMP's overhead. 
 
-If you want to validate the converted device models you will need Ngspice pre-45 or newer. Therefore build it
+If you want to validate the converted device models you will need Ngspice pre-46 or newer. Therefore build it
 ```
 make
 ```
@@ -125,7 +125,7 @@ To start the conversion run
 python3 xlat.py
 ```
 
-VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the [`models`](models) directory. After conversion each device model will be validated. For validation you will need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-45 or newer). 
+VADistiller will read the SPICE3 device models, parse them, process them, and then dump the Verilog-A code in the [`models`](models) directory. After conversion each device model will be validated. For validation you will need OpenVAF-reloaded (the osdi_0.4 version) and Ngspice (pre-46 or newer). 
 
 Loading the SPICE3 device model source code is slow. To speed up the development of VADistiller the loaded device models and converter configuration are dumped to a .pck file. The next time you run the conversion the converter object with the SPICE3 sources is loaded from the corresponding .pck file which is much faster. 
 
@@ -152,7 +152,8 @@ A call to $simparam in OpenVAF-generated device models is expensive (this is a w
 * Á. Bűrmen, ["OpenVAF - status update, ecosystem, and a roadmap"](https://zenodo.org/records/14622027), 17th International MOS-AK Workshop, Silicon Valley, December 2024."
 * Á. Bűrmen, et. al. ["Free software support for compact modelling with Verilog-A"](https://doi.org/10.33180/InfMIDEM2024.404), Informacije MIDEM - Journal of Microelectronics, Electronic Components and Materials, 54 (2024), no. 4: 271-281.
 * Á. Bűrmen, ["VACASK and Verilog-A Distiller - building a device library for an analog circuit simulator"](https://fosdem.org/2025/schedule/event/fosdem-2025-4681-vacask-and-verilog-a-distiller-building-a-device-library-for-an-analog-circuit-simulator/), FOSDEM 2025, Brussels, February 2025.
-* Á. Bűrmen, ["Recent developments in the Verilog-A circuit analysis kernel"](https://wiki.f-si.org/index.php?title=Recent_developments_in_the_Verilog-A_circuit_analysis_kernel), Free Silicon Conference 2025, Frankfurt (Oder), July 2025.
+* Á. Bűrmen, ["Recent developments in the Verilog-A circuit analysis kernel"](https://wiki.f-si.org/index.php?title=Recent_developments_in_the_Verilog-A_circuit_analysis_kernel), Free Silicon Conference 2025, Frankfurt (Oder), July 2025. 
+* Á. Bűrmen, ["The OpenVAF Verilog-A Compiler for the OpenPDK Ecosystem"](https://doi.org/10.5281/zenodo.17113774), MOS-AK Workshop/ESSERC 2025, Munich, September 2025. 
 
 
 # Acknowledgement
