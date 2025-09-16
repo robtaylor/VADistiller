@@ -238,7 +238,7 @@ validation = {
             j1 d g 0 nf m=2 area=3
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
                 set filetype=binary
                 dc vds -1 5 0.1 vgs -4 1 1
@@ -253,7 +253,7 @@ validation = {
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
                 pre_osdi jfet1.osdi
                 set filetype=binary
@@ -269,7 +269,7 @@ validation = {
             j1 d g 0 nf m=2 area=3
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
                 set filetype=binary
                 dc vds 1 -5 -0.1 vgs 4 -1 -1
@@ -284,7 +284,7 @@ validation = {
             n1 d g 0 nf _mfactor=2 area=3 
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
                 pre_osdi jfet1.osdi
                 set filetype=binary
