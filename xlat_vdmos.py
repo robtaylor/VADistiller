@@ -29,6 +29,14 @@ def config(**kwargs):
     # Tree patches applied to loaded files
     "tree_patches": {
         # Eliminate goto in the iterative solver loop
+        "setup": [
+            # No need to return, $fatal() interupts evaluation. 
+            ("return(E_BADPARM);", ";"), 
+            # Assume VDMOSvdsatGiven is false
+            ("here->VDMOSvdsatGiven;", "0;"), 
+            # Assume VDMOSvonGiven is false
+            ("here->VDMOSvonGiven;", "0;"), 
+        ],
         "temp": [
             (
                 """
@@ -116,12 +124,15 @@ equations do not go away even if simplified noise model is used.
     "graft_cname": {
         "mod": [
             # MOS3type was removed when we ignored nmos and pmos parameters
-            ("int", "MOS3type"), 
+            ("int", "VDMOStype"),
+            # This one is removed because it is a bitfield 
+            ("int", "VDMOSqsGiven"), 
         ], 
         "inst": [
-            ("double", "MOS3dcCurrent"), 
-            ("double", "meyer_scale"), 
-            ("double", "meyer_unscale"), 
+            ("double", "VDMOSdcCurrent"), 
+            ("double", "capmodel_scale"), 
+            ("double", "capmodel_unscale"), 
+            ("int", "VDMOSthermalGiven"), 
         ], 
     }, 
     # Model and instance parameters table
@@ -195,11 +206,15 @@ equations do not go away even if simplified noise model is used.
             "type": "int", 
             "opvar": False, 
             "default": "1",
-            "member_name" : "MOS3type", 
-            "vascript": "MOS3type = type;", 
+            "member_name" : "VDMOStype", 
+            "vascript": "VDMOStype = type;", 
         }, 
     },
-    "graft_instance_params": {}, 
+    "graft_instance_params": {
+        "thermal": {
+            "given_flag_name": "VDMOSthermalGiven"
+        }
+    }, 
     # Function names
     "instance_param_write_func": "VDMOSparam",
     "model_param_write_func": "VDMOSmParam", 
