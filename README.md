@@ -66,11 +66,11 @@ Make sure /usr/local/bin is in the PATH.
 
 # Model variants
 
-Under certain circumstances OpenVAF creates addittional internal nodes during Verilog-A model compilation. Because these nodes make the system of equations larger and thus slower to solve it is of advantage to avoid the creation of internal nodes whenever possible. 
+Under certain circumstances OpenVAF creates additional internal nodes during Verilog-A model compilation. Because these nodes make the system of equations larger and thus slower to solve it is of advantage to avoid the creation of internal nodes whenever possible. 
 
 Extra internal nodes are created in two cases:
 
-* If a device exposes opvars that cannot be computed directly from the solution vector (e.g. reactive currents). 
+* If a device exposes output variables (also referred to as opvars in OpenVAF) that cannot be computed directly from the solution vector (e.g. reactive currents). 
 * If the computation of a noise power spectral density (usually shot or flicker noise) is based on a reactive current. 
 
 The former case is avoided by not exposing certain opvars. The latter one, however, can be avoided only if a simplified noise model is used (i.e. one that uses DC currents for computing the power spectral density). This makes the noise model usable only in ordinary small-signal noise analysis. 
@@ -136,7 +136,7 @@ python3 xlat.py [options] [model1 model2 ...]
 
 If no device model is specified all configured device models are converted. If you change the configuration of a device the SPICE3 source files must be reloaded. Option `-f` forces loading of the device model sources even if a .pck file is available. To force source file loading you can also delete the .pck file before running the conversion. 
 
-The `-o` option specifies which variant of the models will be generated. If omitted, all variants are generated. By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. 
+The `-o` option specifies which variant of the models will be generated. If omitted, all variants are generated. By specifying the `-c` option the device model validation step is skipped. Similarly, specifying the `-v` option skips the conversion step and performs only device model validation. A short help is printed if you specify the `-h` option. The conversion process can be interrupted after the given conversion step is finished by supplying the `-s` options and the step name (`pre`, `defs`, `structs`, `params`, `mapping`, `setup`, `temp`, `load`, `noise`, `post`).
 
 The converter has been tested under Debian 13. Your mileage may vary on other systems. Usually problems arise due to GCC extensions and system include files that can differ between operating systems. To fix these problems define dummy macros in xlat_cfg.py under the `defines` section of the `config` variable. 
 
