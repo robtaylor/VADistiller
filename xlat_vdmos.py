@@ -38,6 +38,7 @@ def config(**kwargs):
             ("here->VDMOSvonGiven;", "0;"), 
         ],
         "temp": [
+            # Get rid of goto in iterative solver
             (
                 """
                 for (iter = 0; iter < 25; iter++) {
@@ -61,6 +62,10 @@ def config(**kwargs):
                 }
                 """
             )
+        ], 
+        "load": [
+            # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
+            ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
         ]
     }, 
     "comments": """
