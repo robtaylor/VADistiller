@@ -292,15 +292,9 @@ end
         ("load", "Vrd", 0), 
         ("load", "xnrm", 0), 
         ("load", "xrev", 0), 
-        ("mod", "VDMOSrthjc"), 
-        ("mod", "VDMOSrthca"), 
     ], 
     # Jacobian terms that will be considered linear (added to residuals)
     "linear_jacobian_terms" : [
-        # ("inst", "MOS3drainConductance"), 
-        # ("inst", "MOS3sourceConductance"), 
-        # ("inst", "MOS3gbs"), 
-        # ("inst", "MOS3gbd"), 
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {
@@ -740,18 +734,22 @@ def customize(dstl, config):
     # that will be dumped in Verilog-A
     devcapvdmos = astlib.func_def(dstl.data["ast"]["devsup"], "DevCapVDMOS")
     dstl.add_funcdef(devcapvdmos)
-# 
+    
     # Temp function
     tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
-    # VDMOStempUpdate() function
+    # Inline VDMOStempUpdate() function
     tupd = astlib.func_def(dstl.data["ast"]["temp"], "VDMOStempUpdate")
-    # Inline it in tfunc
     transform.inline_function(tupd, tfunc, no_prefix=["model"], n=0)
 
-# 
-    # # Dereference arguments ... in all calls to DEVqmeyer
-    # transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
-# 
+    # Load function
+    lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    # Inline VDMOStempUpdate() function
+    tupd = astlib.func_def(dstl.data["ast"]["temp"], "VDMOStempUpdate")
+    transform.inline_function(tupd, lfunc, no_prefix=["model"], n=0)
+    
+    # Dereference arguments ... in all calls to DEVqmeyer
+    transform.dereference_call_arguments(lfunc, "DevCapVDMOS", [5, 6])
+
     # # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
     # pat = compiler.ccex("ckt->CKTgmin")
     # for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
