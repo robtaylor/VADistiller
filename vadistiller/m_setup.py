@@ -277,9 +277,21 @@ class SetupMixin:
             # into Verilog-A node name. 
             vaname = self.cfg["internals_xlat"].get(node_name, node_name)
             self.data["node_field_to_va"][fldname] = vaname
+            
+            # Nodes for unconnected terminals are marked with -1 in SPICE3. 
+            # This convention is used by Berkeley SOI models and VDMOS. 
+            # In Verilog-A there is no need to create internal nodes
+            # that are not connected. 
+            # In VDMOS the two thermal nodes and the internal flow node 
+            # should collapse to ground if the thermal model is off. 
+            # In that case you should not connect them because they will 
+            # act as ground. 
 
-            # Remove instance structure field
-            self._va_remove(self.cname["inst"][fldname]["vaname"])
+            # Remove instance structure field, but only if it exists
+            # If this is creation of an unconnected terminal then its 
+            # instance structure field was removed when terminals were collected. 
+            if fldname not in self.data["terminal_fields"]:
+                self._va_remove(self.cname["inst"][fldname]["vaname"])
             
             if self.debug>0:
                 print("  Adding internal node", node_name, ":", fldname, ": VA node", vaname)
