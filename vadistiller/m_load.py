@@ -1012,9 +1012,10 @@ class LoadMixin:
         # Check collected pairs and mark flow equations for which the residual needs to be negated
         negated_flow_residuals = set()
         for row, [pair_p, pair_n] in pairs.items():
-            # Incomplete pair, possibly an implicit equation
-            if pair_p is None or pair_n is None:
-                raise Exception("Incomplete pair of nodes found, branch equation "+posRow+" is possibly implicit.")
+            # Incomplete pair means that one of the two nodes is ground
+            # This is not an error!
+            # if pair_p is None or pair_n is None:
+            #     raise Exception("Incomplete pair of nodes found, branch equation "+posRow+" is possibly implicit.")
             if pair_p==pair_n:
                 raise Exception("Same-sign pair of nodes found, branch equation "+posRow+" is possibly implicit.")
             # Get branch information

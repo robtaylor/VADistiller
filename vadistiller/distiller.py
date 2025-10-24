@@ -214,8 +214,8 @@ class VADistiller(
       as c ddt(v) instead of default ddt(q). Capacitance variable name 
       is the key. Values are tuples holding 
         * voltage variable name given as a tuple of the form 
-        * (namespace, name) for ordinary namespace members or 
-        * (namespace, name, index) for local variables
+          * (namespace, name) for ordinary namespace members or 
+          * (namespace, name, index) for local variables
         * scaling factor to multiply voltage with before ddt(). After ddt() 
           the result is divided by unscaling factor. Same syntax as for 
           voltage variable must be used. 

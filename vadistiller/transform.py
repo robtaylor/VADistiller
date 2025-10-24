@@ -775,8 +775,8 @@ def remove_non_va_declarations(ast):
 def inline_function(funcdef, target_ast, no_prefix=[], locals_prefix="inlined_", n=0, retval_name=None):
     """
     Inlines function definition *funcdef* in *target_ast*. 
-    Prefixes all local declarations that clash with with 
-    passed arguments with *locals_prefix*. An exception are local 
+    Prefixes all local declarations that clash with passed  
+    arguments with *locals_prefix*. An exception are local 
     declarations listen in *no_prefix*. 
 
     Inlines the *n*-th call where 0 corresponds to the first call. 

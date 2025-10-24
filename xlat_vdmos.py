@@ -28,6 +28,32 @@ def config(**kwargs):
     }, 
     # Tree patches applied to loaded files
     "tree_patches": {
+        # Eliminate goto in the iterative solver loop
+        "temp": [
+            (
+                """
+                for (iter = 0; iter < 25; iter++) {
+                    xbv = tBreakdownVoltage - model->VDIObrkdEmissionCoeff*vt*log(cbv /
+                        (here->VDIOtSatCur) + 1 - xbv / vt);
+                    xcbv = here->VDIOtSatCur *
+                        (exp((tBreakdownVoltage - xbv) / (model->VDIObrkdEmissionCoeff*vt)) - 1 + xbv / vt);
+                    if (fabs(xcbv - cbv) <= tol) goto matched;
+                }
+                """,
+                """
+                for (iter = 0; iter < 25; iter++) {
+                    xbv = tBreakdownVoltage - model->VDIObrkdEmissionCoeff*vt*log(cbv /
+                        (here->VDIOtSatCur) + 1 - xbv / vt);
+                    xcbv = here->VDIOtSatCur *
+                        (exp((tBreakdownVoltage - xbv) / (model->VDIObrkdEmissionCoeff*vt)) - 1 + xbv / vt);
+                    if (fabs(xcbv - cbv) <= tol) iter = 25;
+                }
+                if (fabs(xcbv - cbv) <= tol) {
+                    SPfrontEnd->IFerrorf(ERR_WARNING, "unable to match forward and reverse diode regions: bv = %g, ibv = %g", xbv, xcbv);
+                }
+                """
+            )
+        ]
     }, 
     "comments": """
 Parameter off was removed. Bypassing is not available in Verilog-A. 
@@ -256,21 +282,25 @@ end
         #   (namespace, name) for ordinary namespace members or 
         #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale"), True), 
-        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale"), True), 
-        ("load", "capgb", 0): (("load", "vgb", 0), ("inst", "meyer_scale"), ("inst", "meyer_unscale"), True), 
+        ("load", "ceqgs", 0): (("load", "vgs", 0), ("inst", "capmodel_scale"), ("inst", "capmodel_unscale"), True), 
+        ("load", "ceqgd", 0): (("load", "vgd", 0), ("inst", "capmodel_scale"), ("inst", "capmodel_unscale"), True), 
     }, 
     # Jacobian terms to ignore (not removed from residuals)
+    # List terms that make load processing puke. 
+    # We will create residuals manually. 
     "exclude_jacobian_terms" : [
+        ("load", "Vrd", 0), 
         ("load", "xnrm", 0), 
         ("load", "xrev", 0), 
+        ("mod", "VDMOSrthjc"), 
+        ("mod", "VDMOSrthca"), 
     ], 
     # Jacobian terms that will be considered linear (added to residuals)
     "linear_jacobian_terms" : [
-        ("inst", "MOS3drainConductance"), 
-        ("inst", "MOS3sourceConductance"), 
-        ("inst", "MOS3gbs"), 
-        ("inst", "MOS3gbd"), 
+        # ("inst", "MOS3drainConductance"), 
+        # ("inst", "MOS3sourceConductance"), 
+        # ("inst", "MOS3gbs"), 
+        # ("inst", "MOS3gbd"), 
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {
@@ -706,14 +736,18 @@ validation = {
 }
 
 def customize(dstl, config):
-    pass
-    # # Get DEVqmeyer() function, transfrom it, and add it to the list of functions
-    # # that will be dumped in Verilog-A
-    # devqmeyer = astlib.func_def(dstl.data["ast"]["devsup"], "DEVqmeyer")
-    # dstl.add_funcdef(devqmeyer, opaque_args={"vdsat": "_vdsat"})
+    # Get DevCapVDMOS() function, transfrom it, and add it to the list of functions
+    # that will be dumped in Verilog-A
+    devcapvdmos = astlib.func_def(dstl.data["ast"]["devsup"], "DevCapVDMOS")
+    dstl.add_funcdef(devcapvdmos)
 # 
-    # # Load function
-    # lfunc = astlib.func_def(dstl.data["ast"]["load"], config["load_func"])
+    # Temp function
+    tfunc = astlib.func_def(dstl.data["ast"]["temp"], config["temp_func"])
+    # VDMOStempUpdate() function
+    tupd = astlib.func_def(dstl.data["ast"]["temp"], "VDMOStempUpdate")
+    # Inline it in tfunc
+    transform.inline_function(tupd, tfunc, no_prefix=["model"], n=0)
+
 # 
     # # Dereference arguments ... in all calls to DEVqmeyer
     # transform.dereference_call_arguments(lfunc, "DEVqmeyer", [5, 6, 7])
