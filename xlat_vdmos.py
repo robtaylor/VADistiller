@@ -262,13 +262,19 @@ end
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
-        ( "setup", "MOS3setup" ), 
-        ( "temp", "MOS3temp" ), 
-        ( "load", "MOS3load" ), 
-        ( "noise", "MOS3noise" ), 
+        ( "setup", "VDMOSsetup" ), 
+        ( "temp",  "VDMOStemp" ), 
+        ( "load",  "VDMOSload" ), 
+        ( "noise", "VDMOSnoise" ), 
     ], 
+    # Do not dump automatically generated residuals (contributions)
+    "skip_residuals": True, 
     # Custom Verilog-A code to dump after converted segments
-    "va_code": {}, 
+    "va_code": {
+        # Add contributions manually... the C source is a hard-to-sort-out mess
+        ( "load", "VDMOSload" ): """
+"""
+    }, 
     # Members of ckt structure that will be stored in constants
     "va_uses_ckt_member": {
         # ("CKTgmin", "lconst"), 
@@ -297,9 +303,7 @@ end
     "linear_jacobian_terms" : [
     ], 
     # Type can be either flicker or white. 
-    "merge_noise": {
-        "flicker": "flicker", 
-    }, 
+    "merge_noise": {}, 
     # Model structure variable for opvar setter translation
     "opvar_model_var": "model", 
 }
