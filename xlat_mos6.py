@@ -61,7 +61,7 @@ I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
     # Tree patches applied to loaded files
     "tree_patches": {
         "ask": [
-            # opvars access model parameters
+            # output variables access model parameters
             ("MOS6modPtr(here);", "model;"), 
         ], 
         "setup": [
@@ -88,15 +88,15 @@ Parameter off was removed. Bypassing is not available in Verilog-A.
 
 Device type is set by the type parameter to NMOS (1) or PMOS (-1). 
 
-Opvars rs and rd were removed due to a conflict with model parameters. 
-Their inverses are available as sourceconductance and drainconductance 
-opvars. 
+Output variables rs and rd were removed due to a conflict with model 
+parameters. Their inverses are available as sourceconductance and 
+drainconductance output variables. 
 
-Opvars cbd, cbs, ig, id, is, and ib were renamed to c_bd and c_bs, 
-i_g, i_d, i_s, i_b due to conflicts with model parameters. 
+Output variables cbd, cbs, ig, id, is, and ib were renamed to c_bd, 
+c_bs, i_g, i_d, i_s, i_b due to conflicts with model parameters. 
 
-Meyer charge is not computed and therefore not available. Opvars qgs, 
-qgd, and qgb were removed. 
+Meyer charge is not computed and therefore not available. 
+Output variables qgs, qgd, and qgb were removed. 
 
 Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -190,11 +190,11 @@ equations do not go away even if simplified noise model is used.
             re.compile("^qgd$"), 
             re.compile("^qgb$"), 
         ]+([
-            # Opvars that might add implicit equations
+            # Output variables that might add implicit equations
             re.compile("^ig$"), re.compile("^id$"), 
             re.compile("^is$"), re.compile("^ib$"), 
             re.compile("^p$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -218,7 +218,7 @@ equations do not go away even if simplified noise model is used.
     }, 
     # Parameter renaming
     "instance_params_rename": {
-        # Opvars in conflict with model parameters
+        # Output variables in conflict with model parameters
         "cbd": "c_bd", 
         "cbs": "c_bs", 
         "ig": "i_g", 
@@ -234,7 +234,7 @@ equations do not go away even if simplified noise model is used.
         "type": {
             "descr": "NMOS (1) or PMOS (-1)", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "member_name" : "MOS6type", 
             "vascript": "MOS6type = type;", 
@@ -243,21 +243,21 @@ equations do not go away even if simplified noise model is used.
         "nlev": {
             "descr": "Noise model selection", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "2",
             "vascript": "", 
         }, 
         "kf": {
             "descr": "Flicker noise coefficient", 
             "type": "double", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "0",
             "vascript": "", 
         }, 
         "af": {
             "descr": "Flicker noise exponent", 
             "type": "double", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "vascript": "", 
         }, 
@@ -367,8 +367,8 @@ end
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {}, 
-    # Model structure variable for opvar setter translation
-    "opvar_model_var": "model", 
+    # Model structure variable for output variable setter translation
+    "outvar_model_var": "model", 
 }
 
 validation = {

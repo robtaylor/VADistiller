@@ -31,14 +31,14 @@ class VADistiller(
     
     Generic config
     * model_variant .. model variant name
-    * opvars_intnodes .. add a note that this model exposes opvars that cause 
-      extra internal nodes to be added by OpenVAF. 
+    * outvars_intnodes .. add a note that this model exposes output variables 
+      that cause extra internal nodes to be added by OpenVAF. 
     * simplified_noise .. add a note that a simplified noise model is used
       (valid only for small-signal noise analysis because only the DC part of 
       the current is used for computing the shot and the flicker noise density). 
       If False a note is added stating that the full noise model is used and 
       that OpenVAF may add extra internal nodes to the model. 
-    * irrelevant_variant_flags .. a set of flags (currently "opvars_intnodes", 
+    * irrelevant_variant_flags .. a set of flags (currently "outvars_intnodes", 
       "simplified_noise") that do not affect this model. Used in deciding 
       whether a model variant will be generated or not. Assumed empty if not 
       given. 
@@ -167,7 +167,7 @@ class VADistiller(
       parameter name for key. Each entry is a dictionary with the following keys: 
       * descr .. parameter description
       * type .. parameter type (int, double)
-      * opvar .. True for opvars (gettable parameters)
+      * outvar .. True for output variables (gettable parameters)
       * member_name .. name of the field where the parameter is stored in 
         the instance/model structure
       * isAlias .. is parameter an alias
@@ -227,9 +227,9 @@ class VADistiller(
           (3rd argument to NIintegrate()). Needs to be False for models 
           that share the same current variable across multiple NIintegrate() 
           calls. 
-    * opvar_model_var .. model structure pointer variable for translating 
-      instance parameter getters (opvar assignment). If None, no translation 
-      of model structure fields is performed. 
+    * outvar_model_var .. model structure pointer variable for translating 
+      instance parameter getters (output variable assignment). If None, no 
+      translation of model structure fields is performed. 
     * exclude_jacobian_terms .. list of Jacobian terms that will be excluded from 
       processing when looking for linear and nonlinear terms (e.g. various 
       polarity and orientation terms). Each term is a tuple (cname, name) or 

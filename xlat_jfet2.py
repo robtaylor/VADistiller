@@ -182,12 +182,12 @@ Parameter off was removed. Bypassing is not available in Verilog-A.
 
 Device type is set by the type parameter to NJF (1) or PJF (-1). 
 
-Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
-due to a conflict between is and model parameter is. To keep names 
-consistent all current opvars were renamed. 
+Output variables id, is, ig, and igd were renamed to i_d, i_s, i_g, 
+and i_gd due to a conflict between is and model parameter is. To keep 
+names consistent all current output variables were renamed. 
 
-Opvar p was renamed to pwr due to a conflict with a model parameter. 
-Opvars vtrap and vpave were removed. 
+Output variable p was renamed to pwr due to a conflict with a model 
+parameter. Output variables vtrap and vpave were removed. 
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -197,10 +197,11 @@ internal nodes vgs_avg, vgd_avg, and p_avg. Setting model parameter
 taug to 0 collapses vgs_avg and vgd_avg to ground. Setting model 
 parameter taud collapses p_avg to ground. 
 
-When computing opvars gm and gds the effects of average vgs, 
-vgs, and power are not taken into account. 
+When computing output variables gm and gds the effects of average 
+vgs, vgs, and power are not taken into account. 
 
-G-D and G-S charge is not computed. Opvars qgs and qgd were removed. 
+G-D and G-S charge is not computed. Output variables qgs and qgd 
+were removed. 
 """, 
     "va_file": "jfet2.va", 
     "va_module": "sp_jfet2", 
@@ -273,7 +274,7 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
         "mpar": [
             re.compile("^njf$"), 
             re.compile("^pjf$"), 
-            # Comment out if you want to have an opvar for series conductance
+            # Comment out if you want to have an output variable for series conductance
             # re.compile("^gd$"), 
             # re.compile("^gs$"), 
         ], 
@@ -284,15 +285,15 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
             re.compile("^.*-node$"), # Nodes cannot be accessed
             re.compile("^qgs$"), 
             re.compile("^qgd$"), 
-            # Average values are not accessible as opvars
+            # Average values are not accessible as output variables
             re.compile("^vtrap$"), 
             re.compile("^vpave$"), 
         ]+([
-            # Opvars that might add implicit equations
+            # Output variables that might add implicit equations
             re.compile("^i_g$"), re.compile("^i_d$"), 
             re.compile("^i_s$"), re.compile("^i_gd$"), 
             re.compile("^pwr$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -322,7 +323,7 @@ G-D and G-S charge is not computed. Opvars qgs and qgd were removed.
         "type": {
             "descr": "N-type (1) or P-type (-1)", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "member_name" : "JFET2type", 
             "vascript": "JFET2type = type;", 

@@ -17,7 +17,7 @@ def ic_sel(p, dstl):
     Returns True if IF_SET flag is set. 
     
     This function is used for distinguishing parameter ic (initial condition)
-    and opvar ic (collector current). 
+    and output variable ic (collector current). 
     """
     return p["flags"] & dstl.code2pflag["IF_SET"]
 
@@ -125,16 +125,16 @@ Device type is set by the type parameter to NPN (1) or PNP (-1).
 Model parameter subs chooses whether the device is vertical 
 (1, default) or lateral (-1). 
 
-Opvars is and csub were renamed to isubs and csubs due to conflicts 
-with model parameters is and csub. 
+Output variable is and csub were renamed to isubs and csubs due to 
+conflicts with model parameters is and csub. 
 
 Input instance parameter ic was removed. Initial conditions should be 
 set via the simulator's initial conditions mechanism. 
 
-Opvars geqcb, geqbx, and gcsub were removed as equivalent conductances 
-of capacitors are not available in Verilog-A. 
+Output variables geqcb, geqbx, and gcsub were removed as equivalent 
+conductances of capacitors are not available in Verilog-A. 
 
-Opvars for accessing node numbers (*node) were removed. 
+Output variables for accessing node numbers (*node) were removed. 
 
 The Weil-McNamee excess phase model has been implemented using the 
 McAndrew-Huszka-Coram approach. The model adds two internal nodes (xf1 and 
@@ -220,7 +220,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         "mpar": [
             re.compile("^npn$"), 
             re.compile("^pnp$"), 
-            # Comment out if you want to have model opvars
+            # Comment out if you want to have model output variables
             # re.compile("^invearlyvoltf$"), 
             # re.compile("^invearlyvoltr$"), 
             # re.compile("^invrollofff$"), 
@@ -245,16 +245,16 @@ xf2) when the excess phase parameter (ptf) is nonzero.
             re.compile("^geqcb$"), 
             re.compile("^geqbx$"), 
             re.compile("^gcsub$"), 
-            # Opvars for accessing nodes
+            # Output variables for accessing nodes
             re.compile("^.*node$"), 
         ]+([
-            # Opvars that might add implicit equations
+            # Output variabless that might add implicit equations
             re.compile("^ic$"), 
             re.compile("^ib$"), 
             re.compile("^ie$"), 
             re.compile("^isubs$"), 
             re.compile("^p$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -282,7 +282,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         "type": {
             "descr": "N-type (1) or P-type (-1)", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "member_name" : "BJTtype", 
             "vascript": "BJTtype = type;", 
@@ -290,7 +290,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         "subs": {
             "descr": "vertical (1) or lateral (-1)", 
             "type": "int", 
-            "opvar": False,
+            "outvar": False,
             "default": "1", 
             "member_name" : "BJTsubs", 
             "vascript": "BJTsubs = subs;", 
@@ -300,12 +300,12 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         **({
             "ic": {
                 "type": "double", 
-                "opvar": True, 
+                "outvar": True, 
                 "vascript": "ic = [#state,BJTcc#] * [#mod,BJTtype#];", 
             }, 
             "ib": {
                 "type": "double", 
-                "opvar": True, 
+                "outvar": True, 
                 "vascript": """
     ib = [#state,BJTcb#];
     if ([#mod,BJTsubs#]==-1) begin // lateral
@@ -316,7 +316,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
             }, 
             "ie": {
                 "type": "double", 
-                "opvar": True, 
+                "outvar": True, 
                 "vascript": """
     ie = -[#state,BJTcc#] -[#state,BJTcb#];
     if ([#mod,BJTsubs#]==1) begin // vertical
@@ -327,10 +327,10 @@ xf2) when the excess phase parameter (ptf) is nonzero.
             }, 
             "isubs": {
                 "type": "double", 
-                "opvar": True, 
+                "outvar": True, 
                 "vascript": "isubs = -[#mod,BJTsubs#] * ([#state,BJTcqsub#] + [#state,BJTcdsub#]) * [#mod,BJTtype#];"
             }, 
-        } if kwargs["opvars_intnodes"]==True else {}), 
+        } if kwargs["outvars_intnodes"]==True else {}), 
         # Capacitances that were stored in the state vector by SPICE3
         # This is the same ugly kludge as in the bjt model
         # Fortunately they are also stored in instance fields
@@ -350,7 +350,7 @@ xf2) when the excess phase parameter (ptf) is nonzero.
         # geqcb seems to be some kind of capacitance (tf*conductance). 
         # geqcb is stored in state BJTcexbc when small signal parameters are stored . 
         # (not relevant for Verilog-A model). But this same value seems to be returned 
-        # as cexbc parameter (opvar). 
+        # as cexbc parameter (output variable). 
         # Later it is multiplied with CKTag[0] to produce an equivalent conductance 
         # of a capacitor. Because we removed multiplication with CKTag[0] geqcb now 
         # seems to be the value of a capacitance returned as cexbc. 

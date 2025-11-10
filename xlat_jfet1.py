@@ -54,9 +54,9 @@ Parameter off was removed. Bypassing is not available in Verilog-A.
 
 Device type is set by the type parameter to NJF (1) or PJF (-1). 
 
-Opvars id, is, ig, and igd were renamed to i_d, i_s, i_g, and i_gd 
-due to a conflict between is and model parameter is. To keep names 
-consistent all current opvars were renamed. 
+Output variables id, is, ig, and igd were renamed to i_d, i_s, i_g, 
+and i_gd due to a conflict between is and model parameter is. To keep 
+names consistent all current output variables were renamed. 
 
 Parameters ic, ic-vds, and ic-vgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
@@ -109,7 +109,7 @@ should be set via the simulator's initial conditions mechanism.
         "mpar": [
             re.compile("^njf$"), 
             re.compile("^pjf$"), 
-            # Comment out if you want to have an opvar for series conductance
+            # Comment out if you want to have an output variable for series conductance
             # re.compile("^gd$"), 
             # re.compile("^gs$"), 
         ], 
@@ -120,11 +120,11 @@ should be set via the simulator's initial conditions mechanism.
             re.compile("^.*-node$"), # Nodes cannot be accessed
             
         ]+([
-            # Opvars that might add implicit equations
+            # Output variables that might add implicit equations
             re.compile("^i_g$"), re.compile("^i_d$"), 
             re.compile("^i_s$"), re.compile("^i_gd$"), 
             re.compile("^p$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -153,7 +153,7 @@ should be set via the simulator's initial conditions mechanism.
         "type": {
             "descr": "N-type (1) or P-type (-1)", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "member_name" : "JFETtype", 
             "vascript": "JFETtype = type;", 

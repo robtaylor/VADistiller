@@ -94,9 +94,9 @@ simulator's initial conditions mechanism.
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^ic$"), # No initial condition
         ]+([
-            # Opvars that might add implicit equations
+            # Output variables that might add implicit equations
             re.compile("^i$"), re.compile("^p$")
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
     }, 
     # Parameter renaming
     "instance_params_rename": {}, 
@@ -210,7 +210,7 @@ def customize(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
-    # This will keep the correct code for reading opvars. 
+    # This will keep the correct code for reading output variables. 
     func = astlib.func_def(dstl.data["ast"]["ask"], config["instance_param_read_func"])
     transform.fold_ifs(func, {
             ("ckt", "CKTrhsOld"): 1,

@@ -117,7 +117,7 @@ class ParametersMixin:
         func = func_def(ast, self.cfg["instance_param_read_func"])
         if func is None:
             raise Exception("Instance parameter read function not found.")
-        # Extract instance opvars
+        # Extract instance output variables
         self._param_getter(func, instance_struct_name, iptab, icode2index, True)
         
         # Model parameter getters
@@ -126,7 +126,7 @@ class ParametersMixin:
         func = func_def(ast, self.cfg["model_param_read_func"])
         if func is None:
             raise Exception("Model parameter read function not found.")
-        # Extract model opvars
+        # Extract model output variables
         self._param_getter(func, model_struct_name, mptab, mcode2index, False)
         
         # Remove value and given fields of ignored parameters
@@ -547,14 +547,14 @@ class ParametersMixin:
 
     def _param_getter(self, func, struct_type, tab, xlat, isinst=False):
         """
-        Processes param getter function *func* and extracts opvars. 
+        Processes param getter function *func* and extracts output variables. 
         Instance/model structure type name is given by *struct_type*. 
         *tab* is the parameter table to process. 
         Translator from parameter code to table index is given by *xlat*. 
         If *isinst* is True we are processing instance parameters. Otherwise 
         we are processing model parameters. 
 
-        Adds the following entries to parameter table entries of opvars:
+        Adds the following entries to parameter table entries of output variables:
         * gettable .. sets it to True
         * script   .. (circuit_variable_name, structure_variable_name, value_variable_name, AST block)
         * vascript .. Verilog-A getter, overrides script
@@ -603,7 +603,7 @@ class ParametersMixin:
             if p["ignore"]:
                 continue
 
-            # Skip writable parameters (we're hunting for opvars)
+            # Skip writable parameters (we're hunting for output variables)
             if p["settable"]:
                 continue
             
@@ -634,7 +634,7 @@ class ParametersMixin:
             ii = xlat[code]
             tab[ii]["gettable"] = True
             tab[ii]["script"] = (ckt_var, obj_var, value_var, blk)
-            print("  Found opvar", p["name"])
+            print("  Found output variable", p["name"])
     
     def _mfactor_reduction(self, instance_var, ast):
         # Get multiplier value and given field name
@@ -723,8 +723,8 @@ class ParametersMixin:
             if not existing:
                 p["name"] = gname
 
-            # Is it an opvar
-            is_opvar =  gp.get("opvar", False) is False
+            # Is it an output variable
+            is_outvar =  gp.get("outvar", False) is False
 
             # Handle type if given
             if "type" in gp:
@@ -733,7 +733,7 @@ class ParametersMixin:
                 else:
                     flg = self.code2pflag["IF_REAL"]
                 flg |= self.code2pflag["IF_ASK"]
-                if is_opvar:
+                if is_outvar:
                     flg |= self.code2pflag["IF_SET"]
                     p["settable"] = True
                     p["gettable"] = False
@@ -775,7 +775,7 @@ class ParametersMixin:
                 p["vascript"] = gp["vascript"]
             elif "script" in gp:
                 # Compiled C
-                if not is_opvar:
+                if not is_outvar:
                     p["script"] = (gp["value_var"], gp["object_var"], gp["script"])
                 else:
                     p["script"] = (gp["ckt_var"], gp["object_var"], gp["value_var"], gp["script"])

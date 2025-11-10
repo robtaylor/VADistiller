@@ -12,7 +12,7 @@ def config(**kwargs):
     return {
     # Irrelevant variant flags
     "irrelevant_variant_flags": set([
-        "opvars_intnodes", 
+        "outvars_intnodes", 
         "simplified_noise"
     ]), 
 	# Input files
@@ -254,7 +254,7 @@ def customize(dstl, config):
 	# Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
-    # This will keep the correct code for reading opvars. 
+    # This will keep the correct code for reading output variables. 
     func = astlib.func_def(dstl.data["ast"]["ask"], config["instance_param_read_func"])
     transform.fold_ifs(func, {
             ("ckt", "CKTrhsOld"): 1,

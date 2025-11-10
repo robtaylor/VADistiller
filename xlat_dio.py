@@ -88,7 +88,8 @@ simulator's initial conditions mechanism.
 Instance parameter thermal and model parameters rth0 and cth0 were 
 removed because the model does not support self-heating. 
 
-Opvar alias c was removed due to a conflict with a terminal name.  
+Output variable alias c was removed due to a conflict with a 
+terminal name.  
 """, 
     "va_file": "diode.va", 
     "va_module": "sp_diode", 
@@ -139,7 +140,7 @@ Opvar alias c was removed due to a conflict with a terminal name.
             re.compile("^d$"), 
             re.compile("^rth0$"), # no self-heating model
             re.compile("^cth0$"), # no self-heating model
-            # Comment out if you want to have an opvar for series conductance
+            # Comment out if you want to have an output variable for series conductance
             # re.compile("^cond$"), 
         ], 
         "ipar": [ 
@@ -147,13 +148,13 @@ Opvar alias c was removed due to a conflict with a terminal name.
             re.compile("^thermal$"), # no self-heating model
             re.compile("^m$"), re.compile("^off$"), 
             re.compile("^ic$"), # No initial condition
-            re.compile("^c$"), # No aliases for opvars (alias for id)
+            re.compile("^c$"), # No aliases for output variables (alias for id)
         ]+([
-            # Opvars that might add implicit equations
+            # Output variables that might add implicit equations
             re.compile("^id$"), 
             re.compile("^capcur$"), 
             re.compile("^p$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
             re.compile("^DIOthermal$"), 
             re.compile(".*_dT$"), 
@@ -445,7 +446,7 @@ def customize(dstl, config):
     # Fold ifs in instance parameter get, assume
     # - ckt->cktRhsOld is not nullptr
     # - ckt->CKTcurrentAnalysis is DOING_TRAN
-    # This will keep the correct code for reading opvars. 
+    # This will keep the correct code for reading output variables. 
     func = astlib.func_def(dstl.data["ast"]["ask"], config["instance_param_read_func"])
     transform.fold_ifs(func, {
             ("ckt", "CKTrhsOld"): 1,

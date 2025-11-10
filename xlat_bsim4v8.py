@@ -86,7 +86,7 @@ def config(**kwargs):
     # Irrelevant variant flags
     "irrelevant_variant_flags": set([
         "simplified_noise", 
-        "opvars_intnodes"
+        "outvars_intnodes"
     ]), 
 	# Input files
 	"input_files": {
@@ -549,7 +549,7 @@ Therefore the only solution is to rename one of the two rg contributions.
         "type": {
             "descr": "N-type (1) or P-type (-1)", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "member_name" : "BSIM4type", 
             "vascript": "BSIM4type = type;", 

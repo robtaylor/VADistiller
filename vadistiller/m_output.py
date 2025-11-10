@@ -125,9 +125,9 @@ class VAOutputMixin:
         
         return txt
 
-    def _dump_opvar(self, ind, p, cdat):
+    def _dump_outvar(self, ind, p, cdat):
         """
-        Dumps opvar with table entry *p* and C namespace entry *cdat*. 
+        Dumps output variable with table entry *p* and C namespace entry *cdat*. 
         
         *ind* is the number of indent spaces. 
         """
@@ -350,8 +350,8 @@ class VAOutputMixin:
             ckt_var: "circuit", 
             obj_var: "instance" if isinst else "model", 
         }
-        if isinst and self.cfg.get("opvar_model_var", None) is not None:
-            varxlat["model"] = self.cfg["opvar_model_var"]
+        if isinst and self.cfg.get("outvar_model_var", None) is not None:
+            varxlat["model"] = self.cfg["outvar_model_var"]
 
         ast = script
         if self.debug>1:          
@@ -364,11 +364,11 @@ class VAOutputMixin:
         # Translate struct references
         transform.StructRefTranslator(varxlat, fieldxlat)(ast)
 
-        # Translate states (instance opvars)
+        # Translate states (instance output variables)
         if isinst:
             self._translate_states(ast, ckt_var, obj_var)
 
-        # Translate inputs (instance opvars)
+        # Translate inputs (instance output variables)
         if isinst:
             self._translate_inputs(ast, ckt_var, obj_var)
         
@@ -376,9 +376,9 @@ class VAOutputMixin:
             print("    ", pname, "getter AST after translation")
             print(dump_c(ast, 6))
 
-    def _assign_opvar(self, ind, p, dumper, isinst=False):
+    def _assign_outvar(self, ind, p, dumper, isinst=False):
         """
-        Dump opvar assignment. 
+        Dump output variable assignment. 
         
         Assignment code is taken from parameter table entry *p*.
         
@@ -524,7 +524,7 @@ class VAOutputMixin:
             txt += "// Notes:\n"
             txt += "//   Parameter m was replaced with builtin Verilog-A parameter $mfactor.\n" 
             txt += "//\n"
-            txt += "//   All parameters and opvars refer to a single parallel instance,\n" 
+            txt += "//   All parameters and output variables refer to a single parallel instance,\n" 
             txt += "//   even if $mfactor>1.\n" 
             
             split_comments = self.cfg["comments"].strip().split("\n")
@@ -536,10 +536,10 @@ class VAOutputMixin:
             txt += "//\n"
 
             if (
-                "opvars_intnodes" not in self.cfg.get("irrelevant_variant_flags", set()) and
-                self.cfg["opvars_intnodes"]
+                "outvars_intnodes" not in self.cfg.get("irrelevant_variant_flags", set()) and
+                self.cfg["outvars_intnodes"]
             ):
-                txt += "//   This model exposes opvars that can lead to creation of\n"
+                txt += "//   This model exposes output variables that can lead to creation of\n"
                 txt += "//   implicit equations by OpenVAF.\n"
                 txt += "//\n"
 
@@ -696,12 +696,12 @@ class VAOutputMixin:
             # Dump
             txt += self._dump_param(ind, p, cdat, False)
 
-        # Instance opvars
+        # Instance output variables
         if self.debug>0:
-            print("  instance opvars")
+            print("  instance output variables")
         
         txt += "\n"
-        txt += (" "*ind) + "// Instance opvars\n"
+        txt += (" "*ind) + "// Instance output variables\n"
         for pname in self.cname["ipar"]:
             # Not in name to index translator, skip
             if pname not in self.data["iname2index"]:
@@ -712,14 +712,14 @@ class VAOutputMixin:
             cdat = self.cname["ipar"][pname]
             p = self.data["iptab"][ndx]
             # Dump
-            txt += self._dump_opvar(ind, p, cdat)
+            txt += self._dump_outvar(ind, p, cdat)
 
-        # Model opvars
+        # Model output variables
         if self.debug>0:
-            print("  model opvars")
+            print("  model output variables")
         
         txt += "\n"
-        txt += (" "*ind) + "// Model opvars\n"
+        txt += (" "*ind) + "// Model output variables\n"
         for pname in self.cname["mpar"]:
             # Not in name to index translator, skip
             if pname not in self.data["mname2index"]:
@@ -730,7 +730,7 @@ class VAOutputMixin:
             cdat = self.cname["mpar"][pname]
             p = self.data["mptab"][ndx]
             # Dump
-            txt += self._dump_opvar(ind, p, cdat)
+            txt += self._dump_outvar(ind, p, cdat)
 
         if self.debug>0:
             print("  structure fields")
@@ -954,12 +954,12 @@ class VAOutputMixin:
             if (tag, func_name) in self.cfg["va_code"]:
                 txt += transform.indent_text(ind, self._translate_to_ns(self.cfg["va_code"][(tag, func_name)]))+"\n"
 
-        # Instance opvars
+        # Instance output variables
         if self.debug>0:
-            print("  instance opvar assignments")
+            print("  instance output variable assignments")
         
         txt += "\n"
-        txt += (" "*ind) + "// Instance opvar computation\n"
+        txt += (" "*ind) + "// Instance output variable computation\n"
         for name, entry in self.cname["ipar"].items():
             pname = entry["vaname"]
             if pname not in self.data["iname2index"]:
@@ -970,14 +970,14 @@ class VAOutputMixin:
                 continue
             if self.debug>0:
                 print("    ", pname)
-            txt += self._assign_opvar(ind, p, dumper, True)
+            txt += self._assign_outvar(ind, p, dumper, True)
         
-        # Model opvars
+        # Model output variables
         if self.debug>0:
-            print("  model opvar assignments")
+            print("  model output variable assignments")
         
         txt += "\n"
-        txt += (" "*ind) + "// Model opvar computation\n"
+        txt += (" "*ind) + "// Model output variable computation\n"
         for name, entry in self.cname["ipar"].items():
             pname = entry["vaname"]
             if pname not in self.data["mname2index"]:
@@ -988,7 +988,7 @@ class VAOutputMixin:
                 continue
             if self.debug>0:
                 print("    ", pname)
-            txt += self.assign_opvar(ind, p, dumper, False)
+            txt += self._assign_outvar(ind, p, dumper, False)
 
         # Conclude analog block
         if self.debug>0:

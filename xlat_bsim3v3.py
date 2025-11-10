@@ -293,11 +293,11 @@ appropriate for simulating circuits with many transistors.
             re.compile("^BSIM3.Node(Prime)?$"), # Nodes cannot be accessed
             
         ]+([
-            # Opvars that might add implicit equations
+            # Output variables that might add implicit equations
             re.compile("^cqd$"), 
             re.compile("^cqg$"), 
             re.compile("^cqb$"), 
-        ] if kwargs["opvars_intnodes"]==False else []), 
+        ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
         ], 
         "temp": [
@@ -357,7 +357,7 @@ appropriate for simulating circuits with many transistors.
         "type": {
             "descr": "N-type (1) or P-type (-1)", 
             "type": "int", 
-            "opvar": False, 
+            "outvar": False, 
             "default": "1",
             "member_name" : "BSIM3type", 
             "vascript": "BSIM3type = type;", 

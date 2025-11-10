@@ -38,31 +38,31 @@ what = [
 
 # Model variants to build
 variants = {
-    # Full noise, not all opvars
+    # Full noise, not all output variables
     # Medium speed, exact in all noise analyses
     "default": {
         "dir_suffix": "", 
         "config": {
             "simplified_noise": False, 
-            "opvars_intnodes": False, 
+            "outvars_intnodes": False, 
         }
     }, 
-    # Simplified noise, not all opvars
+    # Simplified noise, not all output variables
     # Fastest, not exact in advanced noise analyses
     "sn": {
         "dir_suffix": "sn", 
         "config": {
             "simplified_noise": True, 
-            "opvars_intnodes": False, 
+            "outvars_intnodes": False, 
         }
     }, 
-    # Full noise, all opvars
+    # Full noise, all output variables
     # Slowest, exact in all noise analyses
     "full": {
         "dir_suffix": "full", 
         "config": {
             "simplified_noise": False, 
-            "opvars_intnodes": True, 
+            "outvars_intnodes": True, 
         }
     }, 
 }
@@ -72,9 +72,9 @@ config = {
     #
     # Toplevel conversion driver settings
     #
-    # Add opvars that may create implicit equations in OpenVAF. 
-    # Set to True if you want all opvars. 
-    "opvars_intnodes": False, 
+    # Add output variables that may create implicit equations in OpenVAF. 
+    # Set to True if you want all output variables. 
+    "outvars_intnodes": False, 
     # Use simplified noise model (valid only for small-signal noise analysis)
     # Full noise model (one that includes capacitive currents) may create 
     # implicit equations in OpenVAF. 

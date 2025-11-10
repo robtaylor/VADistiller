@@ -73,15 +73,15 @@ Extra internal nodes are created in two cases:
 * If a device exposes output variables (also referred to as opvars in OpenVAF) that cannot be computed directly from the solution vector (e.g. reactive currents). 
 * If the computation of a noise power spectral density (usually shot or flicker noise) is based on a reactive current. 
 
-The former case is avoided by not exposing certain opvars. The latter one, however, can be avoided only if a simplified noise model is used (i.e. one that uses DC currents for computing the power spectral density). This makes the noise model usable only in ordinary small-signal noise analysis. 
+The former case is avoided by not exposing certain output variables. The latter one, however, can be avoided only if a simplified noise model is used (i.e. one that uses DC currents for computing the power spectral density). This makes the noise model usable only in ordinary small-signal noise analysis. 
 
 Due to this several variants of each model are generated. 
 
-* `default` variant does not expose opvars that add internal nodes and uses the full noise model
-* `sn` variant does not expose opvars that add internal nodes and uses the simplified noise model
-* `full` variant exposes all opvars and uses the full noise model
+* `default` variant does not expose output variables that add internal nodes and uses the full noise model
+* `sn` variant does not expose output variables that add internal nodes and uses the simplified noise model
+* `full` variant exposes all output variables and uses the full noise model
 
-If the `sn` or the `full` variant of a model do not differ from the `default` variant they are not generated. E.g. the resistor model does not have opvars that would add extra internal nodes and its noise model is not based on a reactive current so the `sn` and the `full` variants are not generated. 
+If the `sn` or the `full` variant of a model do not differ from the `default` variant they are not generated. E.g. the resistor model does not have output variables that would add extra internal nodes and its noise model is not based on a reactive current so the `sn` and the `full` variants are not generated. 
 
 The `default` variant is stored in the [`models`](models) directory while the `sn` and the `full` variants can be found in the [`models/sn`](models/sn) and [`models/full`](models/full) directories, respectively. 
 
