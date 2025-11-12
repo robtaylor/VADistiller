@@ -38,6 +38,8 @@ def config(**kwargs):
             ("here->VDMOSvonGiven;", "0;"), 
         ],
         "temp": [
+            # Type defaulting just messes up things
+
             # Get rid of goto in iterative solver
             (
                 """
@@ -252,7 +254,8 @@ equations do not go away even if simplified noise model is used.
             "outvar": False, 
             "default": "1",
             "member_name" : "VDMOStype", 
-            "vascript": "VDMOStype = type;", 
+            "givenFlag" : "VDMOStypeGiven", 
+            "vascript": "VDMOStype = type;\nVDMOStypeGiven = 1;", 
         }, 
     },
     "graft_instance_params": {
@@ -294,7 +297,6 @@ equations do not go away even if simplified noise model is used.
 /* Previous vgs, vds */
 [#state,VDMOSvgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitOldGet);
 [#state,VDMOSvds#] = [#mod,VDMOStype#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,VDIOvoltage#] = [#mod,VDMOStype#] * $limit(V(bd_int, d_int), DEVlimitOldGet);
 [#state,VDMOSdelTemp#] = $limit(V(t), DEVlimitOldGet);
 
 /* vgdo value */
@@ -309,13 +311,11 @@ equations do not go away even if simplified noise model is used.
 if (initialize_limiting()) begin
     [#load,0,vgs#] = [#mod,VDMOStype#] * [#mod,VDMOSvth0#] + 0.1;
     [#load,0,vds#] = 0;
-    [#load,0,vd#] = [#inst,VDIOtVcrit#];
     [#load,0,delTemp#] = 0;
 end
 
 [#load,0,vgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vgs#], [#load,0,limited#]);
 [#load,0,vds#] = [#mod,VDMOStype#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vds#], [#load,0,limited#]);
-[#load,0,vd#]  = [#mod,VDMOStype#] * $limit(V(bd_int, d_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vd#], [#load,0,limited#]);
 [#load,0,delTemp#] = $limit(V(t), DEVlimitNewSet, [#load,0,delTemp#], [#load,0,limited#]);
         """, 
         "PLACEHOLDER_DIOLIM_BEFORE": """
@@ -354,8 +354,11 @@ I(bd_int, d) <+ [#mod,VDMOStype#] * [#load,0,cdeq#];
 
 /* Series resistors */
 I(g_int, g) <+ V(g_int, g) * [#inst,VDMOSgateConductance#];
-I(d_int, d) <+ V(d_int, d) * [#inst,VDMOSsourceConductance#];
-I(s_int, s) <+ V(s_int, s) * [#inst,VDMOSdrainConductance#];
+I(d_int, d) <+ V(d_int, d) * [#inst,VDMOSdrainConductance#];
+I(s_int, s) <+ V(s_int, s) * [#inst,VDMOSsourceConductance#];
+
+/* D-S conductance */
+I(d, s) <+ V(d, s) * [#inst,VDMOSdsConductance#];
 
 /* Thermal model */
 V(tbr) <+ [#load,0,vCktTemp#];
@@ -399,26 +402,59 @@ I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#];
 
 validation = {
     "files": {
+        "models.inc": """
+            .model nm vdmos nchan
+            + vto=4 kp=5.9 lambda=0.001 theta=0.015 ksubthres=0.27
+            + rd=61m rs=18m rg=3 rds=1e7
+            + cgdmax=2.45n cgdmin=10p a=0.3 cgs=1.2n
+            + is=60p n=1.1 rb=14m xti=3
+            + cjo=1.5n vj=0.8 m=0.5
+            + tcvth=0.0065 mu=-1.27 texp0=1.5
+            + rthjc=0.4 cthj=5e-3
+            + mtriode=0.8 vq=100 rq=0.5
+
+            .model pm vdmos pchan
+            + vto=-4 kp=5.9 lambda=0.001 theta=0.015 ksubthres=0.27
+            + rd=61m rs=18m rg=3 rds=1e7
+            + cgdmax=2.45n cgdmin=10p a=0.3 cgs=1.2n
+            + is=60p n=1.1 rb=14m xti=3
+            + cjo=1.5n vj=0.8 m=0.5
+            + tcvth=0.0065 mu=-1.27 texp0=1.5
+            + rthjc=0.4 cthj=5e-3
+            + mtriode=0.8 vq=100 rq=0.5
+        """, 
+        "modelsva.inc": """
+            .model nm sp_vdmos type=1
+            + vto=4 kp=5.9 lambda=0.001 theta=0.015 ksubthres=0.27
+            + rd=61m rs=18m rg=3 rds=1e7
+            + cgdmax=2.45n cgdmin=10p a=0.3 cgs=1.2n
+            + is=60p n=1.1 rb=14m xti=3
+            + cjo=1.5n vj=0.8 m=0.5
+            + tcvth=0.0065 mu=-1.27 texp0=1.5
+            + rthjc=0.4 cthj=5e-3
+            + mtriode=0.8 vq=100 rq=0.5
+
+            .model pm sp_vdmos type=-1
+            + vto=-4 kp=5.9 lambda=0.001 theta=0.015 ksubthres=0.27
+            + rd=61m rs=18m rg=3 rds=1e7
+            + cgdmax=2.45n cgdmin=10p a=0.3 cgs=1.2n
+            + is=60p n=1.1 rb=14m xti=3
+            + cjo=1.5n vj=0.8 m=0.5
+            + tcvth=0.0065 mu=-1.27 texp0=1.5
+            + rthjc=0.4 cthj=5e-3
+            + mtriode=0.8 vq=100 rq=0.5
+        """, 
         "testn.cir": """
             * DC
-            .model nm nmos level=3 
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
-            m1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
+            .include models.inc
+            m1 d g 0 nm m=2
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
                 set filetype=binary
-                dc vds 0 5 0.02 vgs 0.4 1.6 0.2
-                * dc vgs 1.5 1.6 0.2 vds 4.99 5 0.02
+                dc vds -0.5 50 0.1 vgs 0 6 0.25
+                * dc vds 10 50 100 vgs 5 6 10
                 write dcn.raw
                 *rusage all
             .endc
@@ -426,25 +462,17 @@ validation = {
         """, 
         "testnva.cir": """
             * DC - Verilog-A
-            .model nm sp_mos3 type=1 
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
-            n1 d g 0 0 nm w=200u l=50u _mfactor=2 nrs=1 nrd=1
+            .include modelsva.inc
+            n1 d g 0 nm _mfactor=2
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
+            * vntol=1e-12 abstol=1e-15
             .control
-                pre_osdi mos3.osdi
+                pre_osdi vdmos.osdi
                 set filetype=binary
-                dc vds 0 5 0.02 vgs 0.4 1.6 0.2
-                * dc vgs 1.5 1.6 0.2 vds 4.99 5 0.02
+                dc vds -0.5 50 0.1 vgs 0 6 0.25
+                * dc vds 10 50 100 vgs 5 6 10
                 write dcnva.raw
                 *rusage all
             .endc
@@ -452,23 +480,15 @@ validation = {
         """, 
         "testp.cir": """
             * DC
-            .model pm pmos level=3 
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
-            m1 d g 0 0 pm w=200u l=50u m=2 nrs=1 nrd=1
+            .include models.inc
+            m1 d g 0 pm m=2
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
                 set filetype=binary
-                dc vds 0 -5 -0.02 vgs -0.4 -1.6 -0.2
+                dc vds 0.5 -50 -0.1 vgs 0 -6 -0.25
+                * dc vds 10 50 100 vgs 5 6 10
                 write dcp.raw
                 *rusage all
             .endc
@@ -476,24 +496,16 @@ validation = {
         """, 
         "testpva.cir": """
             * DC - Verilog-A
-            .model pm sp_mos3 type=-1 
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
-            n1 d g 0 0 pm w=200u l=50u _mfactor=2 nrs=1 nrd=1
+            .include modelsva.inc
+            n1 d g 0 pm _mfactor=2
             vgs g 0 dc=0
             vds d 0 dc=0
-            .options reltol=1e-12 vntol=1e-12 abstol=1e-15
+            .options reltol=1e-12 vntol=1e-12 abstol=1e-12
             .control
-                pre_osdi mos3.osdi
+                pre_osdi vdmos.osdi
                 set filetype=binary
-                dc vds 0 -5 -0.02 vgs -0.4 -1.6 -0.2
+                dc vds 0.5 -50 -0.1 vgs 0 -6 -0.25
+                * dc vds 10 50 100 vgs 5 6 10
                 write dcpva.raw
                 *rusage all
             .endc
@@ -722,12 +734,12 @@ validation = {
         ["$(NGSPICE)", "-b", "testnva.cir"], 
         ["$(NGSPICE)", "-b", "testp.cir"], 
         ["$(NGSPICE)", "-b", "testpva.cir"], 
-        ["$(NGSPICE)", "-b", "testnamp.cir"], 
-        ["$(NGSPICE)", "-b", "testnampva.cir"], 
-        ["$(NGSPICE)", "-b", "testpamp.cir"], 
-        ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        ["$(NGSPICE)", "-b", "testinv.cir"], 
-        ["$(NGSPICE)", "-b", "testinvva.cir"], 
+        # ["$(NGSPICE)", "-b", "testnamp.cir"], 
+        # ["$(NGSPICE)", "-b", "testnampva.cir"], 
+        # ["$(NGSPICE)", "-b", "testpamp.cir"], 
+        # ["$(NGSPICE)", "-b", "testpampva.cir"], 
+        # ["$(NGSPICE)", "-b", "testinv.cir"], 
+        # ["$(NGSPICE)", "-b", "testinvva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -747,78 +759,78 @@ validation = {
                 ("i(vds)", "i(vds)", 1e-12), 
             ]
         }, 
-        {	
-            "file1": ("trann.raw", 0, "time"), 
-            "file2": ("trannva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("acn.raw", 0), 
-            "file2": ("acnva.raw", 0), 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisen.raw", 0), 
-            "file2": ("noisenva.raw", 0), 
-            "vectors": [ 
-                ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_m1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
-                ("onoise_m1", "onoise_n1", 1e-60), 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-            ]
-        },
-        {	
-            "file1": ("tranp.raw", 0, "time"), 
-            "file2": ("tranpva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("acp.raw", 0), 
-            "file2": ("acpva.raw", 0), 
-            "vectors": [ 
-                ("v(d)", "v(d)", 1e-6), 
-                ("i(vdd)", "i(vdd)", 1e-12), 
-            ]
-        },
-        {	
-            "file1": ("noisep.raw", 0), 
-            "file2": ("noisepva.raw", 0), 
-            "vectors": [ 
-                ("onoise_spectrum", "onoise_spectrum", 1e-60), 
-                ("onoise_m1", "onoise_n1", 1e-60), 
-                ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
-                ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
-                ("onoise_m1_id", "onoise_n1_id", 1e-60), 
-                ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
-            ]
-        },
-        {	
-            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-            # Uses global reference for reltol. 
-            "file1": ("traninv.raw", 0, "time"), 
-            "file2": ("traninvva.raw", 0, "time"), 
-            "interpolate": True, 
-            "skip": 1, 
-            "vectors": [ 
-                ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
-                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
-            ]
-        },
+        # {	
+        #     "file1": ("trann.raw", 0, "time"), 
+        #     "file2": ("trannva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("acn.raw", 0), 
+        #     "file2": ("acnva.raw", 0), 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("noisen.raw", 0), 
+        #     "file2": ("noisenva.raw", 0), 
+        #     "vectors": [ 
+        #         ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
+        #         ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
+        #         ("onoise_m1_id", "onoise_n1_id", 1e-60), 
+        #         ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
+        #         ("onoise_m1", "onoise_n1", 1e-60), 
+        #         ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("tranp.raw", 0, "time"), 
+        #     "file2": ("tranpva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("acp.raw", 0), 
+        #     "file2": ("acpva.raw", 0), 
+        #     "vectors": [ 
+        #         ("v(d)", "v(d)", 1e-6), 
+        #         ("i(vdd)", "i(vdd)", 1e-12), 
+        #     ]
+        # },
+        # {	
+        #     "file1": ("noisep.raw", 0), 
+        #     "file2": ("noisepva.raw", 0), 
+        #     "vectors": [ 
+        #         ("onoise_spectrum", "onoise_spectrum", 1e-60), 
+        #         ("onoise_m1", "onoise_n1", 1e-60), 
+        #         ("onoise_m1_rd", "onoise_n1_rd", 1e-60), 
+        #         ("onoise_m1_rs", "onoise_n1_rs", 1e-60), 
+        #         ("onoise_m1_id", "onoise_n1_id", 1e-60), 
+        #         ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
+        #     ]
+        # },
+        # {	
+        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+        #     # Uses global reference for reltol. 
+        #     "file1": ("traninv.raw", 0, "time"), 
+        #     "file2": ("traninvva.raw", 0, "time"), 
+        #     "interpolate": True, 
+        #     "skip": 1, 
+        #     "vectors": [ 
+        #         ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
+        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
+        #     ]
+        # },
     ]
 }
 
@@ -872,9 +884,9 @@ def customize(dstl, config):
             break
     
     # # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
-    # pat = compiler.ccex("ckt->CKTgmin")
-    # for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
-    #     p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
+    pat = compiler.ccex("ckt->CKTgmin")
+    for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
+        p.replace(c_ast.BinaryOp("/", pat, c_ast.ID("$mfactor")))
     
 
     

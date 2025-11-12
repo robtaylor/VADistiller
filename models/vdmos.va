@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-45-20-g683e208d8
+// Version      : ngspice-45-21-g246276504
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-46/tree/
-// Date         : 2025-11-12 12:10:24 UTC
+// Date         : 2025-11-13 08:56:13 UTC
 // Module name  : sp_vdmos
 // Model variant: default
 // 
@@ -719,6 +719,7 @@ module sp_vdmos(d, g, s, t, tc);
 
     // Model field assignments
     VDMOStype = type;
+    VDMOStypeGiven = 1;
     if ($param_given(vto)) begin
       VDMOSvth0 = vto;
     end
@@ -969,7 +970,6 @@ module sp_vdmos(d, g, s, t, tc);
     /* Previous vgs, vds */
     VDMOSvgs = VDMOStype * $limit(V(g_int, s_int), DEVlimitOldGet);
     VDMOSvds = VDMOStype * $limit(V(d_int, s_int), DEVlimitOldGet);
-    VDIOvoltage = VDMOStype * $limit(V(bd_int, d_int), DEVlimitOldGet);
     VDMOSdelTemp = $limit(V(t), DEVlimitOldGet);
     
     /* vgdo value */
@@ -1008,13 +1008,11 @@ module sp_vdmos(d, g, s, t, tc);
     if (initialize_limiting()) begin
         load_vgs = VDMOStype * VDMOSvth0 + 0.1;
         load_vds = 0;
-        vd = VDIOtVcrit;
         delTemp = 0;
     end
     
     load_vgs = VDMOStype * $limit(V(g_int, s_int), DEVlimitNewSet, VDMOStype * load_vgs, limited);
     load_vds = VDMOStype * $limit(V(d_int, s_int), DEVlimitNewSet, VDMOStype * load_vds, limited);
-    vd  = VDMOStype * $limit(V(bd_int, d_int), DEVlimitNewSet, VDMOStype * vd, limited);
     delTemp = $limit(V(t), DEVlimitNewSet, delTemp, limited);
     if (selfheat) begin
       Temp = VDMOStemp+delTemp;
@@ -1185,7 +1183,7 @@ module sp_vdmos(d, g, s, t, tc);
       load_rd = rd0T+rd1T*(vdsn/(vdsn+abs(vq)));
       drd_dT = drd0T_dT+drd1T_dT*(vdsn/(vdsn+abs(vq)));
       if (load_rd>0) begin
-        VDMOSdrainConductance = 1/load_rd+lc_gmin;
+        VDMOSdrainConductance = 1/load_rd+lc_gmin/$mfactor;
         dgdrain_dT = -drd_dT/(load_rd*load_rd);
       end else begin
         VDMOSdrainConductance = 1/rd0T;
@@ -1322,8 +1320,8 @@ module sp_vdmos(d, g, s, t, tc);
       dIdio_dT = VDIOtSatCur*(-vbrknp-vd)*evrev/vtebrk/Temp-VDIOtSatCur_dT*evrev;
       gdb = VDIOtSatCur*evrev/vtebrk;
     end
-    cd = cdb+lc_gmin*vd;
-    gd = gdb+lc_gmin;
+    cd = cdb+lc_gmin/$mfactor*vd;
+    gd = gdb+lc_gmin/$mfactor;
     czero = VDIOtJctCap;
     if (vd<VDIOtDepCap) begin
       load_arg = 1-vd/VDIOtJctPot;
@@ -1371,8 +1369,11 @@ module sp_vdmos(d, g, s, t, tc);
     
     /* Series resistors */
     I(g_int, g) <+ V(g_int, g) * VDMOSgateConductance;
-    I(d_int, d) <+ V(d_int, d) * VDMOSsourceConductance;
-    I(s_int, s) <+ V(s_int, s) * VDMOSdrainConductance;
+    I(d_int, d) <+ V(d_int, d) * VDMOSdrainConductance;
+    I(s_int, s) <+ V(s_int, s) * VDMOSsourceConductance;
+    
+    /* D-S conductance */
+    I(d, s) <+ V(d, s) * VDMOSdsConductance;
     
     /* Thermal model */
     V(tbr) <+ vCktTemp;
