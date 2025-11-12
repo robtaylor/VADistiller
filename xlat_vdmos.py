@@ -329,6 +329,25 @@ end
     "va_code": {
         # Add contributions manually... the C source is a hard-to-sort-out mess
         ( "load", "VDMOSload" ): """
+            /* Internal MOSFET */
+            I(g_int) <+ [#mod,VDMOStype#] * ([#load,0,ceqgs#] + [#load,0,ceqgd#]);
+            I(d_int) <+ [#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgd#]; 
+            I(s_int) <+ -[#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgs#];
+
+            /* Body diode */
+            I(bd_int, s) <+ V(bd_int, s) * [#load,0,gspr#];
+            I(bd_int, d_int) <+ [#mod,VDMOStype#] * [#load,0,cdeq#];
+
+            /* Series resistors */
+            I(g_int, g) <+ V(g_int, g) * [#inst,VDMOSgateConductance#];
+            I(d_int, d) <+ V(d_int, g) * [#inst,VDMOSsourceConductance#];
+            I(s_int, s) <+ V(s_int, g) * [#inst,VDMOSdrainConductance#];
+
+            /* Thermal model */
+            V(tbr) <+ [#load,0,vCktTemp#];
+            I(t, tc) <+ V(t, tc) * [#load,0,gthjc#];
+            I(tc, t_int) <+ V(tc, t_int) * [#load,0,gthca#];
+            I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#]; 
 """
     }, 
     # Members of ckt structure that will be stored in constants
