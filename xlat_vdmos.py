@@ -294,6 +294,7 @@ equations do not go away even if simplified noise model is used.
 /* Previous vgs, vds */
 [#state,VDMOSvgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitOldGet);
 [#state,VDMOSvds#] = [#mod,VDMOStype#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,VDIOvoltage#] = [#mod,VDMOStype#] * $limit(V(bd_int, d_int), DEVlimitOldGet);
 [#state,VDMOSdelTemp#] = $limit(V(t), DEVlimitOldGet);
 
 /* vgdo value */
@@ -308,13 +309,26 @@ equations do not go away even if simplified noise model is used.
 if (initialize_limiting()) begin
     [#load,0,vgs#] = [#mod,VDMOStype#] * [#mod,VDMOSvth0#] + 0.1;
     [#load,0,vds#] = 0;
+    [#load,0,vd#] = [#inst,VDIOtVcrit#];
     [#load,0,delTemp#] = 0;
 end
 
 [#load,0,vgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vgs#], [#load,0,limited#]);
 [#load,0,vds#] = [#mod,VDMOStype#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,vd#]  = [#mod,VDMOStype#] * $limit(V(bd_int, d_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vd#], [#load,0,limited#]);
 [#load,0,delTemp#] = $limit(V(t), DEVlimitNewSet, [#load,0,delTemp#], [#load,0,limited#]);
         """, 
+        "PLACEHOLDER_DIOLIM_BEFORE": """
+/* Previous vd */
+[#state,VDIOvoltage#] = [#mod,VDMOStype#] * $limit(V(bd_int, d), DEVlimitOldGet);
+        """, 
+        "PLACEHOLDER_DIOLIM_AFTER": """
+if (initialize_limiting()) begin
+    [#load,0,vd#] = [#inst,VDIOtVcrit#];
+end
+
+[#load,0,vd#]  = [#mod,VDMOStype#] * $limit(V(bd_int, d), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vd#], [#load,0,limited#]);
+        """
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -329,25 +343,25 @@ end
     "va_code": {
         # Add contributions manually... the C source is a hard-to-sort-out mess
         ( "load", "VDMOSload" ): """
-            /* Internal MOSFET */
-            I(g_int) <+ [#mod,VDMOStype#] * ([#load,0,ceqgs#] + [#load,0,ceqgd#]);
-            I(d_int) <+ [#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgd#]; 
-            I(s_int) <+ -[#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgs#];
+/* Internal MOSFET */
+I(g_int) <+ [#mod,VDMOStype#] * ([#load,0,ceqgs#] + [#load,0,ceqgd#]);
+I(d_int) <+ [#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgd#]; 
+I(s_int) <+ -[#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgs#];
 
-            /* Body diode */
-            I(bd_int, s) <+ V(bd_int, s) * [#load,0,gspr#];
-            I(bd_int, d_int) <+ [#mod,VDMOStype#] * [#load,0,cdeq#];
+/* Body diode */
+I(bd_int, s) <+ V(bd_int, s) * [#load,0,gspr#];
+I(bd_int, d) <+ [#mod,VDMOStype#] * [#load,0,cdeq#];
 
-            /* Series resistors */
-            I(g_int, g) <+ V(g_int, g) * [#inst,VDMOSgateConductance#];
-            I(d_int, d) <+ V(d_int, g) * [#inst,VDMOSsourceConductance#];
-            I(s_int, s) <+ V(s_int, g) * [#inst,VDMOSdrainConductance#];
+/* Series resistors */
+I(g_int, g) <+ V(g_int, g) * [#inst,VDMOSgateConductance#];
+I(d_int, d) <+ V(d_int, d) * [#inst,VDMOSsourceConductance#];
+I(s_int, s) <+ V(s_int, s) * [#inst,VDMOSdrainConductance#];
 
-            /* Thermal model */
-            V(tbr) <+ [#load,0,vCktTemp#];
-            I(t, tc) <+ V(t, tc) * [#load,0,gthjc#];
-            I(tc, t_int) <+ V(tc, t_int) * [#load,0,gthca#];
-            I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#]; 
+/* Thermal model */
+V(tbr) <+ [#load,0,vCktTemp#];
+I(t, tc) <+ V(t, tc) * [#load,0,gthjc#];
+I(tc, t_int) <+ V(tc, t_int) * [#load,0,gthca#];
+I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#]; 
 """
     }, 
     # Members of ckt structure that will be stored in constants
@@ -834,6 +848,29 @@ def customize(dstl, config):
     for n1, p1, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
         p1.replace(c_ast.Constant("int", "0"))
 
+    # Diode model is defined at the bottom along with the corresponding limiting
+    # Put placeholders for before and after into the code
+    # Find DEVpnjlim call
+    n1, p1, h1 = astlib.Hierarchy(lfunc).first(
+        lambda node: isinstance(node, c_ast.FuncCall) and
+        isinstance(node.name, c_ast.ID) and 
+        node.name.name == "DEVpnjlim"
+    )
+    # Move up to enclosing if
+    for p2 in reversed(h1):
+        n2 = p2.node()
+        if isinstance(n2, c_ast.If):
+            # Found enclosing if
+            # Wrap if into before and after placeholders
+            p2.replace(
+                c_ast.Compound([
+                    c_ast.ID("PLACEHOLDER_DIOLIM_BEFORE"), 
+                    n2, 
+                    c_ast.ID("PLACEHOLDER_DIOLIM_AFTER"), 
+                ])
+            )
+            break
+    
     # # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
     # pat = compiler.ccex("ckt->CKTgmin")
     # for n, p, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
