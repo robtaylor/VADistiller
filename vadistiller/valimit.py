@@ -325,3 +325,28 @@ analog function real DEVlimvds;
   end
 endfunction
 """
+
+DEVlimitlog = """
+analog function real DEVlimitlog;
+  input deltemp, deltemp_old, LIM_TOL;
+  inout limiting_applied;
+  real deltemp, deltemp_old, LIM_TOL, vlimited;
+  integer limiting_applied;
+  begin
+    /* In Verilog-A one cannot cehck for nan values. 
+      The first part of this function was removed. */
+
+    /* Logarithmic damping of deltemp beyond LIM_TOL */
+    if (deltemp > deltemp_old + LIM_TOL) begin
+      vlimited = deltemp_old + LIM_TOL + log((deltemp-deltemp_old)/LIM_TOL)/log(10);
+      limiting_applied = 1;
+    end else if (deltemp < deltemp_old - LIM_TOL) begin
+      vlimited = deltemp_old - LIM_TOL - log((deltemp_old-deltemp)/LIM_TOL)/log(10);
+      limiting_applied = 1;
+    end else begin
+      vlimited = deltemp;
+    end
+    DEVlimitlog = vlimited;
+  end
+endfunction
+"""

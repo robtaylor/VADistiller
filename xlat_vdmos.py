@@ -50,7 +50,7 @@ def config(**kwargs):
                 }
                 """,
                 """
-                for (iter = 0; iter < 25; iter++) {
+                for (iter = 0; iter < 25; iter = iter + 1) {
                     xbv = tBreakdownVoltage - model->VDIObrkdEmissionCoeff*vt*log(cbv /
                         (here->VDIOtSatCur) + 1 - xbv / vt);
                     xcbv = here->VDIOtSatCur *
@@ -64,8 +64,44 @@ def config(**kwargs):
             )
         ], 
         "load": [
+            # VDMOSqth is computed in the c ddt(v) way, despite this capacitor being linear
+            (
+                "*(ckt->CKTstate0 + here->VDMOSqth) = (delTemp-delTemp1)*capth + *(ckt->CKTstate1 + here->VDMOSqth);", 
+                "*(ckt->CKTstate0 + here->VDMOSqth) = delTemp*capth;"
+            ), 
             # Replace CKTstate1 with CKTstate0 (current and previous capacitance are added together)
             ("ckt->CKTstate1;", "ckt->CKTstate0;"), 
+            # Insert code for capacitance scaling 
+            # (the code for marking the reactive part does not work for VDMOS)
+            (
+                "here->VDMOScd = here->VDMOSmode * cdrain;", """
+                here->VDMOScd = here->VDMOSmode * cdrain;
+                capmodel_scale = max(cgdmin, cgdmax);
+                if (capmodel_scale==0) {
+                    capmodel_scale = 0;
+                    capmodel_unscale = 1;
+                } else {
+                    capmodel_unscale = capmodel_scale;
+                }
+                """
+            ), 
+            # NIintegrate() must not be wrapped in if
+            (
+                """
+                if (selfheat)
+                {
+                    error = NIintegrate(ckt, &gcTt, &ceqqth, capth, here->VDMOSqth);
+                    if (error) return(error);
+                    ceqqth = ceqqth - gcTt*delTemp + ckt->CKTag[0] *
+                                *(ckt->CKTstate0 + here->VDMOSqth);
+                }
+                """, 
+                """ 
+                error = NIintegrate(ckt, &gcTt, &ceqqth, capth, here->VDMOSqth);
+                if (error) return(error);
+                ceqqth = ceqqth - gcTt*delTemp + ckt->CKTag[0] * *(ckt->CKTstate0 + here->VDMOSqth);
+                """
+            ), 
         ]
     }, 
     "comments": """
@@ -79,6 +115,8 @@ drainconductance output variables.
 
 Output variables cbd, cbs, ig, id, is, and ib were renamed to c_bd, 
 c_bs, i_g, i_d, i_s, i_b due to conflicts with model parameters. 
+Parameter thermal renamed to thermal_enabled due to conflict with 
+a Verilog-A discipline. 
 
 Meyer charge is not computed and therefore not available. 
 Output variables qgs, qgd, and qgb were removed. 
@@ -92,8 +130,8 @@ Simplified noise model also excludes the capacitive current of the
 B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
 equations do not go away even if simplified noise model is used. 
 """, 
-    "va_file": "mos3.va", 
-    "va_module": "sp_mos3", 
+    "va_file": "vdmos.va", 
+    "va_module": "sp_vdmos", 
     # Verilog-A terminal names
     "terminals": [ 
         "d", 
@@ -107,7 +145,8 @@ equations do not go away even if simplified noise model is used.
         "drain": "d_int", 
         "gate": "g_int", 
         "source": "s_int", 
-        "body_diode": "bd_int"
+        "body_diode": "bd_int", 
+        "cktTemp": "t_int"
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
     "flows_xlat": { "VcktTemp": "tbr" }, 
@@ -202,6 +241,7 @@ equations do not go away even if simplified noise model is used.
         "id": "i_d", 
         "is": "i_s", 
         "ib": "i_b", 
+        "thermal": "thermal_enabled", 
     }, 
     "model_params_rename": {}, 
     # Graft model and instance parameters (updates a parameter that exists)
@@ -216,7 +256,13 @@ equations do not go away even if simplified noise model is used.
         }, 
     },
     "graft_instance_params": {
-        "thermal": {
+        # Parameter thermal is a flag and is therefore ignored, add it manually
+        "thermal_enabled": {
+            "descr": "Thermal model switch on/off", 
+            "type": "int", 
+            "outvar": False, 
+            "default": "0", 
+            "member_name": "VDMOSthermal", 
             "given_flag_name": "VDMOSthermalGiven"
         }
     }, 
@@ -236,49 +282,39 @@ equations do not go away even if simplified noise model is used.
         valimit.DEVlimitNewSet, 
         valimit.DEVpnjlim, 
         valimit.DEVfetlim, 
-        valimit.DEVlimvds
+        valimit.DEVlimvds, 
+        valimit.DEVlimitlog
     ], 
     # Do not tag reactive part of model
-    "tag_react_model": True, 
+    "tag_react_model": False, 
     # Verilog-A fragments that will replace select identifiers
     "output_va_fragments": {
         # Retrieves the previous state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         "PLACEHOLDER_INPUT_BEFORE": """
-/* Previous vgs, vds, vbs, and vbd */
-[#state,MOS3vgs#] = [#mod,MOS3type#] * $limit(V(g, s_int), DEVlimitOldGet);
-[#state,MOS3vds#] = [#mod,MOS3type#] * $limit(V(d_int, s_int), DEVlimitOldGet);
-[#state,MOS3vbs#] = [#mod,MOS3type#] * $limit(V(b, s_int), DEVlimitOldGet);
-[#state,MOS3vbd#] = [#mod,MOS3type#] * $limit(V(b, d_int), DEVlimitOldGet);
+/* Previous vgs, vds */
+[#state,VDMOSvgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitOldGet);
+[#state,VDMOSvds#] = [#mod,VDMOStype#] * $limit(V(d_int, s_int), DEVlimitOldGet);
+[#state,VDMOSdelTemp#] = $limit(V(t), DEVlimitOldGet);
 
-/* Simplified von value used in limiting, does not require introduction of a hidden state */
-[#load,0,von#] = [#mod,MOS3type#]*[#inst,MOS3tVbi#];
-[#inst,MOS3von#] = [#mod,MOS3type#]*[#load,0,von#];
+/* vgdo value */
+[#load,0,vgdo#] = [#state,VDMOSvgs#] - [#state,VDMOSvds#];
+
+/* Von value */
+[#load,0,von#] = [#inst,VDMOStVth#] * [#mod,VDMOStype#];
         """, 
         # Stores the new state of V(g, s_int), V(d_int, s_int), V(b, s_int), and V(b, d_int) for limiting
         # Takes care of limiting initialization
         "PLACEHOLDER_INPUT_AFTER": """
 if (initialize_limiting()) begin
-    [#load,0,vbs#] = -1;
-    [#load,0,vgs#] = [#mod,MOS3type#] * [#inst,MOS3tVto#];
+    [#load,0,vgs#] = [#mod,VDMOStype#] * [#mod,VDMOSvth0#] + 0.1;
     [#load,0,vds#] = 0;
-    [#load,0,vbd#] = [#load,0,vbs#] - [#load,0,vds#];
+    [#load,0,delTemp#] = 0;
 end
 
-[#load,0,vgs#] = [#mod,MOS3type#] * $limit(V(g, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vgs#], [#load,0,limited#]);
-[#load,0,vds#] = [#mod,MOS3type#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vds#], [#load,0,limited#]);
-[#load,0,vbs#] = [#mod,MOS3type#] * $limit(V(b, s_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vbs#], [#load,0,limited#]);
-[#load,0,vbd#] = [#mod,MOS3type#] * $limit(V(b, d_int), DEVlimitNewSet, [#mod,MOS3type#] * [#load,0,vbd#], [#load,0,limited#]);
+[#load,0,vgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vgs#], [#load,0,limited#]);
+[#load,0,vds#] = [#mod,VDMOStype#] * $limit(V(d_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vds#], [#load,0,limited#]);
+[#load,0,delTemp#] = $limit(V(t), DEVlimitNewSet, [#load,0,delTemp#], [#load,0,limited#]);
         """, 
-        "PLACEHOLDER_REACT_BEFORE": """
-if ([#load,0,OxideCap#]==0) begin
-    [#inst,meyer_scale#] = 0;
-    [#inst,meyer_unscale#] = 1;
-end else begin
-    [#inst,meyer_scale#] = [#load,0,OxideCap#];
-    [#inst,meyer_unscale#] = [#load,0,OxideCap#];
-end
-        """, 
-        "PLACEHOLDER_REACT_AFTER": "", 
     }, 
     # Output code segments (ast_tag, function_name)
     "code_segments": [
@@ -308,8 +344,8 @@ end
         #   (namespace, name) for ordinary namespace members or 
         #   (namespace, name, index) for local variables
         # can also be an expression (will be compiled before comparison)
-        ("load", "ceqgs", 0): (("load", "vgs", 0), ("inst", "capmodel_scale"), ("inst", "capmodel_unscale"), True), 
-        ("load", "ceqgd", 0): (("load", "vgd", 0), ("inst", "capmodel_scale"), ("inst", "capmodel_unscale"), True), 
+        ("load", "capgs", 0): (("load", "vgs", 0), ("inst", "capmodel_scale"), ("inst", "capmodel_unscale"), True), 
+        ("load", "capgd", 0): (("load", "vgd", 0), ("inst", "capmodel_scale"), ("inst", "capmodel_unscale"), True), 
     }, 
     # Jacobian terms to ignore (not removed from residuals)
     # List terms that make load processing puke. 
@@ -773,6 +809,11 @@ def customize(dstl, config):
     
     # Dereference arguments ... in all calls to DEVqmeyer
     transform.dereference_call_arguments(lfunc, "DevCapVDMOS", [5, 6])
+
+    # Replace ckt->CKTag[0]*_ with 0
+    pat=compiler.ccex("ckt->CKTag[0]")
+    for n1, p1, _ in astlib.Hierarchy(lfunc).matches(node=pat, wildcard="_"):
+        p1.replace(c_ast.Constant("int", "0"))
 
     # # Replace ckt->CKTgmin with ckt->CKTgmin/$mfactor
     # pat = compiler.ccex("ckt->CKTgmin")

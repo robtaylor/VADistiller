@@ -10,7 +10,7 @@
             "request": "launch",
             "program": "xlat.py",
             // "args": [ "-o", "default", "-f", "-s", "noise", "vdmos" ],
-            "args": [ "-o", "default", "vdmos" ],
+            "args": [ "-f", "-o", "default", "vdmos" ],
             "console": "integratedTerminal"
         }
     ]

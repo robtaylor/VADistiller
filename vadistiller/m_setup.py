@@ -275,8 +275,21 @@ class SetupMixin:
             # Otherwise the node name equals Verilog-A node name. 
             # Add to node_field_to_va dictionary that translates node field name 
             # into Verilog-A node name. 
-            vaname = self.cfg["internals_xlat"].get(node_name, node_name)
-            self.data["node_field_to_va"][fldname] = vaname
+
+            # Check if the node_name is in internals_xlat
+            # Check if this node is already listed in node_filed_to_va
+            if fldname in self.data["node_field_to_va"]:
+                # Yes, get its vaname
+                vaname = self.data["node_field_to_va"]
+            else:
+                # No, assign a VA name to it via internals_xlat
+                if node_name in self.cfg["internals_xlat"]:
+                    # Translation is available
+                    vaname = self.cfg["internals_xlat"][node_name]
+                else:
+                    # No translation, keep untranslated
+                    vaname = node_name
+                self.data["node_field_to_va"][fldname] = vaname
             
             # Nodes for unconnected terminals are marked with -1 in SPICE3. 
             # This convention is used by Berkeley SOI models and VDMOS. 
@@ -288,7 +301,7 @@ class SetupMixin:
             # act as ground. 
 
             # Remove instance structure field, but only if it exists
-            # If this is creation of an unconnected terminal then its 
+            # If this is the creation of an unconnected terminal then its 
             # instance structure field was removed when terminals were collected. 
             if fldname not in self.data["terminal_fields"]:
                 self._va_remove(self.cname["inst"][fldname]["vaname"])
@@ -438,10 +451,14 @@ class SetupMixin:
         for p in local_node_fields:
             vanode = self.data["node_field_to_va"][p]
             if self._c_add("node", vanode, { "type": "node" }) is None:
-                raise Exception("Internal node "+vanode+" conflicts with an existing node.")
-            self._va_add("node", vanode)
-            # Remove instance field belonging to node
-            self._c_remove("inst", p)
+                # If vanode is a terminal, everything is OK, else this is an error
+                if vanode not in self.cfg["terminals"]:
+                    raise Exception("Internal node "+vanode+" conflicts with an existing node.")
+            else:
+                # This is an actual internal node
+                self._va_add("node", vanode)
+                # Remove instance field belonging to node
+                self._c_remove("inst", p)
         
         # Remove assignments to non-existent fields
         transform.nonexistent_field_reduction(setup_func, self.cname["inst"], self.cname["mod"], instance_var, model_var)
