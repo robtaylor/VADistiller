@@ -459,7 +459,7 @@ validation = {
             vdd 1 0 10
             vd 1 10 0
             rd 10 d 25k
-            n1 d g 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
+            n1 d g 0 0 nm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             r1 1 g 81k
             r2 g 0 19k
             c1 in g 1u
@@ -526,7 +526,7 @@ validation = {
             vdd 1 0 10
             vd 10 0 0
             rd 10 d 25k
-            n1 d g 1 1 pm w=200u l=50u m=2 nrs=1 nrd=1
+            n1 d g 1 1 pm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             r1 1 g 19k
             r2 g 0 81k
             c1 in g 1u
@@ -613,8 +613,8 @@ validation = {
 
             vdd 10 0 5
             rsup 10 1 0.1
-            n1 out in 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
-            n2 out in 1 1 pm w=200u l=50u m=2 nrs=1 nrd=1
+            n1 out in 0 0 nm w=200u l=50u _mfactor=2 nrs=1 nrd=1
+            n2 out in 1 1 pm w=200u l=50u _mfactor=2 nrs=1 nrd=1
             r1 out 0 r=100k
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             

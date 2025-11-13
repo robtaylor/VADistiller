@@ -485,7 +485,7 @@ validation = {
                 + ne=2.5 br=7.5 var=6.4 ikr=12m isc=8.7p
                 + nc=1.2 rb=50 re=0.4 rc=0.3 cje=26p tf=0.5n 
                 + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
-            n1 c b 0 t2n2222 m=2 area=3
+            n1 c b 0 t2n2222 _mfactor=2 area=3
             vbe b 0 0
             vce c 0 0
             .options reltol=1e-11 vntol=1e-12 abstol=1e-15
@@ -526,7 +526,7 @@ validation = {
                 + var=20.0 ikr=0.540 re=85.8m rb=0.343 rc=34.3m 
                 + xtb=1.5 cje=50.4p vje=1.10 mje=0.500 cjc=23.1p vjc=0.300 
                 + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
-            n1 c b 0 t2n2907a m=2 area=3
+            n1 c b 0 t2n2907a _mfactor=2 area=3
             vbe b 0 0
             vce c 0 0
             .options reltol=1e-10 vntol=1e-12 abstol=1e-15
@@ -578,7 +578,7 @@ validation = {
                 + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
             vcc 1 0 10
             rc 1 c 5.6k
-            n1 c b e t2n2222 m=2 area=3
+            n1 c b e t2n2222 _mfactor=2 area=3
             re e 0 1k
             rb 1 b 1meg
             c1 in b 1u
@@ -641,7 +641,7 @@ validation = {
                 + mjc=0.300 tf=758p tr=7n eg=1.12 kf=0.032f af=1
             vcc 1 0 10
             rc 0 c 5.6k
-            n1 c b e t2n2907a m=2 area=3
+            n1 c b e t2n2907a _mfactor=2 area=3
             re e 1 1k
             rb 0 b 1meg
             c1 in b 1u
@@ -693,7 +693,7 @@ validation = {
                 + cjc=11p tr=7n xtb=1.5 kf=0.032f af=1
             vcc 1 0 5
             rc 1 c 1k
-            n1 c b 0 t2n2222 m=2 area=3
+            n1 c b 0 t2n2222 _mfactor=2 area=3
             vin in 0 pulse 0 5 1n 0.1n 0.1n 2u 4u
             rin in b 1k
             .options method=gear reltol=1e-5 itl4=50
@@ -740,7 +740,7 @@ validation = {
             )
             vcc 1 0 5
             rc 0 c 1k
-            n1 c b 1 t2n2907a m=2 area=3
+            n1 c b 1 t2n2907a _mfactor=2 area=3
             vin in 0 pulse 0 5 1n 0.1n 0.1n 2u 4u
             rin in b 1k
             .options method=gear reltol=1e-5 itl4=50
