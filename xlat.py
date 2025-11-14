@@ -93,7 +93,7 @@ Available options:
                   outputs all variants, if not given
   -s <step>    .. stop after preprocessing step <step>. Possible values: 
                     pre, defs, structs, params, mapping, setup, temp, load, 
-                    noise, post
+                    noise, post, valprep
                   Enables dumping of preprocessed C code after each step. 
                   
   -h           .. print help

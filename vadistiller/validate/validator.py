@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-import os, shutil, subprocess, textwrap, re
+import os, shutil, subprocess, textwrap, re, sys
 import numpy as np
 
 from .rawfile import rawread
@@ -597,6 +597,10 @@ class Validator:
     def __call__(self):
         if not self._prepare():
             return False
+        
+        if self.dstlcfg.get("stop_after_preprocessing", "")=="valprep":
+            print("Stopping")
+            sys.exit(0)
 
         if not self._clean_files():
             return False
