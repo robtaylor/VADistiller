@@ -11,6 +11,11 @@ from vadistiller import astlib, transform, compiler, valimit
 
 def config(**kwargs):
     return {
+    # Irrelevant variant flags
+    "irrelevant_variant_flags": set([
+        # Noise depends on VDMOSgm and VDMOScd. Both are purely resistive. 
+        "simplified_noise"
+    ]), 
     # Input files
     "input_files": {
         # tag: file
@@ -209,8 +214,9 @@ equations do not go away even if simplified noise model is used.
             re.compile("^qgb$"), 
         ]+([
             # Output variables that might add implicit equations
-            re.compile("^ig$"), re.compile("^id$"), 
-            re.compile("^is$"), re.compile("^ib$"), 
+            re.compile("^i_g$"), re.compile("^i_d$"), 
+            re.compile("^i_s$"), 
+            re.compile("^idio$"), 
             re.compile("^p$"), 
         ] if kwargs["outvars_intnodes"]==False else []), 
         "inst": [
@@ -230,6 +236,7 @@ equations do not go away even if simplified noise model is used.
             re.compile("^delvgd$"), 
             re.compile("^cdhat$"), 
             re.compile("^cbhat$"), 
+            re.compile("^deldelTemp$"), 
         ],
         "noise": [
         ]
@@ -393,6 +400,11 @@ I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#];
     ], 
     # Jacobian terms that will be considered linear (added to residuals)
     "linear_jacobian_terms" : [
+    ], 
+    "forced_removal_nonlinear_terms": [
+        ("inst", "VDMOSgtempg"), 
+        ("inst", "VDMOSgtempd"), 
+        ("inst", "VDMOSgtempT"), 
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {}, 

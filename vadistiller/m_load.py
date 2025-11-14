@@ -866,8 +866,12 @@ class LoadMixin:
         processed_scan_vars = set()
         while len(scan_vars)>0:
             new_scan_vars = set()
-            # Look for assignments to identifiers that are scan_vars members, 
-            # but not in processed_scan_vars. 
+            
+            # Look for assignments to identifiers. 
+            # If an identifier is a scan_vars members, 
+            # but not in processed_scan_vars, 
+            # and not in ass_exclude, 
+            # remove all nonlinear jacobian terms from assignment. 
             for node, placement, _ in Hierarchy(load_func).matches(
                 lambda node: isinstance(node, c_ast.Assignment) and 
                 isinstance(node.lvalue, c_ast.ID) and
