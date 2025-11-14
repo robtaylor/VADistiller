@@ -631,38 +631,18 @@ validation = {
         """, 
         "testinv.cir": """
             * CMOS inverter
-            .model nm nmos level=3
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
+            .include models.inc
 
-            .model pm pmos level=3
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
-
-            vdd 10 0 5
+            vdd 10 0 20
             rsup 10 1 0.1
-            m1 out in 0 0 nm w=200u l=50u m=2 nrs=1 nrd=1
-            m2 out in 1 1 pm w=200u l=50u m=2 nrs=1 nrd=1
+            m1 out in 0 nm m=2
+            m2 out in 1 pm m=2
             r1 out 0 r=100k
-            vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
+            vin in 0 0 pulse 0 20 1u 100n 100n 1u 2u
             
             * Need very tight tolerances because LTE and numerical integration 
             * are different in builting SPICE3 models with Meyer capacitances. 
-            .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
+            .options trtol=1.5 reltol=1e-5 chgtol=1e-18 itl4=100
             .control
                 set filetype=binary
                 tran 5p 2u 0 5n uic
@@ -673,38 +653,18 @@ validation = {
         """, 
         "testinvva.cir": """
             * CMOS inverter - Verilog-A
-            .model nm sp_mos3 type=1
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
+            .include modelsva.inc
 
-            .model pm sp_mos3 type=-1
-            + phi=0.600000 tox=2.1200e-08
-            + xj=0.200000u tpg=1 vto=-1 delta=6.9670e-01
-            + ld=1.6470e-07 kp=9.6379e-05 uo=591.7 theta=8.1220e-02
-            + rsh=8.5450e+01 gamma=0.5863 nsub=1.6160e+16
-            + nfs=5.0000e+12 vmax=2.0820e+05 eta=7.0660e-02
-            + kappa=1.3960e-01 cgdo=4.0241e-10 cgso=4.0241e-10
-            + cgbo=3.6144e-10 cj=3.8541e-04 mj=1.1854
-            + cjsw=1.3940e-10 mjsw=0.125195 pb=0.800000
-            + kf=0.032f af=1
-
-            vdd 10 0 5
+            vdd 10 0 20
             rsup 10 1 0.1
-            n1 out in 0 0 nm w=200u l=50u _mfactor=2 nrs=1 nrd=1
-            n2 out in 1 1 pm w=200u l=50u _mfactor=2 nrs=1 nrd=1
+            n1 out in 0 nm _mfactor=2
+            n2 out in 1 pm _mfactor=2
             r1 out 0 r=100k
-            vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
+            vin in 0 0 pulse 0 20 1u 100n 100n 1u 2u
             
-            .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
+            .options trtol=1.5 reltol=1e-5 chgtol=1e-15 itl4=100
             .control
-                pre_osdi mos3.osdi
+                pre_osdi vdmos.osdi
                 set filetype=binary
                 tran 5p 2u 0 5n uic
                 write traninvva.raw
@@ -722,8 +682,8 @@ validation = {
         ["$(NGSPICE)", "-b", "testnampva.cir"], 
         ["$(NGSPICE)", "-b", "testpamp.cir"], 
         ["$(NGSPICE)", "-b", "testpampva.cir"], 
-        # ["$(NGSPICE)", "-b", "testinv.cir"], 
-        # ["$(NGSPICE)", "-b", "testinvva.cir"], 
+        ["$(NGSPICE)", "-b", "testinv.cir"], 
+        ["$(NGSPICE)", "-b", "testinvva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -803,18 +763,18 @@ validation = {
                 ("onoise_m1_1overf", "onoise_n1_flicker", 1e-60), 
             ]
         },
-        # {	
-        #     # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
-        #     # Uses global reference for reltol. 
-        #     "file1": ("traninv.raw", 0, "time"), 
-        #     "file2": ("traninvva.raw", 0, "time"), 
-        #     "interpolate": True, 
-        #     "skip": 1, 
-        #     "vectors": [ 
-        #         ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
-        #         ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
-        #     ]
-        # },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("traninv.raw", 0, "time"), 
+            "file2": ("traninvva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
+                ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
+            ]
+        },
     ]
 }
 
