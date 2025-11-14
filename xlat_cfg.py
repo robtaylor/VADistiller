@@ -32,6 +32,7 @@ what = [
     "mos3", 
     "mos6", 
     "mos9", 
+    "vdmos", 
     "bsim3v3", 
     "bsim4v8", 
 ]

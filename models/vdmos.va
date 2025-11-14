@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 
 // SPICE flavour: ngspice
-// Version      : ngspice-45-22-g836598273
+// Version      : ngspice-45-75-g8d26e8b2c
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-46/tree/
-// Date         : 2025-11-14 08:19:29 UTC
+// Date         : 2025-11-14 08:51:39 UTC
 // Module name  : sp_vdmos
 // Model variant: default
 // 
@@ -23,21 +23,21 @@
 //   parameters. Their inverses are available as sourceconductance and 
 //   drainconductance output variables. 
 //   
-//   Output variables cbd, cbs, ig, id, is, and ib were renamed to c_bd, 
-//   c_bs, i_g, i_d, i_s, i_b due to conflicts with model parameters. 
+//   Output variables cgd, cgs, ig, id, and is were renamed to c_gd, 
+//   c_gs, i_g, i_d, and i_s due to conflicts with model parameters. 
 //   Parameter thermal renamed to thermal_enabled due to conflict with 
 //   a Verilog-A discipline. 
 //   
 //   Meyer charge is not computed and therefore not available. 
-//   Output variables qgs, qgd, and qgb were removed. 
+//   Output variables qgs and qgd were removed. 
 //   
-//   Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
+//   Parameters ic, icvds, and icvgs were removed. Initial conditions 
 //   should be set via the simulator's initial conditions mechanism. 
 //   
 //   Noise model excludes Meyer capacitance currents from the drain 
 //   current that is used for computing noise. This is a SPICE3 feature. 
 //   Simplified noise model also excludes the capacitive current of the 
-//   B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
+//   D-S diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
 //   equations do not go away even if simplified noise model is used.
 //
 //   Full noise model used (appropriate for all noise analyses).
@@ -806,6 +806,10 @@ module sp_vdmos(d, g, s, t, tc);
     if (VDIOjctSatCur<epsmin) begin
       VDIOjctSatCur = epsmin;
     end
+    if (VDMOStempGiven&&$param_given(dtemp)) begin
+      $warning("temp and dtemp instance parameter given - using dtemp");
+      VDMOStempGiven = 0;
+    end
     VDMOSvdsat = 0;
     VDMOSvon = 0;
     if (rd>0) begin
@@ -876,8 +880,16 @@ module sp_vdmos(d, g, s, t, tc);
     end else begin
       i_VDMOSdrainResistance = rd*(1.0+trd1*dt+trd2*dt*dt);
     end
-    VDMOSgateConductance = VDMOSgateConductance/(1.0+trg1*dt+trg2*dt*dt);
-    VDMOSsourceConductance = VDMOSsourceConductance/(1.0+trs1*dt+trs2*dt*dt);
+    if (rg>0) begin
+      VDMOSgateConductance = 1.0/rg/(1.0+trg1*dt+trg2*dt*dt);
+    end else begin
+      VDMOSgateConductance = 0.0;
+    end
+    if (rs>0) begin
+      VDMOSsourceConductance = 1.0/rs/(1.0+trs1*dt+trs2*dt*dt);
+    end else begin
+      VDMOSsourceConductance = 0.0;
+    end
     if (VDMOSqsGiven) begin
       i_VDMOSqsResistance = rq*pow(ratio, texp1);
     end
@@ -1026,8 +1038,16 @@ module sp_vdmos(d, g, s, t, tc);
       end else begin
         i_VDMOSdrainResistance = rd*(1.0+trd1*load_dt+trd2*load_dt*load_dt);
       end
-      VDMOSgateConductance = VDMOSgateConductance/(1.0+trg1*load_dt+trg2*load_dt*load_dt);
-      VDMOSsourceConductance = VDMOSsourceConductance/(1.0+trs1*load_dt+trs2*load_dt*load_dt);
+      if (rg>0) begin
+        VDMOSgateConductance = 1.0/rg/(1.0+trg1*load_dt+trg2*load_dt*load_dt);
+      end else begin
+        VDMOSgateConductance = 0.0;
+      end
+      if (rs>0) begin
+        VDMOSsourceConductance = 1.0/rs/(1.0+trs1*load_dt+trs2*load_dt*load_dt);
+      end else begin
+        VDMOSsourceConductance = 0.0;
+      end
       if (VDMOSqsGiven) begin
         i_VDMOSqsResistance = rq*pow(load_ratio, texp1);
       end

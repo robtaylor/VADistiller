@@ -120,21 +120,21 @@ Output variables rs and rd were removed due to a conflict with model
 parameters. Their inverses are available as sourceconductance and 
 drainconductance output variables. 
 
-Output variables cbd, cbs, ig, id, is, and ib were renamed to c_bd, 
-c_bs, i_g, i_d, i_s, i_b due to conflicts with model parameters. 
+Output variables cgd, cgs, ig, id, and is were renamed to c_gd, 
+c_gs, i_g, i_d, and i_s due to conflicts with model parameters. 
 Parameter thermal renamed to thermal_enabled due to conflict with 
 a Verilog-A discipline. 
 
 Meyer charge is not computed and therefore not available. 
-Output variables qgs, qgd, and qgb were removed. 
+Output variables qgs and qgd were removed. 
 
-Parameters ic, icvds, icvgs, and icvbs were removed. Initial conditions 
+Parameters ic, icvds, and icvgs were removed. Initial conditions 
 should be set via the simulator's initial conditions mechanism. 
 
 Noise model excludes Meyer capacitance currents from the drain 
 current that is used for computing noise. This is a SPICE3 feature. 
 Simplified noise model also excludes the capacitive current of the 
-B-D diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
+D-S diode. Due to the way OpenVAF handles c(v)*ddt(v) the implicit 
 equations do not go away even if simplified noise model is used. 
 """, 
     "va_file": "vdmos.va", 
@@ -211,7 +211,6 @@ equations do not go away even if simplified noise model is used.
             # SPICE numerically integrates Meyer capacitance, we do not
             re.compile("^qgs$"), 
             re.compile("^qgd$"), 
-            re.compile("^qgb$"), 
         ]+([
             # Output variables that might add implicit equations
             re.compile("^i_g$"), re.compile("^i_d$"), 
@@ -249,7 +248,6 @@ equations do not go away even if simplified noise model is used.
         "ig": "i_g", 
         "id": "i_d", 
         "is": "i_s", 
-        "ib": "i_b", 
         "thermal": "thermal_enabled", 
     }, 
     "model_params_rename": {}, 
