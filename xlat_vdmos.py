@@ -366,7 +366,7 @@ I(s_int, s) <+ V(s_int, s) * [#inst,VDMOSsourceConductance#];
 I(d, s) <+ V(d, s) * [#inst,VDMOSdsConductance#];
 
 /* Thermal model */
-V(tbr) <+ [#load,0,vCktTemp#];
+V(tbr) <+ 0; // [#load,0,vCktTemp#];
 I(t, tc) <+ V(t, tc) * [#load,0,gthjc#];
 I(tc, t_int) <+ V(tc, t_int) * [#load,0,gthca#];
 I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#]; 
@@ -398,7 +398,13 @@ I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#];
     ], 
     # Jacobian terms that will be considered linear (added to residuals)
     "linear_jacobian_terms" : [
+        # This one is not actually linear, but we must declare it linear 
+        # so that it is not removed from the thermal power expression 
+        # when nonlinear terms multiplied by inputs are being eliminated 
+        # from RHS contributions. 
+        ("inst", "VDMOSdrainConductance"), 
     ], 
+    # We need to set theese to properly process the thermal model
     "forced_removal_nonlinear_terms": [
         ("inst", "VDMOSgtempg"), 
         ("inst", "VDMOSgtempd"), 
@@ -420,7 +426,7 @@ validation = {
             + is=60p n=1.1 rb=14m xti=3
             + cjo=1.5n vj=0.8 m=0.5
             + tcvth=0.0065 mu=-1.27 texp0=1.5
-            + rthjc=0.4 cthj=5e-3
+            + rthjc=0.4 cthj=5e-3 rthca=4
             + mtriode=0.8 vq=100 rq=0.5
             + kf=0.032f af=1
 
@@ -431,7 +437,7 @@ validation = {
             + is=60p n=1.1 rb=14m xti=3
             + cjo=1.5n vj=0.8 m=0.5
             + tcvth=0.0065 mu=-1.27 texp0=1.5
-            + rthjc=0.4 cthj=5e-3
+            + rthjc=0.4 cthj=5e-3 rthca=4
             + mtriode=0.8 vq=100 rq=0.5
             + kf=0.032f af=1
         """, 
@@ -443,7 +449,7 @@ validation = {
             + is=60p n=1.1 rb=14m xti=3
             + cjo=1.5n vj=0.8 m=0.5
             + tcvth=0.0065 mu=-1.27 texp0=1.5
-            + rthjc=0.4 cthj=5e-3
+            + rthjc=0.4 cthj=5e-3 rthca=4
             + mtriode=0.8 vq=100 rq=0.5
             + kf=0.032f af=1
 
@@ -454,7 +460,7 @@ validation = {
             + is=60p n=1.1 rb=14m xti=3
             + cjo=1.5n vj=0.8 m=0.5
             + tcvth=0.0065 mu=-1.27 texp0=1.5
-            + rthjc=0.4 cthj=5e-3
+            + rthjc=0.4 cthj=5e-3 rthca=4
             + mtriode=0.8 vq=100 rq=0.5
             + kf=0.032f af=1
         """, 
@@ -670,6 +676,47 @@ validation = {
             .endc
             .end
         """, 
+        "testnampsh.cir": """
+            * Amp
+            .include models.inc
+            vdd 1 0 20
+            vd 1 10 0
+            rd 10 d 20
+            m1 d g 0 tj tc nm m=1 thermal
+            r1 1 g 79k
+            r2 g 0 21k
+            c1 in g 1u
+            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .options reltol=1e-8 vntol=1e-10 abstol=1e-10
+            .control
+                set filetype=binary
+                tran 0.1m 0.8 0 0.1m uic
+                write transhn.raw
+                *rusage all
+            .endc
+            .end
+        """, 
+        "testnampshva.cir": """
+            * Amp
+            .include modelsva.inc
+            vdd 1 0 20
+            vd 1 10 0
+            rd 10 d 20
+            n1 d g 0 tj tc nm _mfactor=1 thermal_enabled=1
+            r1 1 g 79k
+            r2 g 0 21k
+            c1 in g 1u
+            vin in 0 dc 0 ac 1 sin 0 10m 1k 
+            .options reltol=1e-8 vntol=1e-10 abstol=1e-10
+            .control
+                pre_osdi vdmos.osdi
+                set filetype=binary
+                tran 0.1m 0.8 0 0.1m uic
+                write transhnva.raw
+                *rusage all
+            .endc
+            .end
+        """, 
     }, 
     "run": [
         ["$(NGSPICE)", "-b", "testn.cir"], 
@@ -682,6 +729,8 @@ validation = {
         ["$(NGSPICE)", "-b", "testpampva.cir"], 
         ["$(NGSPICE)", "-b", "testinv.cir"], 
         ["$(NGSPICE)", "-b", "testinvva.cir"], 
+        ["$(NGSPICE)", "-b", "testnampsh.cir"], 
+        ["$(NGSPICE)", "-b", "testnampshva.cir"], 
     ], 
     "reltol": 1e-3, 
     "check": [
@@ -771,6 +820,18 @@ validation = {
             "vectors": [ 
                 ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
                 ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
+            ]
+        },
+        {	
+            # Mostly good match, but some spikes are outside default vntol=1e-6, abstol=1e-12. 
+            # Uses global reference for reltol. 
+            "file1": ("transhn.raw", 0, "time"), 
+            "file2": ("transhnva.raw", 0, "time"), 
+            "interpolate": True, 
+            "skip": 1, 
+            "vectors": [ 
+                ("v(tj)", "v(tj)", 1e-6, {"tolref": "global", "dtw": False}), 
+                ("v(tc)", "v(tc)", 1e-6, {"tolref": "global", "dtw": False}), 
             ]
         },
     ]
