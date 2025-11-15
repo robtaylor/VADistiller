@@ -5,7 +5,7 @@
 // SPICE flavour: ngspice
 // Version      : ngspice-45-75-g8d26e8b2c
 // Origin       : https://sourceforge.net/u/arpadbuermen/ngspice/ci/vadng-pre-46/tree/
-// Date         : 2025-11-14 14:21:56 UTC
+// Date         : 2025-11-15 22:02:56 UTC
 // Module name  : sp_vdmos
 // Model variant: default
 // 
@@ -1012,14 +1012,14 @@ module sp_vdmos(d, g, s, t, tc);
     if (initialize_limiting()) begin
         load_vgs = VDMOStype * VDMOSvth0 + 0.1;
         load_vds = 0;
-        delTemp = 0;
+        delTemp = $temperature - 273.15;
     end
     
     load_vgs = VDMOStype * $limit(V(g_int, s_int), DEVlimitNewSet, VDMOStype * load_vgs, limited);
     load_vds = VDMOStype * $limit(V(d_int, s_int), DEVlimitNewSet, VDMOStype * load_vds, limited);
     delTemp = $limit(V(t), DEVlimitNewSet, delTemp, limited);
     if (selfheat) begin
-      Temp = VDMOStemp+delTemp;
+      Temp = delTemp+273.15;
       // inlined: VDMOStempUpdate(model, here, Temp, ckt)
       load_fact1 = VDMOStnom/(27.0+273.15);
       load_vtnom = VDMOStnom*CONSTKoverQ;
@@ -1248,7 +1248,6 @@ module sp_vdmos(d, g, s, t, tc);
     gcTt = 0;
     VDMOScqth = ddt(VDMOSqth);
     ceqqth = VDMOScqth;
-    ceqqth = ceqqth;
     if (selfheat) begin
       if (VDMOSmode>=0) begin
         GmT = VDMOStype*VDMOSgmT;
@@ -1388,7 +1387,7 @@ module sp_vdmos(d, g, s, t, tc);
     I(d, s) <+ V(d, s) * VDMOSdsConductance;
     
     /* Thermal model */
-    V(tbr) <+ 0; // vCktTemp;
+    V(tbr) <+ vCktTemp * $simparam("sourceScaleFactor", 1.0);
     I(t, tc) <+ V(t, tc) * gthjc;
     I(tc, t_int) <+ V(tc, t_int) * gthca;
     I(t) <+ -VDMOScth + ceqqth;

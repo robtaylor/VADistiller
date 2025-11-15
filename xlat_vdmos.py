@@ -99,14 +99,14 @@ def config(**kwargs):
                 {
                     error = NIintegrate(ckt, &gcTt, &ceqqth, capth, here->VDMOSqth);
                     if (error) return(error);
-                    ceqqth = ceqqth - gcTt*delTemp + ckt->CKTag[0] *
-                                *(ckt->CKTstate0 + here->VDMOSqth);
+                    //ceqqth = ceqqth - gcTt*delTemp; // + ckt->CKTag[0] *
+                                // *(ckt->CKTstate0 + here->VDMOSqth);
                 }
                 """, 
                 """ 
                 error = NIintegrate(ckt, &gcTt, &ceqqth, capth, here->VDMOSqth);
                 if (error) return(error);
-                ceqqth = ceqqth - gcTt*delTemp + ckt->CKTag[0] * *(ckt->CKTstate0 + here->VDMOSqth);
+                //ceqqth = ceqqth - gcTt*delTemp; // + ckt->CKTag[0] * *(ckt->CKTstate0 + here->VDMOSqth);
                 """
             ), 
         ]
@@ -316,7 +316,7 @@ equations do not go away even if simplified noise model is used.
 if (initialize_limiting()) begin
     [#load,0,vgs#] = [#mod,VDMOStype#] * [#mod,VDMOSvth0#] + 0.1;
     [#load,0,vds#] = 0;
-    [#load,0,delTemp#] = 0;
+    [#load,0,delTemp#] = $temperature - 273.15;
 end
 
 [#load,0,vgs#] = [#mod,VDMOStype#] * $limit(V(g_int, s_int), DEVlimitNewSet, [#mod,VDMOStype#] * [#load,0,vgs#], [#load,0,limited#]);
@@ -366,7 +366,7 @@ I(s_int, s) <+ V(s_int, s) * [#inst,VDMOSsourceConductance#];
 I(d, s) <+ V(d, s) * [#inst,VDMOSdsConductance#];
 
 /* Thermal model */
-V(tbr) <+ 0; // [#load,0,vCktTemp#];
+V(tbr) <+ [#load,0,vCktTemp#] * $simparam("sourceScaleFactor", 1.0);
 I(t, tc) <+ V(t, tc) * [#load,0,gthjc#];
 I(tc, t_int) <+ V(tc, t_int) * [#load,0,gthca#];
 I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#]; 
@@ -682,7 +682,7 @@ validation = {
             vdd 1 0 20
             vd 1 10 0
             rd 10 d 20
-            m1 d g 0 tj tc nm m=1 thermal
+            m1 d g 0 tj tc nm m=2 thermal
             r1 1 g 79k
             r2 g 0 21k
             c1 in g 1u
@@ -702,7 +702,7 @@ validation = {
             vdd 1 0 20
             vd 1 10 0
             rd 10 d 20
-            n1 d g 0 tj tc nm _mfactor=1 thermal_enabled=1
+            n1 d g 0 tj tc nm _mfactor=2 thermal_enabled=1
             r1 1 g 79k
             r2 g 0 21k
             c1 in g 1u
