@@ -403,6 +403,10 @@ I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#];
         # when nonlinear terms multiplied by inputs are being eliminated 
         # from RHS contributions. 
         ("inst", "VDMOSdrainConductance"), 
+        # These are actually linear
+        ("inst", "VDMOSsourceConductance"), 
+        ("inst", "VDMOSgateConductance"), 
+        ("inst", "VDMOSdsConductance"), 
     ], 
     # We need to set theese to properly process the thermal model
     "forced_removal_nonlinear_terms": [
