@@ -49,6 +49,7 @@ class Validator:
         * vector name (second file)
         * absolute tolerance used in comparison
         * optional settings given in a dictionary with following keys
+          * reltol .. overrides common reltol
           * tolref .. tolerance reference, point or global
           * dtw .. use dynamic time warp for comparison
     """
@@ -509,7 +510,8 @@ class Validator:
                     tolref = max(a1.max(), a2.max())*np.ones(a1.shape[0])
                 
                 # Tolerance, bound below by absolute tolerance
-                a = tolref * reltol
+                reltol1 = aux_data.get("reltol", reltol)
+                a = tolref * reltol1
                 tol = np.where(a>abstol, a, abstol)
                 
                 # Absolute difference
