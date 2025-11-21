@@ -31,11 +31,11 @@ class VAOutputMixin:
         funcdef, decls = func_desc
 
         txt = ""
-        cty = funcdef.decl.type.type.type.names[0]
-        if cty != "void":
-            txt += (" "*ind)+"analog function "+self.vaTypeMap[cty]+" "+funcdef.decl.type.type.declname+";\n"
+        fcty = funcdef.decl.type.type.type.names[0]
+        if fcty != "void":
+            txt += (" "*ind)+"analog function "+self.vaTypeMap[fcty]+" "+funcdef.decl.type.type.declname+";\n"
         else:
-            txt += (" "*ind)+"analog function "+funcdef.decl.type.type.declname+";\n"
+            txt += (" "*ind)+"analog function real "+funcdef.decl.type.type.declname+";\n"
 
         ind += 2
 
@@ -82,6 +82,10 @@ class VAOutputMixin:
 
         txt += (" "*ind)+"begin\n"
         ind += 2
+
+        # For a void function return a dummy 0 so vampyre won't complain
+        if fcty == "void":
+            txt += (" "*ind)+funcdef.decl.type.type.declname+" = 0;\n"
 
         dumper.set_indent(ind)
         dumper.func_name = funcdef.decl.type.type.declname

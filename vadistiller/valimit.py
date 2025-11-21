@@ -110,7 +110,7 @@ endfunction
 # This one retrieves the old value of the state variable associated with 
 # the access function used by the $limit call. 
 DEVlimitOldGet = """
-analog function DEVlimitOldGet;
+analog function real DEVlimitOldGet;
   input vnew, vold;
   real vnew, vold, result;
   begin
@@ -122,7 +122,7 @@ endfunction
 # This one set the new value of the state variable associated with 
 # the access function used by the $limit call. 
 DEVlimitNewSet = """
-analog function DEVlimitNewSet;
+analog function real DEVlimitNewSet;
   input vnew, vold, new_value, limited;
   real vnew, vold, new_value;
   integer limited;
