@@ -156,7 +156,7 @@ equations do not go away even if simplified noise model is used.
         "cktTemp": "t_int"
     }, 
     # Internal flow node translation from SPICE3 to Verilog-A branch names
-    "flows_xlat": { "VcktTemp": "tbr" }, 
+    "flows_xlat": { "VdevTemp": "tbr" }, 
     # Grafted internal nodes, a set with entries of the form
     # (Verilog-A node name, node field name)
     "graft_internals": {},
@@ -354,7 +354,7 @@ I(d_int) <+ [#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgd#];
 I(s_int) <+ -[#load,0,cdreq#] - [#mod,VDMOStype#] * [#load,0,ceqgs#];
 
 /* Body diode */
-I(bd_int, s) <+ V(bd_int, s) * [#load,0,gspr#];
+I(bd_int, s) <+ V(bd_int, s) * [#load,0,gbpr#];
 I(bd_int, d) <+ [#mod,VDMOStype#] * [#load,0,cdeq#];
 
 /* Series resistors */
@@ -366,7 +366,7 @@ I(s_int, s) <+ V(s_int, s) * [#inst,VDMOSsourceConductance#];
 I(d, s) <+ V(d, s) * [#inst,VDMOSdsConductance#];
 
 /* Thermal model */
-V(tbr) <+ [#load,0,vCktTemp#] * $simparam("sourceScaleFactor", 1.0);
+V(tbr) <+ [#load,0,vDevTemp#] * $simparam("sourceScaleFactor", 1.0);
 I(t, tc) <+ V(t, tc) * [#load,0,gthjc#];
 I(tc, t_int) <+ V(tc, t_int) * [#load,0,gthca#];
 I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#]; 
@@ -393,6 +393,7 @@ I(t) <+ -[#inst,VDMOScth#] + [#load,0,ceqqth#];
     # We will create residuals manually. 
     "exclude_jacobian_terms" : [
         ("load", "Vrd", 0), 
+        ("load", "Vrs", 0), 
         ("load", "xnrm", 0), 
         ("load", "xrev", 0), 
     ], 
