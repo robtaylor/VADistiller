@@ -50,6 +50,15 @@ def config(**kwargs):
 				"here->MOS1cd=here->MOS1mode * cdrain - here->MOS1cbd;", 
 				"here->MOS1dcCurrent=here->MOS1mode * cdrain - here->MOS1cbd; here->MOS1cd=here->MOS1dcCurrent;"
 			), 
+            # This confuses the residual cleanup code, fix it
+            (
+                "here->MOS1cbs = here->MOS1gbs*vbs-SourceSatCur;", 
+                "here->MOS1cbs = ckt->CKTgmin*vbs-SourceSatCur;"
+            ), 
+            (
+                "here->MOS1cbd = here->MOS1gbd*vbd-DrainSatCur;", 
+                "here->MOS1cbd = ckt->CKTgmin*vbd-DrainSatCur;"
+            ), 
         ], 
         "noise": [
         	# Use MOS1dcCurrent grafted field instead of MOS1cd  
@@ -312,8 +321,6 @@ end
     "linear_jacobian_terms" : [
         ("inst", "MOS1drainConductance"), 
         ("inst", "MOS1sourceConductance"), 
-        ("inst", "MOS1gbs"), 
-        ("inst", "MOS1gbd"), 
     ], 
     # Noise source merging (name, type)
     # Type can be either flicker or white. 
@@ -562,8 +569,8 @@ validation = {
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
             * Need very tight tolerances because LTE and numerical integration 
-            * are different in builting SPICE3 models with Meyer capacitances. 
-            .options trtol=1.5 reltol=1e-7 
+            * are different in builtin SPICE3 models with Meyer capacitances. 
+            .options trtol=1.5 reltol=1.5e-7 
             .control
                 set filetype=binary
                 tran 5p 5u 0 5n uic
@@ -599,7 +606,7 @@ validation = {
             r1 out 0 r=100k
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
-            .options trtol=1.5 reltol=1e-7 
+            .options trtol=1.5 reltol=1.5e-7
             .control
                 pre_osdi mos1.osdi
                 set filetype=binary

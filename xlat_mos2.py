@@ -48,6 +48,15 @@ def config(**kwargs):
 				"here->MOS2cd=here->MOS2mode * cdrain - here->MOS2cbd;", 
 				"here->MOS2dcCurrent=here->MOS2mode * cdrain - here->MOS2cbd; here->MOS2cd=here->MOS2dcCurrent;"
 			), 
+            # This confuses the residual cleanup code, fix it
+            (
+                "here->MOS2cbs = here->MOS2gbs*vbs-SourceSatCur;", 
+                "here->MOS2cbs = ckt->CKTgmin*vbs-SourceSatCur;"
+            ), 
+            (
+                "here->MOS2cbd = here->MOS2gbd*vbd-DrainSatCur;", 
+                "here->MOS2cbd = ckt->CKTgmin*vbd-DrainSatCur;"
+            ), 
         ], 
         "noise": [
         	# to get the resistive part of the current 
@@ -302,8 +311,6 @@ end
     "linear_jacobian_terms" : [
         ("inst", "MOS2drainConductance"), 
         ("inst", "MOS2sourceConductance"), 
-        ("inst", "MOS2gbs"), 
-        ("inst", "MOS2gbd"), 
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {
@@ -571,7 +578,7 @@ validation = {
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
             * Need very tight tolerances because LTE and numerical integration 
-            * are different in builting SPICE3 models with Meyer capacitances. 
+            * are different in builtin SPICE3 models with Meyer capacitances. 
             .options trtol=1.5 reltol=1e-7 
             .control
                 set filetype=binary

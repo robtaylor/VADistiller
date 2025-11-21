@@ -81,6 +81,15 @@ I(d_int, s_int) <+ flicker_noise(flicker_psd, flicker_exp, "flicker");
 				"here->MOS6cd=here->MOS6mode * cdrain - here->MOS6cbd;", 
 				"here->MOS6dcCurrent=here->MOS6mode * cdrain - here->MOS6cbd; here->MOS6cd=here->MOS6dcCurrent;"
 			), 
+            # This confuses the residual cleanup code, fix it
+            (
+                "here->MOS6cbs = here->MOS6gbs*vbs-SourceSatCur;", 
+                "here->MOS6cbs = ckt->CKTgmin*vbs-SourceSatCur;"
+            ), 
+            (
+                "here->MOS6cbd = here->MOS6gbd*vbd-DrainSatCur;", 
+                "here->MOS6cbd = ckt->CKTgmin*vbd-DrainSatCur;"
+            ), 
         ], 
     }, 
     "comments": """
@@ -362,8 +371,6 @@ end
     "linear_jacobian_terms" : [
         ("inst", "MOS6drainConductance"), 
         ("inst", "MOS6sourceConductance"), 
-        ("inst", "MOS6gbs"), 
-        ("inst", "MOS6gbd"), 
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {}, 
@@ -604,8 +611,8 @@ validation = {
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
             * Need very tight tolerances because LTE and numerical integration 
-            * are different in builting SPICE3 models with Meyer capacitances. 
-            .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
+            * are different in builtin SPICE3 models with Meyer capacitances. 
+            .options trtol=1.4 reltol=1e-7 vntol=1e-8 abstol=1e-14 chgtol=1e-18 itl4=100
             .control
                 set filetype=binary
                 tran 5p 4u 0 5n uic
@@ -642,7 +649,7 @@ validation = {
             r1 out 0 r=100k
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
-            .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
+            .options trtol=1.4 reltol=1e-7 vntol=1e-8 abstol=1e-14 chgtol=1e-18 itl4=100
             .control
                 pre_osdi mos6.osdi
                 set filetype=binary
@@ -711,7 +718,9 @@ validation = {
             "interpolate": True, 
             "skip": 1, 
             "vectors": [ 
-                ("v(out)", "v(out)", 1e-6, {"tolref": "global", "dtw": False}), 
+                # Loosen reltol a bit because we cannot tighten simulation tolerance enough 
+                # without getting a "timestep too small" error. 
+                ("v(out)", "v(out)", 1e-6, {"tolref": "global", "reltol": 2e-3, "dtw": False}), 
                 ("i(vdd)", "i(vdd)", 1e-12, {"tolref": "global", "dtw": False}), 
             ]
         },

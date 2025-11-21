@@ -298,8 +298,6 @@ end
     "linear_jacobian_terms" : [
         ("inst", "MOS3drainConductance"), 
         ("inst", "MOS3sourceConductance"), 
-        ("inst", "MOS3gbs"), 
-        ("inst", "MOS3gbd"), 
     ], 
     # Type can be either flicker or white. 
     "merge_noise": {
@@ -577,7 +575,7 @@ validation = {
             vin in 0 0 pulse 0 5 1u 100n 100n 1u 2u
             
             * Need very tight tolerances because LTE and numerical integration 
-            * are different in builting SPICE3 models with Meyer capacitances. 
+            * are different in builtin SPICE3 models with Meyer capacitances. 
             .options trtol=1.5 reltol=1.2e-7 chgtol=1e-18 itl4=100
             .control
                 set filetype=binary

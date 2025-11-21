@@ -650,7 +650,7 @@ validation = {
             vin in 0 0 pulse 0 20 1u 100n 100n 1u 2u
             
             * Need very tight tolerances because LTE and numerical integration 
-            * are different in builting SPICE3 models with Meyer capacitances. 
+            * are different in builtin SPICE3 models
             .options trtol=1.5 reltol=1e-5 chgtol=1e-18 itl4=100
             .control
                 set filetype=binary
