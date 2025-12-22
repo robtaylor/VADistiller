@@ -1,0 +1,6 @@
+[submodule "tests/fixtures/ltspice-lib"]
+	path = tests/fixtures/ltspice-lib
+	url = https://github.com/mpkopec/ltspice-lib
+[submodule "tests/fixtures/spice-datasets"]
+	path = tests/fixtures/spice-datasets
+	url = https://github.com/symbench/spice-datasets

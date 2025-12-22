@@ -1,0 +1,33 @@
+[project]
+name = "vadistiller"
+version = "0.1.0"
+description = "Converts SPICE3 device models from C to Verilog-A"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.10"
+dependencies = [
+    "pycparser",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=7.0",
+    "PySpice>=1.5",
+]
+dev = [
+    "pytest>=7.0",
+    "PySpice>=1.5",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "requires_ngspice: marks tests that require ngspice",
+    "requires_openvaf: marks tests that require OpenVAF",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
