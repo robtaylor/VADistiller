@@ -55,7 +55,7 @@ class TestRawFileReading:
         assert callable(rawread)
 
     @pytest.mark.requires_ngspice
-    def test_generate_and_read_rawfile(self, require_ngspice, tmp_path: Path):
+    def test_generate_and_read_rawfile(self, require_ngspice, ngspice_path: Path, tmp_path: Path):
         """Generate a simple raw file with ngspice and read it."""
         # Create a simple test circuit
         netlist = """\
@@ -77,7 +77,7 @@ write {output}
 
         # Run ngspice
         result = subprocess.run(
-            ["ngspice", "-b", str(netlist_file)],
+            [str(ngspice_path), "-b", str(netlist_file)],
             capture_output=True,
             text=True,
             cwd=tmp_path,
@@ -131,11 +131,14 @@ class TestConvertedModelValidation:
     def test_resistor_dc_simulation(
         self,
         require_ngspice,
+        require_ngspice_osdi,
         require_openvaf,
+        ngspice_path: Path,
+        openvaf_path: Path,
         models_dir: Path,
         tmp_path: Path,
     ):
-        """Test resistor model in a DC simulation."""
+        """Test resistor model in a DC simulation (requires ngspice with OSDI support)."""
         resistor_va = models_dir / "resistor.va"
         if not resistor_va.exists():
             pytest.skip("resistor.va not found")
@@ -143,7 +146,7 @@ class TestConvertedModelValidation:
         # Compile the Verilog-A model
         osdi_file = tmp_path / "resistor.osdi"
         compile_result = subprocess.run(
-            ["openvaf-r", str(resistor_va), "-o", str(osdi_file)],
+            [str(openvaf_path), str(resistor_va), "-o", str(osdi_file)],
             capture_output=True,
             text=True,
             timeout=60,
@@ -153,15 +156,16 @@ class TestConvertedModelValidation:
             pytest.skip(f"OpenVAF compilation failed: {compile_result.stderr}")
 
         # Create test netlist using the OSDI model
+        # Note: pre_osdi must be inside .control block
+        # OSDI devices use 'n' prefix (N-port), not 'R' for resistor
         netlist = f"""\
 * Resistor DC test
 .model res sp_resistor
-pre_osdi {osdi_file}
 V1 in 0 DC 10
-R1 in out res r=1k
+n1 in out res r=1k
 R2 out 0 1k
-.op
 .control
+pre_osdi {osdi_file}
 op
 write {tmp_path}/test.raw
 .endc
@@ -172,7 +176,7 @@ write {tmp_path}/test.raw
 
         # Run simulation
         result = subprocess.run(
-            ["ngspice", "-b", str(netlist_file)],
+            [str(ngspice_path), "-b", str(netlist_file)],
             capture_output=True,
             text=True,
             cwd=tmp_path,
@@ -202,6 +206,7 @@ class TestLTSpiceCircuitSimulation:
     def test_simple_ltspice_circuit(
         self,
         require_ngspice,
+        ngspice_path: Path,
         spice_datasets_path: Path,
         tmp_path: Path,
     ):
@@ -250,7 +255,7 @@ class TestLTSpiceCircuitSimulation:
 
         # Try running (expect many to fail due to missing models)
         result = subprocess.run(
-            ["ngspice", "-b", str(test_netlist)],
+            [str(ngspice_path), "-b", str(test_netlist)],
             capture_output=True,
             text=True,
             cwd=tmp_path,
