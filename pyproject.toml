@@ -12,11 +12,11 @@ dependencies = [
 [project.optional-dependencies]
 test = [
     "pytest>=7.0",
-    "PySpice>=1.5",
+    "PySpice @ git+https://github.com/robtaylor/PySpice.git@ltspice-support",
 ]
 dev = [
     "pytest>=7.0",
-    "PySpice>=1.5",
+    "PySpice @ git+https://github.com/robtaylor/PySpice.git@ltspice-support",
     "ruff",
 ]
 
